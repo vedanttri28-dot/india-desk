@@ -4208,6 +4208,8 @@ def load_coverage(path=None):
         cov["ticker"] = (cov["ticker"].astype("string")
                          .str.replace(r"\s+", " ", regex=True)
                          .str.strip().str.upper())
+        import market
+        cov = market.price(cov)                    # the sheet's own price is as old as the sheet
     return cov
 
 

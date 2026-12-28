@@ -442,11 +442,14 @@ def calls_panel():
                                key="dk_log_dl")
     with st.expander(f"All PL ratings now ({len(cov)})"):
         if len(cov):
-            t = cov[["company", "ticker", "pl_sector", "rating", "cmp", "tp", "upside"]].copy()
+            import engine as E
+            import market as MK
+            t = E.load_coverage()[["company", "ticker", "pl_sector", "rating", "cmp", "cmp_date", "tp", "upside"]].copy()
             for c in ("cmp", "tp", "upside"):
                 t[c] = pd.to_numeric(t[c], errors="coerce").round(1)
+            t["note"] = MK.notes(t)
             st.dataframe(t.rename(columns={"company": "Company", "ticker": "BB code", "pl_sector": "Sector",
-                                           "rating": "Rating", "cmp": "CMP ₹", "tp": "TP ₹", "upside": "Upside %"}),
+                                           "rating": "Rating", "cmp": "CMP ₹", "cmp_date": "Price date", "tp": "TP ₹", "upside": "Upside %", "note": "Note"}),
                          hide_index=True, width="stretch", height=420)
 
 

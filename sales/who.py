@@ -16,6 +16,7 @@ import benchmarks as B
 import data as D
 import engine as E
 import mandates as M
+import market as MK
 import provider_ctx as PC
 import shares as SH
 from signals import short
@@ -67,12 +68,12 @@ def books():
 def _calls(mtime):
     c = E.load_coverage()
     c = c.assign(rating=c["rating"].astype(str).str.upper().str.strip())
-    return c.drop_duplicates("ticker").set_index("ticker")[["company", "rating", "cmp", "tp", "upside", "pe_current"]]
+    return c.drop_duplicates("ticker").set_index("ticker")[["company", "rating", "cmp", "cmp_date", "tp", "upside", "pe_current"]]
 
 
 def calls():
     """PL's coverage sheet by BB code."""
-    return _calls(os.path.getmtime(E.COVERAGE_PATH) if os.path.exists(E.COVERAGE_PATH) else 0)
+    return _calls((os.path.getmtime(E.COVERAGE_PATH) if os.path.exists(E.COVERAGE_PATH) else 0, MK.stamp()))
 
 
 @st.cache_data(show_spinner=False, max_entries=2)
@@ -214,6 +215,10 @@ def best_today():
         return
     top = x.drop_duplicates("house")
     show_calls(top, "wh_best")
+    c = calls()
+    old = [r.company for r in c.itertuples() if MK.odd(r.rating, r.upside)]
+    if old:
+        html(f'<p class="mu wh-n">{len(old)} ratings may be stale: the target and the price now point the other way, so they make no call here. {_esc(", ".join(map(short, sorted(old))))}.</p>')
     head("More calls for one house", "its next fifteen")
     h = st.selectbox("Fund house", list(top["house"]), format_func=lambda k: PC.PROVIDERS[k]["name"], key="wh_house")
     show_calls(x[x["house"] == h].drop_duplicates("Company").head(15), "wh_more")
@@ -225,7 +230,7 @@ def show_calls(x, key):
     table(x, key, {"House": "House", "Stock": "Stock", "ask": "To reach the index", "FM": "Who to call", "Fund": "Scheme", "rating": "PL rating", "upside": "Upside",
                    "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded"},
           {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY})
-    html('<p class="mu wh-n">Click a row to open that fund. "To reach the index" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
+    html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "To reach the index" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
 
 
 def one_stock(d, c, co, by="PL"):
@@ -239,7 +244,7 @@ def one_stock(d, c, co, by="PL"):
     F, sym = D.forward()
     y = F.loc[sym[co]] if sym.get(co) in F.index else None
     pe = (r["pe_current"], D.vlabel("pe_current") + ", ratings sheet") if r is not None and r["pe_current"] > 0 else (y["pe_fwd"], "consensus, next year") if y is not None and y["pe_fwd"] == y["pe_fwd"] else None
-    stat([(f"{by} rating", r["rating"] if r is not None else "Not covered", f"target ₹{r['tp']:,.0f} · {r['upside']:+.0f}%" if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
+    stat([(f"{by} rating", r["rating"] if r is not None else "Not covered", (f"target ₹{r['tp']:,.0f}" + (f" · {r['upside']:+.0f}% from ₹{r['cmp']:,.0f} on {r['cmp_date']}" if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
           ("Forward P/E", f"{pe[0]:.1f}x" if pe else "—", pe[1] if pe else "no estimate published", ""),
           ("Held by", many(held['house'].nunique(), "house"), f"{many(len(held), 'fund')}, ₹{held['held_cr'].sum():,.0f} cr", ""),
           ("Shares held", SH.text(SH.total(held["shares"])), "by the funds that print a count", ""),

@@ -5098,7 +5098,7 @@ def page_valuation():
          '"cheaper" or "dearer" is our comparison · Funds ' + src("book") + '</p>')
     tip = lambda col: f"{D.vlabel(col, True)[1].capitalize()} · column {col} of pl_coverage.csv"
     html(C.lux_table(v, [
-        ("Company", "Company"), ("PL rating", "rating"), ("Upside", "upside", "TP ÷ CMP − 1, from the PL ratings sheet"),
+        ("Company", "Company"), ("PL rating", "rating"), ("Upside", "upside", "TP ÷ the last close − 1"),
         (D.vlabel("pe_trailing"), "pe_trailing", tip("pe_trailing")),
         ("vs sub-sector", "vs_med", f"{D.vlabel('pe_trailing')} vs the median of the same sub-sector · our calc from the PL ratings sheet"),
         (D.vlabel("pe_current"), "pe_current", tip("pe_current")),
@@ -5841,7 +5841,7 @@ def page_callsheet():
             C.kpi("PL rating", rating or "n/a", C.esc(v["pl_sector"]) if v is not None else "not in the PL ratings",
                   cls="up" if rating in C.POSITIVE else "dn" if rating in C.NEGATIVE else "gd"),
             C.kpi("Target", C.rupee(v["tp"]) if v is not None and C.nz(v["tp"]) else "n/a",
-                  f'{v["upside"]:+.1f}% vs sheet CMP {C.rupee(v["cmp"])}' if v is not None and C.nz(v["upside"]) else "",
+                  f'{v["upside"]:+.1f}% vs last close {C.rupee(v["cmp"])}' if v is not None and C.nz(v["upside"]) else "",
                   cls=C.sign_cls(v["upside"]) if v is not None and C.nz(v["upside"]) else ""),
             C.kpi(f"{first} vs index", f"{(fw - bw) * 100:+,.0f} bps", f"{fw:.2f}% vs {bw:.2f}% · avg of {len(funds)} funds",
                   cls=C.sign_cls(fw - bw)),

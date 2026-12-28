@@ -316,8 +316,13 @@ def sector_median_pe(val):
     return val.groupby("pl_sector")["pe_trailing"].median().to_dict()
 
 
-@st.cache_data(show_spinner=False)
 def load_valuations():
+    import market
+    return _valuations(market.stamp())
+
+
+@st.cache_data(show_spinner=False, max_entries=1)
+def _valuations(prices):
     if os.path.exists(VALUATION_FILE):
         v = pd.read_csv(VALUATION_FILE)
         low = {c.lower().replace(" ", "").replace("/", "").replace("_", ""): c

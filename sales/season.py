@@ -4,6 +4,7 @@ the numbers, house by house; and when the fund houses themselves (or the listed 
 A date is the exchange's own when it has one, else Yahoo's, else last year's (webdata.results_calendar), and always says which. Positions, PL ratings come from who.py."""
 from __future__ import annotations
 
+import market as MK
 import os
 import re
 
@@ -229,13 +230,13 @@ def companies(d, c, p, sym, key):
 
     def before(r):                                                   # the date a year ago nearest to this one
         return min(ly.get(norm(sym.get(r.Company, "")), []), key=lambda t: abs(t + pd.Timedelta(days=364) - r.Date), default=pd.NaT)
-    p = p.assign(Stock=p["Company"].map(short), gb=(p["gap"] * 100).astype(float).round(), ly=pd.to_datetime([before(r) for r in p.itertuples()]), src=p["src"].map(brief))
+    p = p.assign(Stock=p["Company"].map(short), note=MK.notes(p), gb=(p["gap"] * 100).astype(float).round(), ly=pd.to_datetime([before(r) for r in p.itertuples()]), src=p["src"].map(brief))
     p[["FM", "House"]] = p[["FM", "House"]].fillna("—")
-    r = _pick(p, f"rs_co_{key}", {"Date": "Reports", "Stock": "Company", "rating": "PL rating", "upside": "Upside", "FM": "Who to call first", "House": "House", "call": "The call", "gb": "Their gap",
+    r = _pick(p, f"rs_co_{key}", {"Date": "Reports", "Stock": "Company", "rating": "PL rating", "upside": "Upside", "note": "Note", "FM": "Who to call first", "House": "House", "call": "The call", "gb": "Their gap",
                                     "houses": "Houses", "over": "Over", "under": "Under", "held_cr": "Held", "ly": "Last year", "src": "Date from"},
               {"Reports": DAY, "Upside": H.num(format="%+.0f%%"), "Their gap": H.BPS, "Held": H.CR, "Last year": DAY, "Who to call first": st.column_config.Column(width=200),
                "Over": H.num(help="funds holding more of it than their benchmark does"), "Under": H.num(help="funds holding less of it than their benchmark does")})
-    H.html('<p class="mu wh-n">"The call" follows the PL rating: a Buy goes to the fund furthest short of its index, a Sell to the one furthest over, in rupees and only where the mandate allows. '
+    H.html(f'<p class="mu wh-n">{MK.said()}"The call" follows the PL rating: a Buy goes to the fund furthest short of its index, a Sell to the one furthest over, in rupees and only where the mandate allows. '
            'Where there is no such rating it names the biggest overweight, who has the most riding on the result. "Last year" is the day the company reported the same quarter a year ago; "Yahoo?" marks a Yahoo estimate more than ten days away from it.</p>')
     if r is not None:
         H.head(f"{short(r['Company'])} {'reports on' if r['sure'] else 'is expected to report on'} {r['Date']:%A} {r['Date'].day} {r['Date']:%B}")
@@ -279,9 +280,9 @@ def diary(d, c, ev, sym, today, days):
         _calls_loading()
     rated = st.toggle("Only stocks with a house rating", key="rs_rated") if t["rating"].ne("—").any() else False
     t = t[t["rating"] != "—"] if rated else t
-    st.dataframe(t.assign(Stock=t["Company"].map(short)).rename(columns={
-        "Date": "Day", "what": "What", "rating": "House rating", "upside": "Upside", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})
-        [["Day", "Stock", "What", "House rating", "Upside", "Funds holding", "Held", "Biggest holders", "From", "Notice"]], hide_index=True, width="stretch", key="rs_diary",
+    st.dataframe(t.assign(Stock=t["Company"].map(short), note=MK.notes(t)).rename(columns={
+        "Date": "Day", "what": "What", "rating": "House rating", "upside": "Upside", "note": "Note", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})
+        [["Day", "Stock", "What", "House rating", "Upside", "Note", "Funds holding", "Held", "Biggest holders", "From", "Notice"]], hide_index=True, width="stretch", key="rs_diary",
         height=min(620, 38 + 35 * max(len(t), 1)), column_config={"Day": DAY, "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Biggest holders": st.column_config.Column(width=330),
                                                                   "Notice": st.column_config.LinkColumn(display_text="Open")})
     H.html('<p class="mu wh-n">A call has a day here only when the company\'s notice says it in words. Many notices keep the date inside the attached letter: those are at the end, with a link to it. '
@@ -298,9 +299,9 @@ def houses(d, c, ev, g, order, key):
         return
     p = plan(d[d["house"] == r["house"]], c, ev)
     H.head(f"{r['House']}: what reports, soonest first", "its own funds only · click a row to open the fund named")
-    p = p.assign(Stock=p["Company"].map(short), gb=(p["gap"] * 100).astype(float).round(), src=p["src"].map(brief))
+    p = p.assign(Stock=p["Company"].map(short), note=MK.notes(p), gb=(p["gap"] * 100).astype(float).round(), src=p["src"].map(brief))
     can = p[p["Fund"].notna()]
-    H.table(can, f"rs_hd_{r['house']}_{key}", {"Date": "Reports", "Stock": "Company", "rating": "PL rating", "upside": "Upside", "FM": "Who to call", "Fund": "Scheme", "call": "The call", "gb": "Its gap",
+    H.table(can, f"rs_hd_{r['house']}_{key}", {"Date": "Reports", "Stock": "Company", "rating": "PL rating", "upside": "Upside", "note": "Note", "FM": "Who to call", "Fund": "Scheme", "call": "The call", "gb": "Its gap",
                                                "funds": "Funds holding", "held_cr": "Held", "src": "Date from"},
             {"Reports": DAY, "Upside": H.num(format="%+.0f%%"), "Its gap": H.BPS, "Held": H.CR, "Who to call": st.column_config.Column(width=200)})
     rest = p[p["Fund"].isna()]

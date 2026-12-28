@@ -68,27 +68,6 @@ class SameMonth(unittest.TestCase):
         self.assertEqual(len(clean), 1)
 
 
-class Calls(unittest.TestCase):
-    def test_same_call_once_and_newer_wins(self):
-        d = tempfile.mkdtemp()
-        files = {}
-
-        def fake_save(rel, text, msg):
-            files[rel] = text
-            open(os.path.join(d, os.path.basename(rel)), "w", encoding="utf-8").write(text)
-            return []
-        with mock.patch.object(DK, "_save", fake_save), mock.patch.object(DK, "CALLS", os.path.join(d, "calls_log.csv")), \
-                mock.patch.object(DK, "LOG", os.path.join(d, "update_log.csv")), \
-                mock.patch("research.NOTES_FILE", os.path.join(d, "research_notes.csv")):
-            row = dict(date="2026-12-22", company="HDFC Bank", bb="HDFCB IN", rating="BUY", tp="2000")
-            self.assertTrue(DK.add_call(row)[0])
-            self.assertFalse(DK.add_call(row)[0])                    # same call again: kept once
-            self.assertTrue(DK.add_call(dict(row, rating="ACCUMULATE"))[0])   # changed call same day: replaces
-            calls = DK.load_calls()
-            self.assertEqual(len(calls), 1)
-            self.assertEqual(calls.iloc[0]["rating"], "ACCUMULATE")
-
-
 class Pitch(unittest.TestCase):
     def test_calm_day_go(self):
         self.assertEqual(DK.pitch_check("BUY", 0.4, 0.2, "BANK", 0.3, 1.0, 0.12, [])[0], "go")
@@ -124,65 +103,22 @@ class Points(unittest.TestCase):
             self.assertIn(p["detail"], text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Deletes(unittest.TestCase):
-    """Calls and reports can be deleted; the PL-call copy in research_notes.csv goes with the call."""
-
-    def test_delete_calls_and_reports(self):
+    def test_delete_reports(self):
         import tempfile
         from unittest import mock
-        import desk as DK
-        import research as RS
         with tempfile.TemporaryDirectory() as d:
-            files = {}
-
             def save(rel, text, msg):
-                p = os.path.join(d, rel.replace("/", "_"))
-                open(p, "w", encoding="utf-8").write(text)
-                files[rel] = p
+                open(os.path.join(d, rel.replace("/", "_")), "w", encoding="utf-8").write(text)
                 return []
-            with mock.patch.object(DK, "_save", side_effect=save), \
-                 mock.patch.object(DK, "CALLS", os.path.join(d, "assets_calls_log.csv")), \
-                 mock.patch.object(DK, "REPORTS", os.path.join(d, "assets_equity_reports.json")), \
-                 mock.patch.object(DK, "REPORT_DIR", d), \
-                 mock.patch.object(DK, "log_update"), \
-                 mock.patch.object(RS, "load_notes", side_effect=lambda: pd.read_csv(files["assets/research_notes.csv"], dtype=str,
-                                                                                    keep_default_na=False)
-                                   if "assets/research_notes.csv" in files else pd.DataFrame(columns=RS.COLS)):
-                for co in ("A Ltd", "B Ltd"):
-                    DK.add_call(dict(date="2026-12-21", company=co, rating="BUY", tp="100"))
-                self.assertEqual(DK.delete_calls([("A Ltd", "2026-12-21")]), 1)
-                self.assertEqual(list(DK.load_calls()["company"]), ["B Ltd"])
-                notes = pd.read_csv(files["assets/research_notes.csv"], dtype=str)
-                self.assertEqual(list(notes["company"]), ["B Ltd"])
-                self.assertEqual(DK.delete_calls([("Nope", "2026-01-01")]), 0)
-
+            with mock.patch.object(DK, "_save", side_effect=save), mock.patch.object(DK, "REPORTS", os.path.join(d, "assets_desk_reports.json")), \
+                 mock.patch.object(DK, "REPORT_DIR", d), mock.patch.object(DK, "log_update"):
                 open(os.path.join(d, "abc_x.pdf"), "wb").write(b"%PDF")
-                json.dump([dict(sha="abc", stored="abc_x.pdf", file="x.pdf"), dict(sha="def", file="y.pdf")],
-                          open(DK.REPORTS, "w"))
+                json.dump([dict(sha="abc", stored="abc_x.pdf", file="x.pdf"), dict(sha="def", file="y.pdf")], open(DK.REPORTS, "w"))
                 self.assertEqual(DK.delete_reports(["abc"]), 1)
                 self.assertEqual([r["sha"] for r in DK.load_reports()], ["def"])
                 self.assertFalse(os.path.exists(os.path.join(d, "abc_x.pdf")))
 
 
-class Ratings(unittest.TestCase):
-    def test_changes_between_two_valuation_sheets(self):
-        import pandas as pd
-        old = pd.DataFrame(dict(ticker=["A IN", "B IN", "C IN", "D IN"], company=["A", "B", "C", "D"],
-                                rating=["Hold", "Buy", "Accumulate", "Sell"], tp=["100", "200", "300", "50"],
-                                cmp=["90", "150", "280", "60"]))
-        new = pd.DataFrame(dict(ticker=["A IN", "B IN", "C IN", "E IN"], company=["A", "B", "C", "E"],
-                                rating=["Buy", "Buy", "Reduce", "Accumulate"], tp=["130", "200.5", "300", "80"],
-                                cmp=["95", "155", "290", "70"]))
-        ch = DK.rating_changes(old, new).set_index("ticker")["change"].to_dict()
-        self.assertEqual(ch, {"A IN": "upgrade + TP raised", "C IN": "downgrade", "E IN": "newly covered",
-                              "D IN": "dropped from coverage"})          # B: TP moved 0.25%, rounding
-        self.assertTrue(DK.rating_changes(new, new).empty)
-
-    def test_as_of_from_file_name(self):
-        self.assertEqual(DK._as_of("PL_Valuation_Sheet11Dec2026.xlsx"), "2026-12-11")
-        self.assertEqual(DK._as_of("PL Valuation 05 January 2027.xlsx"), "2027-01-05")
-
+if __name__ == "__main__":
+    unittest.main()

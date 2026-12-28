@@ -306,7 +306,7 @@ def one_stock(d, c, co):
     tr = g["trade_cr"].sum()
     F, sym = D.forward()
     y = F.loc[sym[co]] if sym.get(co) in F.index else None
-    pe = (r["pe_current"], D.vlabel("pe_current") + ", ratings sheet") if r is not None and r["pe_current"] > 0 else (y["pe_fwd"], "consensus, next year") if y is not None and y["pe_fwd"] == y["pe_fwd"] else None
+    pe = (r["pe_current"], D.vlabel("pe_current") + ", analysts' average") if r is not None and r["pe_current"] > 0 else (y["pe_fwd"], "consensus, next year") if y is not None and y["pe_fwd"] == y["pe_fwd"] else None
     stat([("Rating", r["rating"] if r is not None else "Not covered", (f"target ₹{r['tp']:,.0f}" + (f" · {r['upside']:+.0f}% from ₹{r['cmp']:,.0f} on {r['cmp_date']}" if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
           ("Forward P/E", f"{pe[0]:.1f}x" if pe else "—", pe[1] if pe else "no estimate published", ""),
           ("Held by", many(held['house'].nunique(), "house"), f"{many(len(held), 'fund')}, ₹{held['held_cr'].sum():,.0f} cr", ""),
@@ -456,10 +456,10 @@ def changes():
     head("Money moving between sectors", "net real buying across every house")
     bars(list(s.index), list(s), list(map(cr, s)), [GREEN if v > 0 else RED for v in s], "wc_sec")
     head("New buys and full exits", "a stock a fund did not hold the month before, or no longer holds")
-    n = t[t["action"].isin(["New", "Exit"])].assign(Stock=lambda x: x["Company"].map(short), cr=lambda x: x["trade_cr"].abs(), pl=lambda x: x["BB"].map(c["rating"]).fillna("—"))
+    n = t[t["action"].isin(["New", "Exit"])].assign(Stock=lambda x: x["Company"].map(short), cr=lambda x: x["trade_cr"].abs(), rtg=lambda x: x["BB"].map(c["rating"]).fillna("—"))
     k = st.segmented_control("Show", ["New buys", "Full exits"], default="New buys", key="wc_k") or "New buys"
     n = n[n["action"] == ("New" if k == "New buys" else "Exit")].sort_values("cr", ascending=False).head(200)
-    table(n, "wc_new", {"Stock": "Stock", "pl": "Rating", "House": "House", "Fund": "Scheme", "FM": "Manager", "cr": "Size", "change": "Shares", "w": "Weight now"}, {"Size": CR, "Shares": QTY, "Weight now": PCT}, height=420)
+    table(n, "wc_new", {"Stock": "Stock", "rtg": "Rating", "House": "House", "Fund": "Scheme", "FM": "Manager", "cr": "Size", "change": "Shares", "w": "Weight now"}, {"Size": CR, "Shares": QTY, "Weight now": PCT}, height=420)
     head("Crowded names, and Buys few own", "how many funds hold each stock · few holders and a Buy means a story most managers have not heard")
     act = d[["house", "Fund"]].drop_duplicates().shape[0]
     o = d[d["w"] > 0].groupby("Company").agg(BB=("BB", "first"), funds=("Fund", "size"), houses=("house", "nunique"), cr=("held_cr", "sum"), n=("shares", SH.total))

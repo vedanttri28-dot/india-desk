@@ -1,5 +1,5 @@
 # =============================================================================
-#  PL ALPHA RADAR
+#  India Equity Desk
 #  Institutional Sales Dashboard
 #
 #  Built for a broker on the phone, not an analyst running a screen. Open one
@@ -25,7 +25,7 @@ import streamlit as st
 import engine as E
 import refdata as R
 
-st.set_page_config(page_title="PL Alpha Radar", layout="wide",
+st.set_page_config(page_title="India Equity Desk", layout="wide",
                    initial_sidebar_state="expanded")
 
 # ── PALETTE ──────────────────────────────────────────────────────────────────
@@ -532,8 +532,8 @@ SRC_OFFICIAL = (f"ICICI Pru Life ULIP performance disclosure, as at {R.AS_AT} "
                 f"(official, net of charges)")
 SRC_HOLDINGS = ("monthly ULIP holdings disclosures, icici_data.csv "
                 "(derived analytics)")
-SRC_COVER = ("PL valuation sheet, 11 December 2026 "
-             "(ratings, targets and estimates are PL Research)")
+SRC_COVER = ("ratings sheet, 11 December 2026 "
+             "(ratings, targets and estimates are the broker's research)")
 SRC_VAL = (f"NSE published index P/E, P/B and dividend yield, {R.VALUATION_AS_AT}; "
            f"5-year medians from indexpe.in")
 SRC_DERIVED = ("stock returns derived from index weight drift, anchored to "
@@ -1605,7 +1605,7 @@ COV = _coverage()
 
 
 def _why(r):
-    """One line a broker can read off the screen, all of it PL's own.
+    """One line a broker can read off the screen, all of it the broker's own.
 
     The rating is left out because it already has a column of its own;
     what belongs here is the case behind it.
@@ -1959,15 +1959,15 @@ def manager_funds_block(manager, books, key="mf"):
 
 
 def coverage_block(fund, bench, date, key="cov"):
-    """What PL can actually say about this book.
+    """What the broker can actually say about this book.
 
-    Everything here is PL's own published view crossed with his current
+    Everything here is the broker's own published view crossed with his current
     position. Nothing is invented: the rating is ours, the target is ours,
     the valuations are ours, and the only thing computed is whether his
     weight already agrees with us.
     """
     if COV.empty:
-        st.caption("No coverage file loaded. Upload a PL valuation sheet "
+        st.caption("No coverage file loaded. Upload a ratings sheet "
                    "on the Data Desk and this fills in.")
         return
 
@@ -2065,7 +2065,7 @@ def coverage_block(fund, bench, date, key="cov"):
                         "one that earns the most credit when it lands.")
     elif pick.startswith("We don't cover"):
         if held_unc.empty:
-            st.caption("Every name in this book has a PL view.")
+            st.caption("Every name in this book has a broker view.")
         else:
             st.markdown(f'<div class="qa" style="margin-left:0;">He owns '
                         f'these and we have no published view, so there is '
@@ -2096,7 +2096,7 @@ def coverage_block(fund, bench, date, key="cov"):
                         'position to defend. Sorted by our own upside.</div>',
                         unsafe_allow_html=True)
             z = cov_unheld.head(40).copy()
-            cols = {"company": "Company", "pl_sector": "Our sector",
+            cols = {"company": "Company", "rated_sector": "Our sector",
                     "rating": "Our call", "cmp": "CMP", "tp": "Target",
                     "upside": "Upside (%)",
                     "pe_forward": f"P/E FY{E.FY_FORWARD % 100}",
@@ -4709,7 +4709,7 @@ elif VIEW == "Call List":
         f"line from {SRC_VAL}.")
 
     st.download_button("Download call list (CSV)", cl.to_csv(index=False),
-                       file_name=f"pl_call_list_"
+                       file_name=f"rtg_call_list_"
                                  f"{pd.Timestamp(DATE).strftime('%Y_%m')}.csv",
                        mime="text/csv")
 
@@ -5111,12 +5111,12 @@ elif VIEW == "Positioning Map":
 # ═════════════════════════════════════════════════════════════════════════════
 elif VIEW == "Data Desk":
     sect("Load a new valuation sheet", "der")
-    lede("Drop in the next PL valuation workbook and the ratings, targets "
+    lede("Drop in the next ratings workbook and the ratings, targets "
          "and estimates behind every coverage panel refresh. It reads the "
          "PLValuation sheet by name and the price performance from the "
          "second tab. Nothing is saved until you download the file below "
          "and commit it, so a bad upload cannot break the live app.")
-    _vx = st.file_uploader("PL valuation workbook (.xlsx)", type=["xlsx"],
+    _vx = st.file_uploader("ratings workbook (.xlsx)", type=["xlsx"],
                            key="covup",
                            help="The same sheet the research desk "
                                 "circulates. 122 columns is fine, it only "
@@ -5131,7 +5131,7 @@ elif VIEW == "Data Desk":
         if not _new.empty:
             _c = st.columns(4)
             kpi(_c[0], "Stocks covered", f"{len(_new)}",
-                f"across {_new['pl_sector'].nunique()} sectors", TEXT)
+                f"across {_new['rated_sector'].nunique()} sectors", TEXT)
             kpi(_c[1], "Buy or Accumulate", f"{int(_new['is_positive'].sum())}",
                 f"{100 * _new['is_positive'].mean():.0f}% of the universe",
                 TEXT)
@@ -5169,7 +5169,7 @@ elif VIEW == "Data Desk":
                     st.info("No rating changes against the sheet currently "
                             "loaded.")
 
-            table(_new[["company", "pl_sector", "rating", "cmp", "tp",
+            table(_new[["company", "rated_sector", "rating", "cmp", "tp",
                         "upside", "pe_trailing", "pe_forward"]].head(12),
                   height=330)
             st.download_button(
@@ -5777,7 +5777,7 @@ elif KIND == "Fund":
     qhead(5, "So what can we actually tell him?",
           f"Our own published view on every name he owns, as at the "
           f"valuation sheet of 11 December 2026. Nothing here is invented: "
-          f"the rating, the target and the estimates are PL Research. The "
+          f"the rating, the target and the estimates are the broker's research. The "
           f"only thing worked out is whether his weight already agrees "
           f"with us.")
     coverage_block(FV, _bn, DATE, key=f"cv_{abs(hash(FV)) % 9973}")
@@ -6984,7 +6984,7 @@ elif VIEW == "Research Coverage":
          "say or nobody to say it to. This page is the overlap, measured.")
 
     if COV.empty:
-        st.caption("No coverage file loaded. Upload a PL valuation sheet on "
+        st.caption("No coverage file loaded. Upload a ratings sheet on "
                    "the Data Desk.")
     else:
         _ct = set(COV["ticker"].dropna())
@@ -7109,7 +7109,7 @@ elif VIEW == "Research Coverage":
             cleanest calls available: our own view, and no past position for
             anyone to defend. Sorted by the upside we ourselves published.
             </div>""", unsafe_allow_html=True)
-            _cols = {"company": "Company", "pl_sector": "Our sector",
+            _cols = {"company": "Company", "rated_sector": "Our sector",
                      "rating": "Our call", "cmp": "CMP", "tp": "Target",
                      "upside": "Upside (%)",
                      "pe_forward": f"P/E FY{E.FY_FORWARD % 100}",

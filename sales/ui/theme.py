@@ -1,7 +1,7 @@
 """The terminal's look: one CSS injection and one Plotly style.
 
 Direction (unslop pass, Dec 2026)
-  Product    the morning call desk for PL's institutional sales team
+  Product    the morning call desk for an institutional sales team
              covering ICICI Pru Life's fund managers
   Character  exact, unhurried, ledger-like
   World      the broker's printed ledger and the market wire: warm paper,
@@ -12,7 +12,7 @@ Direction (unslop pass, Dec 2026)
 
 Rules
   * One warm neutral ramp for every surface; navy is the one action
-    colour; gold marks PL's own figures and the section numerals only;
+    colour; gold marks ratings and the section numerals only;
     green and red carry meaning only.
   * Fraunces for page titles and the few display moments, Plus Jakarta
     Sans for the interface, IBM Plex Mono for figures and meta.
@@ -43,8 +43,8 @@ HAIR = "rgba(31,27,22,.10)"
 HAIR_SOFT = "rgba(31,27,22,.06)"
 # ── meaning ─────────────────────────────────────────────────────────────────
 NAVY = "#0B1F3A"        # the one action colour; ICICI series
-GOLD = "#8A6A2F"        # PL's figures and numerals, as text (4.9:1 on BG)
-GOLD_FILL = "#B8934A"   # PL as a fill (bars, marks)
+GOLD = "#8A6A2F"        # ratings and numerals, as text (4.9:1 on BG)
+GOLD_FILL = "#B8934A"   # the same as a fill (bars, marks)
 GOLD_SOFT = "rgba(184,147,74,.14)"
 BLUE = NAVY
 GREEN = "#0E7C5B"
@@ -144,84 +144,84 @@ section[data-testid="stSidebar"] > div {{ background: transparent !important; }}
 
 /* ── 4. Header: tabs + brand (normal flow, sticky; never position:fixed) ── */
 /* the wrapper sticks, not the bar inside it: a wrapper exactly as tall as its bar scrolls away and takes the bar along */
-[data-testid="stLayoutWrapper"]:has(> .st-key-pl_head) {{ position: sticky; top: 0; z-index: 50; }}
-.pl-fold-all, .pl-side {{ cursor: pointer; white-space: nowrap; font-size: .8rem; opacity: .9; border: 1px solid currentColor;
+[data-testid="stLayoutWrapper"]:has(> .st-key-top_head) {{ position: sticky; top: 0; z-index: 50; }}
+.dk-fold-all, .dk-side {{ cursor: pointer; white-space: nowrap; font-size: .8rem; opacity: .9; border: 1px solid currentColor;
   border-radius: 999px; padding: 5px 12px; }}
-.pl-fold-all:hover {{ opacity: 1; }}
-.st-key-pl_head p:has(> .pl-fold-all) {{ white-space: nowrap; margin: 0; }}
-.pl-side {{ display: none; margin-right: 6px; }}
-.st-key-pl_head .pl-fold-all, .st-key-pl_head .pl-side {{ color: #fff !important; }}
-[data-pl-hide] {{ display: none !important; }}
+.dk-fold-all:hover {{ opacity: 1; }}
+.st-key-top_head p:has(> .dk-fold-all) {{ white-space: nowrap; margin: 0; }}
+.dk-side {{ display: none; margin-right: 6px; }}
+.st-key-top_head .dk-fold-all, .st-key-top_head .dk-side {{ color: #fff !important; }}
+[data-dk-hide] {{ display: none !important; }}
 .sec, .lp-sec {{ cursor: pointer; }}
 .lp-sec::after {{ margin-left: auto; }}
 .sec::after, .lp-sec::after {{ content: "−"; font-family: var(--mono); font-size: 1.1rem; line-height: 1; color: var(--muted); align-self: center;
   width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--hair);
   border-radius: 50%; flex: none; }}
-.sec.pl-shut::after, .lp-sec.pl-shut::after {{ content: "+"; }}
+.sec.dk-shut::after, .lp-sec.dk-shut::after {{ content: "+"; }}
 .sec:hover::after, .lp-sec:hover::after {{ color: var(--ink); border-color: var(--ink); }}
-.sec.pl-shut {{ margin: 14px 0 0 0; }}
-.sec:focus-visible, .lp-sec:focus-visible, .pl-fold-all:focus-visible, .pl-side:focus-visible {{ outline: 2px solid var(--navy); outline-offset: 3px; }}
+.sec.dk-shut {{ margin: 14px 0 0 0; }}
+.sec:focus-visible, .lp-sec:focus-visible, .dk-fold-all:focus-visible, .dk-side:focus-visible {{ outline: 2px solid var(--navy); outline-offset: 3px; }}
 @media (max-width: 768px) {{                      /* the width at which Streamlit tucks the sidebar away */
   [data-testid="stSidebarCollapseButton"], div[data-testid="stSidebarHeader"] {{ display: flex !important; visibility: visible !important; }}
-  .pl-side {{ display: inline-block; }}
+  .dk-side {{ display: inline-block; }}
   [data-testid="stMainBlockContainer"], .block-container {{ padding: 0 16px 48px 16px !important; }}
-  .stApp div.st-key-pl_head {{ margin: 0 -16px !important; min-width: calc(100% + 32px) !important; width: calc(100% + 32px) !important;
+  .stApp div.st-key-top_head {{ margin: 0 -16px !important; min-width: calc(100% + 32px) !important; width: calc(100% + 32px) !important;
     min-height: 50px !important; padding: 0 10px 0 0 !important; gap: 0 8px !important; }}
-  .stApp div.st-key-pl_head div.st-key-pl_find {{ padding: 0 6px 8px 16px; box-sizing: border-box; }}
+  .stApp div.st-key-top_head div.st-key-top_find {{ padding: 0 6px 8px 16px; box-sizing: border-box; }}
   .tape {{ margin: 0 -16px 16px -16px; padding: 8px 16px; }}
   /* one line of tabs that slides sideways, always in reach of the thumb */
-  .st-key-pl_head > div:not(:has(.pl-fold-all)) {{ min-width: 0 !important; flex: 1 1 0 !important; }}
-  .st-key-pl_nav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-left: 16px; width: 100% !important; }}
-  .st-key-pl_nav::-webkit-scrollbar {{ display: none; }}
-  .st-key-pl_head > div:has(.pl-brand) {{ display: none !important; }}
-  .pl-fold-all, .pl-side {{ font-size: .72rem; padding: 4px 9px; }}
-  .st-key-pl_head > div:has(.pl-fold-all) {{ flex: none !important; }}
-  .st-key-pl_head p .pl-fold-all {{ font-size: 0; padding: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }}
-  .pl-fold-all::after {{ content: attr(data-sign); font-size: .9rem; font-weight: 700; }}
+  .st-key-top_head > div:not(:has(.dk-fold-all)) {{ min-width: 0 !important; flex: 1 1 0 !important; }}
+  .st-key-top_nav {{ flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-left: 16px; width: 100% !important; }}
+  .st-key-top_nav::-webkit-scrollbar {{ display: none; }}
+  .st-key-top_head > div:has(.dk-brand) {{ display: none !important; }}
+  .dk-fold-all, .dk-side {{ font-size: .72rem; padding: 4px 9px; }}
+  .st-key-top_head > div:has(.dk-fold-all) {{ flex: none !important; }}
+  .st-key-top_head p .dk-fold-all {{ font-size: 0; padding: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }}
+  .dk-fold-all::after {{ content: attr(data-sign); font-size: .9rem; font-weight: 700; }}
   .sec {{ flex-wrap: wrap; margin-top: 28px; }}
   .sec h2, .lp-sec h3 {{ font-size: 1.2rem !important; flex: 1; }}
   .lp-sec {{ flex-wrap: wrap; }}
   .sec .cap, .lp-sec .m {{ order: 3; flex-basis: 100%; max-width: 100%; margin-left: 0; text-align: left; }}
 }}
-.st-key-pl_head {{
+.st-key-top_head {{
   margin: 0 -32px 0 -32px !important; padding: 0 32px !important;
   min-height: {TOPBAR_H}px; width: calc(100% + 64px) !important;
   background: rgba(246,243,236,.96) !important; border-bottom: 1px solid var(--hair) !important;
   display: flex !important; flex-direction: row !important; align-items: center !important;
   justify-content: space-between !important; flex-wrap: wrap; gap: 8px 24px !important;
 }}
-.st-key-pl_head > div {{ width: auto !important; }}
+.st-key-top_head > div {{ width: auto !important; }}
 /* the search box: its own line under the tabs, the same on every page, always on screen */
-.stApp div.st-key-pl_head > div:has(.st-key-pl_find) {{ flex: 1 0 100% !important; width: 100% !important; order: 9; }}
-.stApp div.st-key-pl_find, .stApp div.st-key-pl_find > div, .stApp div.st-key-pl_find [data-testid="stSelectbox"] {{ width: 100% !important; }}
-.stApp div.st-key-pl_find {{ padding: 0 0 10px 0; }}
-.st-key-pl_find [data-baseweb="select"] > div {{ background: #FFFFFF !important; }}
+.stApp div.st-key-top_head > div:has(.st-key-top_find) {{ flex: 1 0 100% !important; width: 100% !important; order: 9; }}
+.stApp div.st-key-top_find, .stApp div.st-key-top_find > div, .stApp div.st-key-top_find [data-testid="stSelectbox"] {{ width: 100% !important; }}
+.stApp div.st-key-top_find {{ padding: 0 0 10px 0; }}
+.st-key-top_find [data-baseweb="select"] > div {{ background: #FFFFFF !important; }}
 /* Streamlit pins block width to 100%, which undid the -32px bleed on the right: min-width wins over width */
-.st-key-pl_head {{ min-width: calc(100% + 64px) !important; max-width: none !important; box-sizing: border-box !important; }}
+.st-key-top_head {{ min-width: calc(100% + 64px) !important; max-width: none !important; box-sizing: border-box !important; }}
 /* the brand's wrapper was 9px tall, so the text hung below the tab labels' centre line */
-.st-key-pl_head [data-testid="stElementContainer"] {{ height: auto !important; display: flex; align-items: center; }}
-.st-key-pl_head [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
-.st-key-pl_head [data-testid="stMarkdown"], .st-key-pl_head [data-testid="stMarkdown"] > div {{ height: auto !important; min-height: 0 !important; }}
-.st-key-pl_head [data-testid="stMarkdownContainer"] p.pl-brand {{ margin: 0 !important; line-height: 1.2; }}
-.pl-brand {{ font-family: var(--serif); color: var(--ink); font-size: 1.05rem; white-space: nowrap; margin: 0; }}
-.pl-brand .sep {{ color: var(--dim); margin: 0 12px; }}
-.pl-brand .sub {{ font-family: var(--sans); font-size: .8rem; color: var(--muted); }}
-.st-key-pl_nav {{ display:flex !important; flex-direction: row !important; flex-wrap: wrap;
+.st-key-top_head [data-testid="stElementContainer"] {{ height: auto !important; display: flex; align-items: center; }}
+.st-key-top_head [data-testid="stMarkdownContainer"] {{ margin-bottom: 0 !important; }}
+.st-key-top_head [data-testid="stMarkdown"], .st-key-top_head [data-testid="stMarkdown"] > div {{ height: auto !important; min-height: 0 !important; }}
+.st-key-top_head [data-testid="stMarkdownContainer"] p.dk-brand {{ margin: 0 !important; line-height: 1.2; }}
+.dk-brand {{ font-family: var(--serif); color: var(--ink); font-size: 1.05rem; white-space: nowrap; margin: 0; }}
+.dk-brand .sep {{ color: var(--dim); margin: 0 12px; }}
+.dk-brand .sub {{ font-family: var(--sans); font-size: .8rem; color: var(--muted); }}
+.st-key-top_nav {{ display:flex !important; flex-direction: row !important; flex-wrap: wrap;
   gap: 2px !important; width: auto !important; align-items: center; }}
-.st-key-pl_nav > div {{ width: auto !important; }}
-.st-key-pl_nav button {{
+.st-key-top_nav > div {{ width: auto !important; }}
+.st-key-top_nav button {{
   background: transparent !important; border: none !important; border-radius: 0 !important;
   box-shadow: none !important; padding: 16px 8px 14px 8px !important; min-height: 0 !important;
   border-bottom: 2px solid transparent !important; cursor: pointer !important;
   transition: color .16s var(--ease), border-color .16s var(--ease);
 }}
-.st-key-pl_nav button p {{ font-family: var(--sans) !important; font-size: .9rem !important;
+.st-key-top_nav button p {{ font-family: var(--sans) !important; font-size: .9rem !important;
   color: var(--muted); font-weight: 500; white-space: nowrap; letter-spacing: 0; }}
-.st-key-pl_nav button:hover {{ border-bottom-color: var(--hair) !important; }}
-.st-key-pl_nav button:hover p {{ color: var(--ink); }}
-.st-key-pl_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: var(--ink) !important; }}
-.st-key-pl_nav button[data-testid="stBaseButton-primary"] p {{ color: var(--ink) !important; }}
-@media (max-width: 1500px) {{ .pl-brand {{ display: none; }} }}
+.st-key-top_nav button:hover {{ border-bottom-color: var(--hair) !important; }}
+.st-key-top_nav button:hover p {{ color: var(--ink); }}
+.st-key-top_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: var(--ink) !important; }}
+.st-key-top_nav button[data-testid="stBaseButton-primary"] p {{ color: var(--ink) !important; }}
+@media (max-width: 1500px) {{ .dk-brand {{ display: none; }} }}
 
 /* ── 5. Tape (every page) ─────────────────────────────────────────────── */
 .tape {{ display:flex; align-items:center; gap: 16px; margin: 0 -32px 24px -32px; padding: 8px 32px;
@@ -289,7 +289,7 @@ section[data-testid="stSidebar"] > div {{ background: transparent !important; }}
 /* Market pulse */
 .lead {{ font-family: var(--serif); font-size: 1.25rem; line-height: 1.5; color: var(--ink); margin: 0 0 20px 0; }}
 .lead b {{ font-family: var(--mono); font-weight: 400; font-size: 1.05rem; }}
-.st-key-pl_keep_place {{ position: absolute; width: 0; height: 0; overflow: hidden; }}  /* script-only frame */
+.st-key-top_keep_place {{ position: absolute; width: 0; height: 0; overflow: hidden; }}  /* script-only frame */
 .gapnote {{ margin: 6px 0 14px; padding: 8px 12px; border-left: 3px solid #C98A1B; background: rgba(201,138,27,.07);
   border-radius: 4px; font-size: 13px; }}
 .gapnote summary {{ cursor: pointer; color: var(--ink); }}
@@ -563,10 +563,10 @@ table.cs tr.cs-sec td .gd {{ font-family: var(--serif); font-size: 1rem; }}
 .stButton button:active {{ transform: scale(.98); }}
 .stButton button[data-testid="stBaseButton-primary"], [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"] {{
   background: var(--navy) !important; border-color: var(--navy) !important; }}
-.stButton button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
-.st-key-pl_nav .stButton button[data-testid="stBaseButton-primary"] {{ background: transparent !important;
+.stButton button[data-testid="stBaseButton-primary"] p, [data-testid="stFormSubmitButton"] button[kind="primaryFormSubmit"] p {{ color: #FFFFFF !important; }}
+.st-key-top_nav .stButton button[data-testid="stBaseButton-primary"] {{ background: transparent !important;
   border-color: transparent !important; border-bottom-color: var(--ink) !important; }}
-.st-key-pl_nav .stButton button[data-testid="stBaseButton-primary"] p {{ color: var(--ink) !important; }}
+.st-key-top_nav .stButton button[data-testid="stBaseButton-primary"] p {{ color: var(--ink) !important; }}
 .stButton button p, .stDownloadButton button p {{ font-size: .87rem !important; }}
 [data-testid="stFileUploaderDropzone"] {{ background: var(--card) !important; border: 1px dashed rgba(31,27,22,.25) !important;
   border-radius: 12px !important; padding: 24px !important; }}
@@ -591,7 +591,7 @@ table.cs tr.cs-sec td .gd {{ font-family: var(--serif); font-size: 1rem; }}
 /* ── 12. New blocks: top moves, sources, urgency parts, symbols, corporate actions ── */
 .sx {{ font-family: var(--sans); font-size: .68rem; font-weight: 500; padding: 1px 6px; border-radius: 4px;
   border: 1px solid; margin-left: 4px; white-space: nowrap; vertical-align: 1px; cursor: help; }}
-.sx-pl, .sx-rpt {{ color: var(--navy); border-color: rgba(11,31,58,.22); background: rgba(11,31,58,.05); }}
+.sx-rtg {{ color: var(--navy); border-color: rgba(11,31,58,.22); background: rgba(11,31,58,.05); }}
 .sx-book {{ color: var(--gold); border-color: rgba(184,147,74,.4); background: var(--gold-soft); }}
 .sx-calc {{ color: var(--green); border-color: rgba(14,124,91,.3); background: rgba(14,124,91,.06); }}
 .mv-row {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 4px 0 8px 0; }}
@@ -627,18 +627,18 @@ table.cs tr.cs-sec td .gd {{ font-family: var(--serif); font-size: 1rem; }}
 .ca a {{ color: var(--ink) !important; text-decoration: none; }}
 
 /* ── 13. Motion and depth (interruptible transitions; all off under reduced motion) ── */
-.st-key-pl_fx, [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > style:only-child) {{
+.st-key-top_fx, [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] [data-testid="stMarkdownContainer"] > style:only-child) {{
   display: none !important; }}
-.st-key-pl_head {{ background: rgba(246,243,236,.97) !important; backdrop-filter: blur(14px) saturate(1.4);
+.st-key-top_head {{ background: rgba(246,243,236,.97) !important; backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4); }}
-.st-key-pl_nav {{ position: relative; }}
-.stApp div.st-key-pl_head div.st-key-pl_nav .stButton button {{ padding: 10px 11px !important; }}
-.st-key-pl_nav .stButton button {{ background: transparent !important; border: none !important;
+.st-key-top_nav {{ position: relative; }}
+.stApp div.st-key-top_head div.st-key-top_nav .stButton button {{ padding: 10px 11px !important; }}
+.st-key-top_nav .stButton button {{ background: transparent !important; border: none !important;
   border-bottom: 2px solid transparent !important; border-radius: 6px 6px 0 0 !important;
   transition: background-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease) !important; }}
-.st-key-pl_nav .stButton button:hover {{ background: rgba(31,27,22,.04) !important; }}
-.st-key-pl_nav:has(.pl-ind) .stButton button[data-testid="stBaseButton-primary"] {{ border-bottom-color: transparent !important; }}
-.pl-ind {{ position: absolute; left: 0; top: 0; width: 1px; height: 2px; background: var(--ink); transform-origin: 0 0;
+.st-key-top_nav .stButton button:hover {{ background: rgba(31,27,22,.04) !important; }}
+.st-key-top_nav:has(.dk-ind) .stButton button[data-testid="stBaseButton-primary"] {{ border-bottom-color: transparent !important; }}
+.dk-ind {{ position: absolute; left: 0; top: 0; width: 1px; height: 2px; background: var(--ink); transform-origin: 0 0;
   pointer-events: none; transition: transform .34s var(--ease); }}
 .glass, .feature, .mv, .tp5, .mblock {{ position: relative; isolation: isolate;
   box-shadow: 0 1px 2px rgba(31,27,22,.04), 0 10px 28px -18px rgba(31,27,22,.18);
@@ -659,8 +659,8 @@ table.lux tbody tr td {{ transition: background-color .14s var(--ease); }}
 .mv li:hover, .also li:hover {{ background: rgba(184,147,74,.06); }}
 @keyframes plSlideR {{ from {{ opacity: 0; transform: translateX(28px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes plSlideL {{ from {{ opacity: 0; transform: translateX(-28px); }} to {{ opacity: 1; transform: none; }} }}
-.pl-slide-r > div > [data-testid]:not(:has(.st-key-pl_head)):not(.st-key-pl_head):not(:has(.tape)) {{ animation: plSlideR .42s var(--ease) both; }}
-.pl-slide-l > div > [data-testid]:not(:has(.st-key-pl_head)):not(.st-key-pl_head):not(:has(.tape)) {{ animation: plSlideL .42s var(--ease) both; }}
+.dk-slide-r > div > [data-testid]:not(:has(.st-key-top_head)):not(.st-key-top_head):not(:has(.tape)) {{ animation: plSlideR .42s var(--ease) both; }}
+.dk-slide-l > div > [data-testid]:not(:has(.st-key-top_head)):not(.st-key-top_head):not(:has(.tape)) {{ animation: plSlideL .42s var(--ease) both; }}
 * {{ scrollbar-width: thin; scrollbar-color: rgba(31,27,22,.22) transparent; }}
 @media (prefers-reduced-motion: reduce) {{
   *, *::before, *::after {{ animation: none !important; transition: none !important; }}
@@ -783,12 +783,12 @@ _FX = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fx.js"), en
 
 
 def inject():
-    with st.container(key="pl_fx"):
+    with st.container(key="top_fx"):
         st.markdown(CSS, unsafe_allow_html=True)
         st.html(f"<script>{_FX}</script>", unsafe_allow_javascript=True)
 
 
-BRAND = ('<p class="pl-brand">India Equity Desk<span class="sep">/</span>'
+BRAND = ('<p class="dk-brand">India Equity Desk<span class="sep">/</span>'
          '<span class="sub">Sales</span></p>')
 
 

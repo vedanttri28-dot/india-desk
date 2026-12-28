@@ -19,10 +19,10 @@
 
   // Magnetic primary buttons: lean a few px toward the pointer, spring back on leave.
   if (!reduce) {
-    const PRIMARY = '.stButton button[data-testid="stBaseButton-primary"]:not(.st-key-pl_nav button)';
+    const PRIMARY = '.stButton button[data-testid="stBaseButton-primary"]:not(.st-key-top_nav button)';
     doc.addEventListener("pointermove", (e) => {
       const b = e.target.closest && e.target.closest(PRIMARY);
-      if (!b || b.closest(".st-key-pl_nav")) return;
+      if (!b || b.closest(".st-key-top_nav")) return;
       const r = b.getBoundingClientRect();
       const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
       const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
@@ -37,25 +37,25 @@
 
   // Sliding tab indicator + slide the page in from the side of the tab clicked.
   function tabs() {
-    const nav = doc.querySelector(".st-key-pl_nav");
+    const nav = doc.querySelector(".st-key-top_nav");
     if (!nav) return;
-    let bar = nav.querySelector(":scope > .pl-ind");
-    if (!bar) { bar = doc.createElement("i"); bar.className = "pl-ind"; nav.appendChild(bar); }
+    let bar = nav.querySelector(":scope > .dk-ind");
+    if (!bar) { bar = doc.createElement("i"); bar.className = "dk-ind"; nav.appendChild(bar); }
     const btns = [...nav.querySelectorAll("button")];
     const act = nav.querySelector('button[data-testid="stBaseButton-primary"]');
     if (!act) return;
     const nr = nav.getBoundingClientRect(), ar = act.getBoundingClientRect();
     bar.style.transform = `translate(${ar.left - nr.left}px, ${ar.bottom - nr.top - 2}px) scaleX(${ar.width})`;
     const idx = btns.indexOf(act);
-    const last = sessionStorage.getItem("pl_tab");
-    sessionStorage.setItem("pl_tab", String(idx));
+    const last = sessionStorage.getItem("rtg_tab");
+    sessionStorage.setItem("rtg_tab", String(idx));
     if (reduce || last === null || +last === idx) return;
     const main = doc.querySelector('[data-testid="stMainBlockContainer"]');
     if (!main) return;
-    main.classList.remove("pl-slide-l", "pl-slide-r");
+    main.classList.remove("dk-slide-l", "dk-slide-r");
     void main.offsetWidth;
-    main.classList.add(idx > +last ? "pl-slide-r" : "pl-slide-l");
-    setTimeout(() => main.classList.remove("pl-slide-l", "pl-slide-r"), 480);
+    main.classList.add(idx > +last ? "dk-slide-r" : "dk-slide-l");
+    setTimeout(() => main.classList.remove("dk-slide-l", "dk-slide-r"), 480);
   }
 
   // Count-up: a number animates the first time it appears in this tab session.

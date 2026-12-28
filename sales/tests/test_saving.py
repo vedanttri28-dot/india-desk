@@ -100,8 +100,8 @@ class Commit(unittest.TestCase):
         with Hub({}, private=True) as h:
             self.assertTrue(DS.commit_files({"a": (None, b"secret")}, "m", private=True))
 
-    def test_pl_s_own_files_never_reach_a_public_repository(self):
-        for f in DK.PL_OWN:
+    def test_the_desks_own_files_never_reach_a_public_repository(self):
+        for f in DK.OWN_FILES:
             with Hub({}) as h:
                 with self.assertRaises(DS.PublicRepo):
                     DS.commit_files({f: (None, b"x"), "sbi_data.csv": (None, b"y")}, "m")
@@ -130,7 +130,7 @@ class Publish(unittest.TestCase):
         DK._log_line("mahindra", "Nov 2026", "added by hand")
         with Hub({}) as h, mock.patch.object(DS, "LIVE", True), mock.patch("vault.state") as keep, mock.patch("vault.event"):
             self.assertTrue(DK.publish("mahindra", was, "Nov 2026", said.append))
-        self.assertEqual(h.files, {"mahindra_data.csv": b"Fund,Date\nF,30-11-2026\n"})          # the log quotes PL's calls: vault only
+        self.assertEqual(h.files, {"mahindra_data.csv": b"Fund,Date\nF,30-11-2026\n"})          # the log is the desk's own: vault only
         self.assertEqual(keep.call_args[0][0], ["assets/update_log.csv"])
         self.assertEqual(said, ["saved to GitHub"])
 

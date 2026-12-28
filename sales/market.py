@@ -1,5 +1,5 @@
 """The daily closes the research side uses, for the rated stocks: market.json beside this folder (made by make_market.py). Upside is always the target against that close,
-never against the price typed in the ratings sheet."""
+never against the price typed beside a rating."""
 import json
 import os
 
@@ -62,4 +62,4 @@ def notes(d):
 def said():
     """The line under a table with an upside."""
     d = read()["day"]
-    return f"Upside is the target against the close of {pd.Timestamp(d).day} {pd.Timestamp(d):%b %Y}, not the price in the ratings file. " if d else "No closing prices are on file, so no upside is shown. "
+    return f"Upside is the target against the close of {pd.Timestamp(d).day} {pd.Timestamp(d):%b %Y}, not the live price. " if d else "No closing prices are on file, so no upside is shown. "

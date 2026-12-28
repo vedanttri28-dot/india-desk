@@ -227,7 +227,7 @@ def every(d, w):
         x[lab] = returns(w, m).reindex(x.index).round(1)
     x["place"] = x.groupby("type")["1Y"].rank(ascending=False, method="min")
     x["of"] = x.groupby("type")["1Y"].transform("count")
-    x["pl"] = [f"{int(p)} of {int(o)}" if p == p else "" for p, o in zip(x["place"], x["of"])]
+    x["rtg"] = [f"{int(p)} of {int(o)}" if p == p else "" for p, o in zip(x["place"], x["of"])]
     x["nav"] = w.ffill(limit=1).iloc[-1].reindex(x.index)
     two = w.iloc[-25:]
     x["line"] = [[round(float(v), 1) for v in (s / s.iloc[0] * 100)] if len(s) else [] for s in (two[c].dropna() for c in x.index)]
@@ -238,8 +238,8 @@ def every(d, w):
     x = x[(x["FM"] + " " + x["House"] + " " + x["Fund"]).str.lower().str.contains(find, regex=False)] if find else x
     x = x.sort_values("aum_cr", ascending=False)
     pct = st.column_config.NumberColumn(format="%+.1f%%")
-    st.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "pl", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
-        columns={"FM": "Manager", "type": "Type", "line": "Last 2 years", "pl": "Place, 1Y", "nav": "NAV", "aum_cr": "AUM"}), hide_index=True, width="stretch", height=520, key="nv_all",
+    st.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "rtg", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
+        columns={"FM": "Manager", "type": "Type", "line": "Last 2 years", "rtg": "Place, 1Y", "nav": "NAV", "aum_cr": "AUM"}), hide_index=True, width="stretch", height=520, key="nv_all",
         column_config={**{k: pct for k in ("1M", "3M", "6M", "1Y", "3Y", "5Y", "10Y")}, "Last 2 years": st.column_config.LineChartColumn(), "NAV": st.column_config.NumberColumn(format="₹%.2f"),
                        "AUM": H.CR})
     H.html('<p class="mu">Managers are the ones running each fund now; an older NAV may be the work of whoever ran it before. 3Y, 5Y and 10Y are per year. Insurance and pension funds are not here: AMFI covers mutual funds only.</p>')

@@ -127,13 +127,13 @@ def run(core, val):
         # 7b. Estimated losses (true in the sheet; shown as 'loss', not n/a)
         loss = val[val["pe_current"] < 0] if "pe_current" in val else val.iloc[0:0]
         out.append(_chk("Names forecast at a loss next year", "info" if len(loss) else "ok",
-                        f"{len(loss)} names have a negative forward P/E: the ratings sheet estimates a loss. Shown as 'loss', "
+                        f"{len(loss)} names have a negative forward P/E: the analysts expect a loss. Shown as 'loss', "
                         "and the talking points say so." if len(loss) else "None.",
-                        loss[["Company", "pl_sector", "rating", "pe_trailing", "pe_current"]] if len(loss) else None))
+                        loss[["Company", "rated_sector", "rating", "pe_trailing", "pe_current"]].rename(columns={"rated_sector": "Sector"}) if len(loss) else None))
         # 8. One row per code
         d = val[val["BB code"].duplicated(keep=False)]
         out.append(_chk("One ratings row per company", "flag" if len(d) else "ok",
-                        f"{len(d)} duplicate codes in the ratings file" if len(d) else f"{len(val)} companies, no duplicates.",
+                        f"{len(d)} duplicate codes in the ratings" if len(d) else f"{len(val)} companies, no duplicates.",
                         d[["BB code", "Company"]] if len(d) else None))
 
     return out
@@ -145,10 +145,10 @@ def live_check(live):
     if live:
         rows = [(c, p, q, (p / q - 1) * 100) for c, (p, q) in live.items() if p and q and np.isfinite(q) and q > 0]
         big = [r for r in rows if abs(r[3]) > 15]
-        out.append(_chk("Live price vs ratings file CMP", "flag" if big else "ok",
+        out.append(_chk("Live price vs the price beside the rating", "flag" if big else "ok",
                         f"{len(big)} of {len(rows)} quoted names are more than 15% away from the sheet's CMP "
                         "(a split, bonus, or a stale CMP); upside is shown at both prices." if big else
-                        f"All {len(rows)} live-quoted names are within 15% of the ratings file's CMP.",
+                        f"All {len(rows)} live-quoted names are within 15% of the price beside the rating.",
                         pd.DataFrame(big, columns=["Company", "Live ₹", "Sheet CMP ₹", "Gap %"]).round(1) if big else None))
     return out
 

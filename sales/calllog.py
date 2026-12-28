@@ -169,9 +169,9 @@ def form(d, c):
     if co:
         bb, x = code.get(co), mine[mine["Company"] == co]
         st.session_state["_cl_bb"] = bb
-        pl = f"Rating <b>{c['rating'][bb]}</b>, target ₹{c['tp'][bb]:,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
+        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{c['tp'][bb]:,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
         has = f"Their funds hold ₹{x['held_cr'].sum():,.0f} cr; matching their benchmarks would be ₹{(x['b'] * x['aum'] / 100).sum():,.0f} cr." if len(x) else "None of their funds holds it and it is in none of their benchmarks."
-        H.html(f'<p class="mu wh-n">{pl}{has}</p>')
+        H.html(f'<p class="mu wh-n">{rtg}{has}</p>')
     b = st.columns([1, 2.4, 1], vertical_alignment="bottom")
     b[0].segmented_control("You asked them to", list(ASKS), key="cl_ask", required=True)
     b[1].segmented_control("They said", SAID, key="cl_said", required=True)

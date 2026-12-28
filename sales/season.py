@@ -193,13 +193,13 @@ def season(order=tuple):
     if len(p):
         total = d.drop_duplicates(["house", "Fund"])["aum"].sum()
         wk = ev["Date"].dt.to_period("W-SUN").dt.start_time.value_counts()
-        pl = p[p["rating"].isin(H.BUY + H.SELL)]
+        rtg = p[p["rating"].isin(H.BUY + H.SELL)]
         most = g.sort_values("pct").dropna(subset=["pct"])
         H.stat([("Reporting, every date on file" if days > 365 else f"Reporting in {days} days", f"{len(p)} companies", f"{int(p['sure'].sum())} announced, " + (f"{int((~p['sure']).sum())} expected" if full else "expected dates still loading"), ""),
                 ("Money riding on them", f"₹{p['held_cr'].sum() / 1e5:,.1f} lakh cr", f"{p['held_cr'].sum() / total * 100:.0f}% of these funds" if total else "", ""),
                 ("Busiest week", f"{wk.index[0]:%d %b}", f"{wk.iloc[0]} held names report", ""),
-                ("Rating on", f"{len(pl)} of them", f"{pl['rating'].isin(H.BUY).sum()} buys, {pl['rating'].isin(H.SELL).sum()} sells", ""),
-                ("Next rating to report", H._esc(short(pl["Company"].iloc[0])) if len(pl) else "—", f"{pl['Date'].iloc[0]:%a %d %b}, Rated {pl['rating'].iloc[0]}" if len(pl) else "", ""),
+                ("Rating on", f"{len(rtg)} of them", f"{rtg['rating'].isin(H.BUY).sum()} buys, {rtg['rating'].isin(H.SELL).sum()} sells", ""),
+                ("Next rating to report", H._esc(short(rtg["Company"].iloc[0])) if len(rtg) else "—", f"{rtg['Date'].iloc[0]:%a %d %b}, Rated {rtg['rating'].iloc[0]}" if len(rtg) else "", ""),
                 ("Most exposed house", H._esc(most["House"].iloc[-1]) if len(most) else "—", f"{most['pct'].iloc[-1]:.0f}% of its money reports" if len(most) else "", "")])
         weeks(ev)
         tab = st.segmented_control("Show", ["By company", "By fund house", "Results and calls", "Fund houses' own results"], key="rs_tab", default="By company", label_visibility="collapsed") or "By company"

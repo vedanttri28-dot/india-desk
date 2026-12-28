@@ -1,7 +1,7 @@
 """Ten calls for today: the best calls across every house, moved up when something happened that makes today the day to make them.
 
 The call itself is who.best_calls (the rating, the gap to the benchmark in rupees, inside the mandate). This only orders them. Every reason is a
-fact with a date: PL changed its view, results are due, the price moved, a big deal was printed, or the fund itself just traded the other way."""
+fact with a date: a broker changed its view, results are due, the price moved, a big deal was printed, or the fund itself just traded the other way."""
 from __future__ import annotations
 
 import os
@@ -10,7 +10,9 @@ import pandas as pd
 import streamlit as st
 
 import editor as ED
+import market as MK
 import provider_ctx as PC
+import ratings as RT
 import webdata as W
 import who as H
 from signals import short
@@ -20,23 +22,20 @@ N, LOOK = 10, 120              # calls shown; the best calls considered for them
 MOVE, SOON, FRESH = 3.0, 7, 10       # % in a day; days to results; days a rating change stays news
 
 
-def pl_news(today):
-    """{BB code: (points, text)} from the rating logbook."""
-    p = os.path.join(HERE, "assets", "pl_rating_log.csv")
-    if not os.path.exists(p):
+def broker_news(today):
+    """{BB code: (points, text)}: a named broker's rating or target from the last few days' headlines. Only beside the consensus: a reader's own ratings speak for themselves."""
+    if RT.source() != RT.STREET:
         return {}
-    g = pd.read_csv(p, dtype=str, keep_default_na=False)
-    g["d"] = pd.to_datetime(g["as_of"], errors="coerce")
-    out = {}
-    for r in g[(g["d"] >= today - pd.Timedelta(days=FRESH)) & (g["d"] <= today)].itertuples():
-        t, day = str(r.change).lower(), f"{r.d.day} {r.d:%b}"
-        if "dropped" in t:
-            continue
-        what = (3, f"Rating moved to {r.new_rating.title()} on {day}") if "grade" in t else (3, f"First rating on {day}") if "new" in t else \
-            (2, f"Target changed to ₹{float(r.new_tp):,.0f} on {day}") if r.new_tp else None
-        if what and what[0] >= out.get(r.ticker, (0,))[0]:
-            out[r.ticker] = what
-    return out
+    back, out = {i: bb for bb, i in MK.codes().items()}, {}
+    for i, said in MK.read()["views"].items():
+        for b, v in said.items():
+            for when, what in ((v.get("rating_on"), f"{b} says {str(v['rating']).title()}" if v["rating"] else ""), (v.get("target_on"), f"{b} set a target of ₹{v['target']:,.0f}" if v["target"] else "")):
+                d = pd.to_datetime(when, errors="coerce")
+                if what and pd.notna(d) and today - pd.Timedelta(days=FRESH) <= d <= today and i in back:
+                    best = out.get(back[i])
+                    if best is None or d > best[2]:
+                        out[back[i]] = (3 if "says" in what else 2, f"{what} on {d.day} {d:%b}", d)
+    return {bb: v[:2] for bb, v in out.items()}
 
 
 def reasons(r, news, due, quotes, big, today):
@@ -140,13 +139,13 @@ def panel():
         return
     today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
     due, qs, big = facts(d, x, today)
-    news = pl_news(today)
+    news = broker_news(today)
     t = pick(x, lambda r: reasons(r, news, due, qs, big, today), logged(today) | already_bought(big, x.head(LOOK * 5)))
     if t.empty:
         return
     t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
     t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{abs(v):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
-    H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: Rating changes, results due, price moves, block deals")
+    H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: new broker ratings, results due, price moves, block deals")
     H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},
             {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})

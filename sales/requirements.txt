@@ -13,6 +13,4 @@ nsefeed>=1.0.2
 # endpoint first and only falls back to yfinance if that fails.
 yfinance>=0.2
 # Reads tables and text out of PDFs.
-# The parsed result is saved to assets/pl_model_portfolio.csv, so a server
-# without the PDF still shows the model.
 pdfplumber>=0.11

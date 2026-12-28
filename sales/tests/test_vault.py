@@ -96,18 +96,25 @@ class Live(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(self.disk, "marcellus_data.csv")))
             self.assertEqual(DK.load_log()["house"].tolist(), ["marcellus"])
 
-    def test_pl_s_own_files_live_in_the_vault_and_come_back(self):
-        with Hub({"state/pl_coverage.csv": b"ticker,rating\nTCS IN,BUY\n"}, private=True) as h, mock.patch("editor.refused", lambda: ""), mock.patch("editor.name", lambda: "A"):
+    def test_the_desks_own_files_live_in_the_vault_and_come_back(self):
+        with Hub({"state/assets/desk_reports.json": b"[1]"}, private=True) as h, mock.patch("editor.refused", lambda: ""), mock.patch("editor.name", lambda: "A"):
             V.start()                                                        # a new server: GitHub's public copy of the app does not have it
-            f = os.path.join(self.disk, "pl_coverage.csv")
-            self.assertEqual(open(f, "rb").read(), b"ticker,rating\nTCS IN,BUY\n")
-            said = DK._save("pl_coverage.csv", "ticker,rating\nTCS IN,HOLD\n", "new sheet")
+            f = os.path.join(self.disk, "assets/desk_reports.json")
+            self.assertEqual(open(f, "rb").read(), b"[1]")
+            said = DK._save("assets/desk_reports.json", "[2]", "new sheet")
             self.assertIn("private vault", said[0][1])
-            self.assertEqual(h.files["state/pl_coverage.csv"], b"ticker,rating\nTCS IN,HOLD\n")
-            self.assertNotIn("pl_coverage.csv", h.files)
+            self.assertEqual(h.files["state/assets/desk_reports.json"], b"[2]")
+            self.assertNotIn("assets/desk_reports.json", h.files)
             self.restart()
             V.start()
-            self.assertIn(b"HOLD", open(os.path.join(self.disk, "pl_coverage.csv"), "rb").read())
+            self.assertIn(b"2", open(os.path.join(self.disk, "assets/desk_reports.json"), "rb").read())
+
+    def test_a_brokers_ratings_from_an_older_version_are_not_put_back(self):
+        old = {f"state/{f}": b"x" for f in ("a_coverage.csv", "assets/calls_log.csv", "assets/research_notes.csv")}
+        with Hub(old, private=True) as h:
+            V.start()
+            self.assertEqual([f for f in old if os.path.exists(os.path.join(self.disk, f[6:]))], [])
+            self.assertTrue(set(old) <= set(h.files))                        # still in the vault, only not used
 
     def test_a_vault_that_does_not_answer_is_said_on_the_page(self):
         with Hub({}, private=True) as h, mock.patch.object(DS, "github_config", lambda: {}), mock.patch("streamlit.warning") as said:

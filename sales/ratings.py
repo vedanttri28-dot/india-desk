@@ -1,6 +1,6 @@
-"""Whose ratings Sales works from: the analysts' consensus, the reader's own file, or the desk's sheet when this copy has one.
+"""Whose ratings Sales works from: the analysts' consensus, or the reader's own, from a file or typed in.
 
-Every page asks engine.load_coverage(), which asks coverage() here. The reader's own file lives in their browser session only: never on disk, never in a cache
+Every page asks engine.load_coverage(), which asks coverage() here. The reader's own ratings live in their browser session only: never on disk, never in a cache
 another visitor shares (see cached)."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import streamlit as st
 import market as MK
 
 ss = st.session_state
-STREET, MINE, SHEET = "Consensus", "My ratings", "Desk sheet"
+STREET, MINE = "Consensus", "My ratings"
 KEEP = ("rt_src", "rt_mine", "rt_no", "rt_bad")                       # editor.KEEP: a switch of fund house must not lose them
 SCALE = ("Buy", "Accumulate", "Hold", "Reduce", "Sell")
 SAYS = {"strong buy": "Buy", "add": "Accumulate", "outperform": "Buy", "overweight": "Buy", "neutral": "Hold", "equal weight": "Hold", "market perform": "Hold", "underperform": "Sell",
@@ -30,28 +30,18 @@ SAMPLE = "Stock,Rating,Target,Date,Analyst,Report link\nRELIANCE,Buy,1450,2026-1
 MAX_BYTES, MAX_ROWS = 2_000_000, 5000
 
 
-def sheet_there():
-    import engine as E
-    return os.path.exists(E.COVERAGE_PATH)
-
-
-def options():
-    return [STREET, MINE] + ([SHEET] if sheet_there() else [])
-
-
 def source():
     try:
         s = ss.get("rt_src", STREET)
     except Exception:                                       # no session: a background thread or a script
         s = STREET
-    return STREET if s == MINE and ss.get("rt_mine") is None or s not in options() else s
+    return STREET if s == MINE and ss.get("rt_mine") is None or s not in (STREET, MINE) else s
 
 
 def key():
     """Changes whenever the ratings in use change."""
-    import engine as E
     s = source()
-    return (s, ss.get("rt_no", 0) if s == MINE else 0, os.path.getmtime(E.COVERAGE_PATH) if sheet_there() else 0, MK.stamp())
+    return (s, ss.get("rt_no", 0) if s == MINE else 0, MK.stamp())
 
 
 def cached(**kw):
@@ -135,8 +125,8 @@ def street():
         if bb:
             v = m["views"].get(i, {})
             rows.append({"ticker": bb, "company": name.get(bb, bb), "rating": verdict(s["buy"], s["hold"], s["sell"]) if s["n"] else None, "tp": s["mean"], "brokers": s["n"], "buys": s["buy"], "holds": s["hold"],
-                         "sells": s["sell"], "tp_median": s["median"], "tp_high": s["high"], "tp_low": s["low"], "rated_on": s["on"], "named": len(v)})
-    return pd.DataFrame(rows, columns=["ticker", "company", "rating", "tp", "brokers", "buys", "holds", "sells", "tp_median", "tp_high", "tp_low", "rated_on", "named"])
+                         "sells": s["sell"], "newest": max((x["on"] for x in v.values()), default=None), "tp_median": s["median"], "tp_high": s["high"], "tp_low": s["low"], "rated_on": s["on"], "named": len(v)})
+    return pd.DataFrame(rows, columns=["ticker", "company", "rating", "tp", "brokers", "buys", "holds", "sells", "tp_median", "tp_high", "tp_low", "rated_on", "named", "newest"])
 
 
 def named(bb):
@@ -153,6 +143,11 @@ def parse(data, filename):
         d = pd.read_excel(io.BytesIO(data), dtype=object) if filename.lower().endswith((".xlsx", ".xls")) else pd.read_csv(io.BytesIO(data), dtype=object, encoding_errors="replace")
     except Exception:
         return None, ["This file could not be read. Save it as .xlsx or .csv and try again."]
+    return check(d)
+
+
+def check(d, first=2):
+    """(ratings, [what is wrong, by row]) of a table from a file or typed in. first: the number of its first row, as the reader counts them."""
     low = {re.sub(r"[^a-z]+", " ", str(c).lower()).strip(): c for c in d.columns}
     col = {f: next((low[n] for n in names if n in low), None) for f, names in FIELDS.items()}
     missing = [n for f, n in (("stock", "Stock"), ("rating", "Rating"), ("target", "Target"), ("date", "Date")) if col[f] is None]
@@ -162,7 +157,7 @@ def parse(data, filename):
         return None, [f"The file has {len(d):,} rows. The most this page takes is {MAX_ROWS:,}."]
     name, find, plain = _book()
     rows, bad = [], []
-    for n, r in enumerate(d.to_dict("records"), 2):         # row 1 is the header
+    for n, r in enumerate(d.to_dict("records"), first):
         get = lambda f: None if col[f] is None or pd.isna(r[col[f]]) else str(r[col[f]]).strip()
         if not any(get(f) for f in FIELDS):
             continue
@@ -189,7 +184,7 @@ def parse(data, filename):
         rows.append({"ticker": bb, "company": name.get(bb, said), "rating": rating, "tp": float(tp), "rated_on": f"{day:%Y-%m-%d}", "analyst": get("analyst") or "",
                      "link": link if re.match(r"https?://", link) else ""})
     if not rows:
-        return None, bad or ["The file has no ratings in it."]
+        return None, bad or ["There are no ratings in it."]
     out = pd.DataFrame(rows).sort_values("rated_on", kind="stable")
     twice = int(out["ticker"].duplicated(keep="last").sum())
     if twice:
@@ -198,12 +193,12 @@ def parse(data, filename):
 
 
 def estimates(out):
-    """Fills what the ratings lack from the research side: the stock's sector, and P/E from the analysts' average profit per share. What the desk sheet has stays."""
+    """Fills what the ratings lack from the research side: the stock's sector, and P/E from the analysts' average profit per share. What the ratings already carry stays."""
     import engine as E
     m, code = MK.read(), MK.codes()
     put = lambda c, v: out.__setitem__(c, pd.to_numeric(out[c], errors="coerce").fillna(v) if c in out else v)
     sector = out["ticker"].map(m.get("sectors", {}))
-    out["pl_sector"] = out["pl_sector"].fillna(sector) if "pl_sector" in out else sector
+    out["rated_sector"] = out["rated_sector"].fillna(sector) if "rated_sector" in out else sector
     e = pd.DataFrame([(m.get("consensus", {}).get(code.get(t), {}).get("eps") or [None] * 3) for t in out["ticker"]], index=out.index, columns=[0, 1, 2], dtype=float)
     for n, y, pe in zip(e, (E.FY_TRAILING, E.FY_CURRENT, E.FY_FORWARD), ("pe_trailing", "pe_current", "pe_forward")):
         put(f"eps_{y}", e[n])
@@ -214,15 +209,10 @@ def estimates(out):
 
 
 def coverage():
-    """The ratings in use, in the desk sheet's shape. Valuations still come from the sheet where this copy has one."""
+    """The ratings in use, with today's price, the upside, the sector and the P/E beside each."""
     import engine as E
     s = source()
-    base = E.read_sheet()
-    if s == SHEET:
-        return MK.price(base)
-    mine = (ss["rt_mine"] if s == MINE else street()).copy()
-    rest = base.drop(columns=["company", "rating", "tp", "cmp", "upside", "rating_rank", "is_positive"], errors="ignore").drop_duplicates("ticker")
-    out = mine.merge(rest, on="ticker", how="left")
+    out = (ss["rt_mine"] if s == MINE else street()).copy()
     out["cmp"] = float("nan")
     word = out["rating"].astype(str).str.upper()
     out["is_positive"] = word.isin(E.POSITIVE_RATINGS)
@@ -237,13 +227,11 @@ def about():
     if s == MINE:
         m = ss["rt_mine"]
         bad = len(ss.get("rt_bad") or [])
-        return f"Your own file: {len(m)} stocks. Only you can see it, and it is gone when you close this tab." + (f" {bad} {'note' if bad == 1 else 'notes'} on the file under Change my file." if bad else "")
-    if s == SHEET:
-        return "The desk's own ratings sheet."
+        return f"Your own ratings, {len(m)} {'stock' if len(m) == 1 else 'stocks'}. Only you can see them, and they are gone when you close this tab." + (f" {bad} {'note' if bad == 1 else 'notes'} on your file under Change my ratings." if bad else "")
     m = MK.read()
     c = m.get("consensus", {})
     day = max((x["on"] for x in c.values()), default=None)
-    return f"Analyst consensus for {len(c)} stocks, read {pd.Timestamp(day).day} {pd.Timestamp(day):%b %Y} from Yahoo Finance. Not checked against the brokers' reports." if day else "No consensus is on file."
+    return f"Street consensus, the average of all brokers, for {len(c)} stocks, read {pd.Timestamp(day).day} {pd.Timestamp(day):%b %Y} from Yahoo Finance. Not checked against the brokers' reports." if day else "No consensus is on file."
 
 
 # ── on the page ──────────────────────────────────────────────────────────────
@@ -253,11 +241,10 @@ def _switch(k):
 
 
 def use(data, filename):
-    """Take the reader's file into this session. Returns what is wrong with it."""
+    """Take the reader's file into this session, in place of what they had. Returns what is wrong with it."""
     got, bad = parse(data, filename)
     if got is not None:
-        ss["rt_mine"], ss["rt_no"], ss["rt_src"] = got, ss.get("rt_no", 0) + 1, MINE
-        ss.pop("_rt_box", None)
+        keep(got)
     return got is not None, bad
 
 
@@ -267,72 +254,148 @@ def forget():
     ss["rt_src"] = STREET
 
 
-def upload(k):
+def keep(new, add=False, newest=False):
+    """Make these the reader's ratings. add: beside the ones they have; for a stock in both, the newer date wins, or with newest=True the one just given."""
+    old = ss.get("rt_mine")
+    if add and old is not None:
+        new = pd.concat([old, new], ignore_index=True)
+        new = (new if newest else new.sort_values("rated_on", kind="stable")).drop_duplicates("ticker", keep="last").reset_index(drop=True)
+    ss.pop("_rt_box", None)
+    ss.update(rt_mine=new, rt_no=ss.get("rt_no", 0) + 1, rt_src=MINE)
+
+
+def upload():
     st.markdown("Excel or CSV with the columns **Stock** (name or NSE symbol), **Rating** (Buy, Accumulate, Hold, Reduce or Sell), **Target** and **Date**. "
-                "**Analyst** and **Report link** are optional. The file stays in your browser session. It is not saved, and nobody else sees it.")
-    f = st.file_uploader("Your ratings", type=["xlsx", "csv"], key=f"rt_file_{k}", max_upload_size=2)
-    left, right = st.columns(2)
-    left.download_button("Download a sample file", SAMPLE, "sample_ratings.csv", "text/csv", key=f"rt_sample_{k}", width="stretch")
-    if ss.get("rt_mine") is not None:
-        right.button("Remove my ratings", on_click=forget, key=f"rt_drop_{k}", width="stretch")
-    if f and ss.get(f"rt_seen_{k}") != f.file_id:
-        ss[f"rt_seen_{k}"] = f.file_id
-        ok, ss["rt_bad"] = use(f.getvalue(), f.name)
-        if ok:
-            st.rerun()
+                "**Analyst** and **Report link** are optional.")
+    f = st.file_uploader("Your ratings", type=["xlsx", "csv"], key="rt_file", max_upload_size=2)
+    st.download_button("Download a sample file", SAMPLE, "sample_ratings.csv", "text/csv", key="rt_sample")
+    if f and ss.get("rt_seen") != f.file_id:
+        ss["rt_seen"] = f.file_id
+        got, ss["rt_bad"] = parse(f.getvalue(), f.name)
+        if got is not None:
+            keep(got, add=True)
+            ss["rt_done"] = f"{len(got)} {'stock' if len(got) == 1 else 'stocks'} read from {f.name}."
+    if f and ss.get("rt_done"):
+        st.success(ss["rt_done"] + " Close this window to see your ratings on every page.")
     for b in (ss.get("rt_bad") or [])[:20]:
         st.warning(b)
     if len(ss.get("rt_bad") or []) > 20:
         st.caption(f"And {len(ss['rt_bad']) - 20} more rows with a problem.")
 
 
+@functools.lru_cache(maxsize=1)
+def _labels():
+    """{what the search box shows: BB code}"""
+    n = _names().sort_values("company", key=lambda s: s.str.lower())
+    return {f"{c} ({s})": bb for c, s, bb in zip(n["company"], n["symbol"], n["BB code"]) if isinstance(c, str) and s not in ("nan", "")}
+
+
+def _add_one():
+    """Add what is in the form. What is not complete stays in the form."""
+    day = ss.get("rt_f_day")
+    new, bad = check(pd.DataFrame([{"Stock": _labels().get(ss.get("rt_f_stock")), "Rating": ss.get("rt_f_rating"), "Target": ss.get("rt_f_target"), "Date": f"{day:%Y-%m-%d}" if day else None,
+                                    "Analyst": ss.get("rt_f_who"), "Link": ss.get("rt_f_link")}]), first=1)
+    if new is None:
+        ss["rt_said"] = False, "Not added: " + bad[0].split(": ", 1)[-1]
+        return
+    keep(new, add=True, newest=True)
+    ss["rt_said"] = True, f"{new['company'][0]} is on your list."
+    for k in ("rt_f_stock", "rt_f_rating", "rt_f_target"):
+        ss[k] = None
+    ss["rt_f_who"] = ss["rt_f_link"] = ""
+
+
+def typed():
+    """One rating at a time in a form, and the reader's ratings below it as a table they can change."""
+    lab, mine = _labels(), ss.get("rt_mine")
+    with st.form("rt_form"):
+        a, b, c, d = st.columns([4, 2, 2, 2])
+        a.selectbox("Stock", list(lab), index=None, placeholder="Type a name or symbol", key="rt_f_stock")
+        b.selectbox("Rating", SCALE, index=None, placeholder="Choose", key="rt_f_rating")
+        c.number_input("Target price ₹", min_value=0.0, value=None, step=1.0, format="%.2f", key="rt_f_target")
+        d.date_input("Date", value="today", max_value="today", format="DD/MM/YYYY", key="rt_f_day")
+        a, b = st.columns(2)
+        a.text_input("Analyst (optional)", key="rt_f_who")
+        b.text_input("Report link (optional)", key="rt_f_link")
+        st.form_submit_button("Add this stock", type="primary", on_click=_add_one)
+    ok, said = ss.get("rt_said") or (True, "")
+    if said:
+        (st.success if ok else st.warning)(said)
+    if mine is None:
+        return
+    back = {bb: x for x, bb in lab.items()}
+    t = pd.DataFrame({"Stock": [back.get(b, c) for b, c in zip(mine["ticker"], mine["company"])], "Rating": mine["rating"], "Target": mine["tp"].astype(float), "Date": pd.to_datetime(mine["rated_on"]),
+                      "Analyst": mine["analyst"], "Report link": mine["link"]})
+    lab = {**lab, **{x: b for x, b in zip(t["Stock"], mine["ticker"]) if x not in lab}}
+    st.markdown("**On your list.** Double click a cell to change it. To remove a stock, tick its line and press the bin. Then save.")
+    got = st.data_editor(t, num_rows="dynamic", hide_index=True, width="stretch", key=f"rt_type_{ss.get('rt_no', 0)}", height=min(380, 76 + 35 * len(t)),
+                         column_config={"Stock": st.column_config.SelectboxColumn(options=list(lab), width="large"), "Rating": st.column_config.SelectboxColumn(options=list(SCALE)),
+                                        "Target": st.column_config.NumberColumn("Target ₹", min_value=0.0, format="%,.2f"), "Date": st.column_config.DateColumn(format="D MMM YYYY"),
+                                        "Report link": st.column_config.LinkColumn()})
+    if st.button("Save changes", key="rt_save"):
+        d = got.assign(Date=got["Date"].map(lambda x: f"{x:%Y-%m-%d}" if pd.notna(x) else None), Stock=got["Stock"].map(lambda x: lab.get(x, x)))
+        d = d[d["Stock"].notna() | d["Rating"].notna() | d["Target"].notna()]                            # a line with only today's date in it is empty
+        if d.empty:
+            forget()
+            st.rerun()
+        new, bad = check(d, first=1)
+        wrong = [b for b in bad if b.startswith("Row ")]
+        if wrong or new is None:
+            for b in wrong or bad:
+                st.warning(b)
+            st.caption("Nothing is saved until every line is complete.")
+        else:
+            keep(new)
+            st.rerun()
+
+
+@st.dialog("Your own ratings", width="large", on_dismiss="rerun")
+def add():
+    st.markdown("They stay in this browser tab. Nothing is saved, nobody else sees them, and they are gone when you close it.")
+    a, b = st.tabs(["Type them in", "Upload a file"])
+    with a:
+        typed()
+    with b:
+        upload()
+    if ss.get("rt_mine") is not None and st.button("Remove all my ratings", key="rt_drop", on_click=forget):
+        st.rerun()
+
+
 def bar(k):
     """The switch in the header of every page, with the source in words beside it."""
     with st.container(key=f"rt_bar_{k}", horizontal=True, vertical_alignment="center", gap="small"):
-        now, there = source(), [o for o in options() if o != MINE or ss.get("rt_mine") is not None]
-        if len(there) > 1:
+        now = source()
+        if ss.get("rt_mine") is not None:
             ss[f"rt_pick_{k}"] = now
-            st.segmented_control("Ratings from", there, key=f"rt_pick_{k}", on_change=_switch, args=(f"rt_pick_{k}",), label_visibility="collapsed")
-        with st.popover("Use your own ratings" if ss.get("rt_mine") is None else "Change my file"):
-            upload(k)
-        st.markdown(f'<p class="mu rt-say">Ratings: {about()}</p>', unsafe_allow_html=True)
-
-
-def start():
-    """The first thing on the front page of Sales: whose ratings to work from. One line once a choice is made."""
-    if ss.get("rt_src"):
-        return bar("home")
-    with st.container(key="rt_start", border=True):
-        st.markdown("**Whose ratings do you want to work from?** Who to call, Result season, Ask and the Ratings desk all follow this choice. You can switch at any time.")
-        a, b = st.columns(2, gap="medium")
-        with a:
-            with st.expander("Use your own ratings", expanded=False):
-                upload("start")
-        with b:
-            st.button("Use the analyst consensus", key="rt_go", type="primary", width="stretch", on_click=lambda: ss.__setitem__("rt_src", STREET))
-            st.caption(about())
+            st.segmented_control("Ratings from", [STREET, MINE], key=f"rt_pick_{k}", on_change=_switch, args=(f"rt_pick_{k}",), label_visibility="collapsed")
+        opened = st.button("Add your own ratings" if ss.get("rt_mine") is None else "Change my ratings", key=f"rt_add_{k}", type="primary" if ss.get("rt_mine") is None else "secondary")
+        st.markdown(f'<p class="mu rt-say">{about()}</p>', unsafe_allow_html=True)
+    if opened:
+        ss["rt_bad"], ss["rt_done"], ss["rt_said"] = [], "", None
+        add()
+        st.stop()                                       # the page is drawn when the window closes: until a run ends, nothing done in the window is read
 
 
 def table():
     """Every rating in use, in one table."""
     import engine as E
     s, t = source(), E.load_coverage()
-    word = {STREET: "Analyst consensus", MINE: "Your ratings", SHEET: "Desk sheet"}[s]
+    word = {STREET: "Street consensus", MINE: "Your ratings"}[s]
     r = t["rating"].astype(str).str.title()
     st.markdown(f'<div class="lp-sec"><h3>{word}</h3><span class="m">{about()}</span></div>', unsafe_allow_html=True)
     if t.empty:
-        return st.info("No ratings are loaded. Use the button above to add your own file.")
+        return st.info("No ratings are loaded. Use the button above to add your own.")
     pick = st.pills("Show", ["Buy", "Accumulate", "Hold", "Reduce", "Sell", MK.STALE], selection_mode="multi", key="rt_show", label_visibility="collapsed")
-    t = t.assign(rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=MK.notes(t.assign(rating=r)))
+    t = t.assign(newest=pd.to_datetime(t["newest"], errors="coerce") if "newest" in t else pd.NaT, rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=MK.notes(t.assign(rating=r)))
     if pick:
         t = t[t["rating"].isin(pick) | (t["note"].isin(pick))]
-    cols = {"company": "Company", "ticker": "BB code", "rating": "Rating", "brokers": "Brokers", "buys": "Buy", "holds": "Hold", "sells": "Sell", "cmp": "CMP", "cmp_date": "Price date", "tp": "Target",
-            "tp_median": "Median target", "tp_high": "Highest", "tp_low": "Lowest", "upside": "Upside", "rated_on": "As of", "analyst": "Analyst", "link": "Report", "note": "Note"}
+    cols = {"company": "Company", "ticker": "BB code", "rated_sector": "Sector", "rating": "Rating", "brokers": "Brokers", "buys": "Buy", "holds": "Hold", "sells": "Sell", "cmp": "CMP", "cmp_date": "Price date", "tp": "Target",
+            "tp_median": "Median target", "tp_high": "Highest", "tp_low": "Lowest", "upside": "Upside", "rated_on": "As of", "newest": "Newest broker call", "analyst": "Analyst", "link": "Report", "note": "Note"}
     cols = {k: v for k, v in cols.items() if k in t and (t[k].notna() & (t[k].astype(str) != "")).any()}
     rs = st.column_config.NumberColumn(format="₹%,.0f")
     st.dataframe(t.sort_values("upside", ascending=False)[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
                  column_config={"Company": st.column_config.Column(pinned=True), **{c: rs for c in ("CMP", "Target", "Median target", "Highest", "Lowest")},
-                                "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "As of": st.column_config.DateColumn(format="D MMM YYYY"), "Report": st.column_config.LinkColumn(display_text="Open")})
+                                "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "As of": st.column_config.DateColumn(format="D MMM YYYY"), "Newest broker call": st.column_config.DateColumn(format="D MMM YYYY"), "Report": st.column_config.LinkColumn(display_text="Open")})
     st.markdown(f'<p class="mu wh-n">{MK.said()}' + ("The rating is Buy or Sell when more than half of the analysts say so, and Hold otherwise. The target is their average." if s == STREET else "") + "</p>", unsafe_allow_html=True)
 
 

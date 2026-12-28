@@ -52,9 +52,9 @@ def save(start):
     """Fetch now and keep the result with the app (scripts/monthly.py)."""
     rows = W.big_deals.__wrapped__(f"{start:%d-%m-%Y}", f"{pd.Timestamp.now(tz='Asia/Kolkata'):%d-%m-%Y}")
     import season
-    pl = set(H.calls().index)
+    rtg = set(H.calls().index)
     code = {co: bb for co, bb in H.E.company_names().values()}
-    want = {season.norm(s) for n, s in season.symbols().items() if code.get(n) in pl}
+    want = {season.norm(s) for n, s in season.symbols().items() if code.get(n) in rtg}
     keep = [r for r in rows if house_of(r["client"])[1] or season.norm(r["symbol"]) in want]      # what the page shows; not every trader in the country
     pd.DataFrame(keep, columns=COLS).to_csv(FILE, index=False)
     return len(keep)
@@ -106,7 +106,7 @@ def panel(d, c):
     held = d.groupby(["house", "Company"])["held_cr"].sum().to_dict()
     sized = {h for (h, _), v in held.items() if v > 0}
     g = g[g["cr"].abs() >= SMALL]
-    g = g.assign(Stock=[short(x) if isinstance(x, str) else str(n).title() for x, n in zip(g["Company"], g["name"])], pl=g["Company"].map(code).map(c["rating"]).fillna("—"),
+    g = g.assign(Stock=[short(x) if isinstance(x, str) else str(n).title() for x, n in zip(g["Company"], g["name"])], rtg=g["Company"].map(code).map(c["rating"]).fillna("—"),
                  did=g["side"].map({"BUY": "Bought", "SELL": "Sold"}), size=g["cr"].abs())
     x = g[g["inst"]].sort_values(["date", "size"], ascending=False)
     x = x.assign(who=[(PC.PROVIDERS[h].get("short") or PC.PROVIDERS[h]["name"]) if h in PC.PROVIDERS else label(k) for h, k in zip(x["house"], x["client"])],
@@ -114,12 +114,12 @@ def panel(d, c):
     b, s = x.loc[x["cr"] > 0, "cr"].sum(), -x.loc[x["cr"] < 0, "cr"].sum()
     H.html(f'<p class="mu wh-n">{H.many(len(x), "deal")} by {H.many(x["who"].nunique(), "Indian institution")}: ₹{b:,.0f} cr bought, ₹{s:,.0f} cr sold.</p>')
     cfg = {"Date": st.column_config.DateColumn(format="D MMM"), "Size": H.CR, "Price": H.num(format="₹%,.1f")}
-    cols = {"date": "Date", "who": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "pl": "Rating", "means": "Against their last portfolio"}
+    cols = {"date": "Date", "who": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "rtg": "Rating", "means": "Against their last portfolio"}
     st.dataframe(x[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_inst", height=min(460, 38 + 35 * max(len(x), 1)),
                  column_config={**cfg, "Against their last portfolio": st.column_config.Column(width=230)})
-    o = g[~g["inst"] & g["pl"].ne("—")].sort_values(["date", "size"], ascending=False)
+    o = g[~g["inst"] & g["rtg"].ne("—")].sort_values(["date", "size"], ascending=False)
     with st.expander(f"Everyone else, in stocks with a rating ({len(o)})"):
-        cols = {"date": "Date", "client": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "pl": "Rating"}
+        cols = {"date": "Date", "client": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "rtg": "Rating"}
         st.dataframe(o.assign(client=o["client"].map(label))[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_rest", height=min(460, 38 + 35 * max(len(o), 1)), column_config=cfg)
     H.html('<p class="mu wh-n">Only deals above 0.5% of a company, or done in the block window, on NSE. A house buying quietly in the market does not show here, so no line is not proof of no trade. '
            f'Deals under ₹{SMALL} cr and same-day in-and-out trading are left out.</p>')

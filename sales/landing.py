@@ -1,7 +1,7 @@
 """The home page: every fund house, and what they are doing together.
 
 Views, on a bar that stays on screen: the fund houses (with a stock or sector lookup across all of them), who to call, managers
-and funds against their benchmarks, what changed last month, the live market board with macro news, and PL's own desk.
+and funds against their benchmarks, what changed last month, the live market board with macro news, and the ratings desk.
 Every live call goes through webdata, which never raises; a failed feed shows a dash, never a crash.
 """
 from __future__ import annotations
@@ -115,7 +115,7 @@ CSS = """<style>
 .stApp:has([data-stale="false"] .lp-top) [data-testid="stSidebar"],
 .stApp:has([data-stale="false"] .lp-top) [data-testid="collapsedControl"] { display: none; }
 .lp-top { margin: 0 0 6px; }
-.stApp:has(.lp-top) .st-key-pl_head .pl-fold-all { color: var(--muted) !important; }
+.stApp:has(.lp-top) .st-key-top_head .dk-fold-all { color: var(--muted) !important; }
 .wh-n { font-size:13px; margin:6px 0 0; }
 .wh { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px; }
 .lp-clock { font-size:12.5px; color:#8A8172; font-variant-numeric:tabular-nums; }
@@ -332,12 +332,9 @@ def _esc(s):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  The desk: weekly PL ratings, equity reports, and what was updated when. Shared by both houses
-#  (calls and reports are PL's); holdings months are listed per house and never mixed.
+#  The desk: the ratings in use, equity reports, and what was updated when. Holdings months are listed per house and never mixed.
 # ─────────────────────────────────────────────────────────────────────────────
 POOLED = {"Bank": "Financials", "Finance": "Financials", "Insurance": "Financials"}
-PT = {"go": ("#067647", "✓ Pitch today"), "caution": ("#8A6100", "◆ With care"), "wait": ("#B42318", "✕ Hold off today"),
-      "none": ("#8A8172", "—")}
 DESK_CSS = """<style>
 .dk-card { background:#fff; border:1px solid rgba(31,27,22,.09); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
 .dk-row { display:grid; grid-template-columns: 92px 1.4fr 110px 90px 1.6fr; gap:10px; align-items:start; padding:9px 2px;
@@ -360,7 +357,7 @@ DESK_CSS = """<style>
 .stApp div.st-key-dk_sbi_fetch button { background:#003DA5 !important; border-color:#003DA5 !important; }
 .stApp div.st-key-dk_invesco_fetch button { background:#000AD2 !important; border-color:#000AD2 !important; }
 .dk-tag.invesco { background:#ECE6F5; color:#5B2C83; }
-.dk-tag.pl { background:#F2EDE4; color:#5A4A2A; }
+.dk-tag.desk { background:#F2EDE4; color:#5A4A2A; }
 .dk-warn { background:#FFF6E0; border:1px solid #F0D58A; color:#6B4E00; border-radius:12px; padding:10px 14px; font-size:13.5px; margin:6px 0; }
 </style>"""
 
@@ -402,109 +399,6 @@ def _headlines(names):
         items = []
     al = {c: [c, c.replace(" Ltd.", "").replace(" Limited", "")] for c in names}
     return [{**it, **W.link_headline(it["title"], al)} for it in (items or [])]
-
-
-def calls_panel():
-    html('<div class="lp-sec"><h3>The desk\'s own sheet</h3><span class="m">upload the ratings workbook every few '
-         'weeks · every rating and target price updates at once, on every page of every house · what changed goes to '
-         'the logbook</span></div>')
-    log = DK.load_rating_log()
-    cov = pd.read_csv(DK.COVERAGE, dtype=str) if os.path.exists(DK.COVERAGE) else pd.DataFrame()
-    last = log.iloc[-1] if len(log) else None
-    mix = " · ".join(f"{k} {v}" for k, v in cov["rating"].value_counts().items()) if len(cov) else ""
-    src = (f"from <b>{_esc(last['file'].rsplit(' [', 1)[0])}</b>, uploaded {_esc(last['uploaded'])}" if last is not None
-           else "from the valuation sheet loaded before the logbook started")
-    html(f'<div class="dk-st ok">{len(cov)} stocks rated {src}. {_esc(mix)}</div>')
-    up = go = None
-    if ED.name():
-        up_c, go_c = st.columns([4, 1], vertical_alignment="bottom")
-        up = up_c.file_uploader("Ratings workbook (.xlsx)", type=["xlsx", "xlsm"], key="dk_val")
-        go = go_c.button("Update all ratings", key="dk_val_go", type="primary", width="stretch", disabled=up is None)
-    if up and go:
-        ok, msg, ch = DK.import_valuation(up.getvalue(), up.name)
-        (st.success if ok else st.warning)(msg)
-        if ok:
-            st.cache_data.clear()
-            if len(ch):
-                st.dataframe(ch, hide_index=True, width="stretch", height=min(420, 38 + 35 * len(ch)))
-    calls_table()
-    with st.expander(f"Rating logbook ({len(log)} entries)"):
-        if log.empty:
-            html('<p class="mu">Empty until the first upload. Each upload adds one line per change: upgrade, '
-                 'downgrade, TP raised or cut, newly covered, dropped.</p>')
-        else:
-            show = log.iloc[::-1]
-            st.dataframe(show, hide_index=True, width="stretch", height=360)
-            ED.download("Download the logbook (CSV)", show.to_csv(index=False).encode(), "pl_rating_log.csv",
-                               key="dk_log_dl")
-    with st.expander(f"All ratings now ({len(cov)})"):
-        if len(cov):
-            import engine as E
-            import market as MK
-            t = MK.price(E.read_sheet())[["company", "ticker", "pl_sector", "rating", "cmp", "cmp_date", "tp", "upside"]].copy()
-            for c in ("cmp", "tp", "upside"):
-                t[c] = pd.to_numeric(t[c], errors="coerce").round(1)
-            t["note"] = MK.notes(t)
-            st.dataframe(t.rename(columns={"company": "Company", "ticker": "BB code", "pl_sector": "Sector",
-                                           "rating": "Rating", "cmp": "CMP ₹", "cmp_date": "Price date", "tp": "TP ₹", "upside": "Upside %", "note": "Note"}),
-                         hide_index=True, width="stretch", height=420)
-
-
-@st.fragment(run_every="60s")
-def calls_table():
-    calls = DK.load_calls()
-    if calls.empty:
-        html('<p class="mu" style="font-size:14px">No calls yet: the next valuation workbook uploaded above lists '
-             'its rating and TP changes here as calls.</p>')
-        return
-    calls = calls.assign(_d=pd.to_datetime(calls["date"], errors="coerce")).sort_values(["_d", "added"], ascending=False)
-    weeks = st.segmented_control("Show", ["This week", "Last 4 weeks", "All"], default="This week", key="dk_weeks")
-    days = {"This week": 7, "Last 4 weeks": 28}.get(weeks)
-    if days:
-        calls = calls[calls["_d"] >= pd.Timestamp.now().normalize() - pd.Timedelta(days=days)]
-    if calls.empty:
-        html('<p class="mu" style="font-size:14px">No calls in this window.</p>')
-        return
-    book = _book()
-    items = _headlines(tuple(calls["company"]))
-    rows = ['<div class="dk-row h"><div>Date</div><div>Company</div><div>Rating · TP</div><div>Pitch?</div>'
-            '<div>Why (live, re-checked every minute)</div></div>']
-    for r in calls.itertuples(index=False):
-        bb, sec = book.get(r.company, ("", None))
-        bb = bb or r.bb                       # a company no house holds still has PL's BB code from the workbook
-        lvl, why = DK.live_pitch(r.rating, W.symbol_for(bb), sec, DK._num(r.tp), r.company, items)
-        col, word = PT[lvl]
-        rows.append(f'<div class="dk-row"><div>{pd.Timestamp(r.date):%d %b}</div><div><b>{_esc(r.company)}</b>'
-                    f'<div class="dk-why">{_esc(r.note)}</div></div><div class="dk-r">{_esc(r.rating)}'
-                    f'<div class="dk-why">TP {("₹" + r.tp) if r.tp else "—"}</div></div>'
-                    f'<div class="dk-pt" style="color:{col}">{word}</div>'
-                    f'<div class="dk-why">{"<br>".join(_esc(w) for w in why[:3])}</div></div>')
-    now = pd.Timestamp.now(tz="Asia/Kolkata")
-    html('<div class="dk-card">' + "".join(rows) + f'<div class="dk-why" style="margin-top:8px">Pitch? is checked at '
-         f'{now:%H:%M} IST and again every minute: fixed rules on today\'s tape (stock, its sector index, NIFTY, VIX) '
-         'and macro headlines from the last 24h.</div></div>')
-    note = "\n".join(f"{r.date}  {r.company}: {r.rating}" + (f", TP ₹{r.tp}" if r.tp else "") + (f". {r.note}" if r.note else "")
-                     for r in calls.itertuples(index=False))
-    ED.download("Download these calls (text)", note, file_name=f"pl_calls_{now:%Y%m%d}.txt", key="dk_calls_dl")
-    delete_calls_box()
-
-
-def delete_calls_box():
-    """Delete any calls on file, not only the ones in the window shown."""
-    allc = DK.load_calls()
-    if allc.empty or not ED.name():
-        return
-    with st.expander(f"Delete calls ({len(allc)} on file)"):
-        opts = {f"{r.date} · {r.company} · {r.rating}" + (f" · TP ₹{r.tp}" if r.tp else ""): (r.company, r.date)
-                for r in allc.sort_values("date", ascending=False).itertuples(index=False)}
-        pick = st.multiselect("Calls to delete", list(opts), key="dk_call_del", placeholder="Pick one or more")
-        sure = st.checkbox("Yes, delete these for everyone", key="dk_call_del_ok", disabled=not pick)
-        if st.button("Delete", key="dk_call_del_go", disabled=not (pick and sure)):
-            n = DK.delete_calls([opts[p] for p in pick])
-            for k in ("dk_call_del", "dk_call_del_ok"):
-                st.session_state.pop(k, None)
-            st.toast(f"Deleted {n} call" + ("s" if n != 1 else ""))
-            st.rerun()
 
 
 def add_report_box(book):
@@ -591,13 +485,13 @@ def _rows(items, n=PER_ROW):
 
 
 def updates_panel():
-    html('<div class="lp-sec"><h3>What was updated</h3><span class="m">every call, report and month added, newest first</span></div>')
+    html('<div class="lp-sec"><h3>What was updated</h3><span class="m">every report and month added, newest first</span></div>')
     lg = DK.load_log()
     if lg.empty:
-        html('<p class="mu" style="font-size:13px">Nothing logged yet. Every month, call and report added from now on shows here with its time.</p>')
+        html('<p class="mu" style="font-size:13px">Nothing logged yet. Every month and report added from now on shows here with its time.</p>')
     for r in lg.iloc[::-1].head(14).itertuples(index=False):
         html(f'<div class="dk-log"><span class="w">{_esc(r.when)}</span><span class="dk-tag {r.house}">'
-             f'{"Ratings" if r.house == "pl" else PC.PROVIDERS.get(r.house, {}).get("short", r.house)}</span>'
+             f'{"Desk" if r.house == "desk" else PC.PROVIDERS.get(r.house, {}).get("short", r.house)}</span>'
              f'<b>{_esc(r.kind)}</b> {_esc(r.what)} <span class="mu">{_esc(r.detail)}</span></div>')
     with st.expander("Months on file, every house"):
         t = [(PC.PROVIDERS[k]["name"], s["last"], s["months"], s["funds"], _due(s["last"])) for k in by_size() for s in [house_stats(k, _mtime(k))]]
@@ -608,8 +502,6 @@ def updates_panel():
 def desk():
     html(DESK_CSS)
     RT.table()
-    if RT.sheet_there() or ED.name():
-        calls_panel()
     reports_panel()
     updates_panel()
 
@@ -737,26 +629,24 @@ def _render():
     html(CSS)
     html(_house_css())
     now = pd.Timestamp.now(tz="Asia/Kolkata")
-    html(f'<div class="lp-top"><div class="lp-clock"><span class="pl-date">{now:%A, %d %B %Y}</span> · <span class="pl-clock">{now:%H:%M}</span> IST</div></div>')
-    with st.container(key="pl_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
-        with st.container(key="pl_nav", horizontal=True, gap=None):
+    html(f'<div class="lp-top"><div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span> · <span class="dk-clock">{now:%H:%M}</span> IST</div></div>')
+    with st.container(key="top_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
+        with st.container(key="top_nav", horizontal=True, gap=None):
             for k, t in VIEWS.items():
                 if k == "log" and not (ED.person() or ED.people()):    # nobody can sign in here, so nobody could open it
                     continue
                 st.button(t, key=f"lpv_{k}", type="primary" if k == v else "secondary", on_click=_view, args=(k,))
-        html('<span class="pl-fold-all">Minimise all</span>')
+        html('<span class="dk-fold-all">Minimise all</span>')
         html(T.BRAND)
-        with st.container(key="pl_find"):
+        with st.container(key="top_find"):
             import search as SR
             SR.bar()
-    if v not in ("houses", "log", "markets"):
-        RT.bar("home")
+    RT.bar("home")
     try:
         W.prewarm(W.load_feeds())     # quotes and headlines start downloading before they are asked for
     except Exception:
         pass
     if v == "houses":
-        RT.start()
         html('<div class="lp-h">Who do you want to reach today?</div>')
         SR.box("lp_search")
         if who.lookup("home"):

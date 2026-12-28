@@ -103,20 +103,20 @@ def house_band_css(provider):
     except Exception:
         return
     html(f"""<style>
-    html body div.st-key-pl_head {{ background: linear-gradient(100deg, {c1} 0%, {c2} 100%) !important; border-bottom: 0 !important;
+    html body div.st-key-top_head {{ background: linear-gradient(100deg, {c1} 0%, {c2} 100%) !important; border-bottom: 0 !important;
                        box-shadow: 0 6px 18px -10px {c1}; }}
-    html body .st-key-pl_head .pl-brand, html body .st-key-pl_head .pl-brand .sub, .st-key-pl_head .pl-brand .sep,
-    .st-key-pl_head .pl-brand span {{ color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button p {{ color: rgba(255,255,255,.80) !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button:hover p, html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button {{ background: transparent !important; border-bottom: 3px solid transparent !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button:hover {{ border-bottom-color: rgba(255,255,255,.45) !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] p {{ font-weight: 700 !important; }}
-    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"]:not(.st-key-pl_nav button) {{
+    html body .st-key-top_head .dk-brand, html body .st-key-top_head .dk-brand .sub, .st-key-top_head .dk-brand .sep,
+    .st-key-top_head .dk-brand span {{ color: #FFFFFF !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button p {{ color: rgba(255,255,255,.80) !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button:hover p, html body div.st-key-top_head div.st-key-top_nav button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button {{ background: transparent !important; border-bottom: 3px solid transparent !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button:hover {{ border-bottom-color: rgba(255,255,255,.45) !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: #FFFFFF !important; }}
+    html body div.st-key-top_head div.st-key-top_nav button[data-testid="stBaseButton-primary"] p {{ font-weight: 700 !important; }}
+    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"]:not(.st-key-top_nav button) {{
         background: linear-gradient(90deg, {c1}, {c2}) !important; border-color: {c1} !important; color: #fff !important; }}
     [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] p {{ color: #fff !important; }}
-    .st-key-pl_nav .stButton button[data-testid="stBaseButton-primary"] {{ background: transparent !important; }}
+    .st-key-top_nav .stButton button[data-testid="stBaseButton-primary"] {{ background: transparent !important; }}
     [data-baseweb="tab-highlight"] {{ background-color: {c1} !important; }}
     [data-baseweb="tab"][aria-selected="true"] p {{ color: {c1} !important; }}
     .pv-bar {{ background: linear-gradient(90deg, {c1}, {c2}) !important; }}
@@ -129,7 +129,7 @@ def house_band_css(provider):
 # ------------------------------------------------------------------ landing
 def landing():
     accent_css("sbi")
-    html('<p class="pl-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
+    html('<p class="dk-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
     html(C.page_header("Fund", "Dashboard", "Choose a fund house. Each one has its own data, filters and history."))
     cols = st.columns(2, gap="large")
     blurbs = {
@@ -223,7 +223,7 @@ def render():
     accent_css("sbi")
     d = load(_db_stamp())
     with st.sidebar:
-        html('<p class="pl-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
+        html('<p class="dk-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
         html('<span class="pv-chip">SBI Life</span>')
         st.button("← SBI Life dashboard", key="sbi_back", type="primary", width="stretch",
                   on_click=lambda: st.query_params.pop("page", None))

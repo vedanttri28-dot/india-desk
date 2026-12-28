@@ -40,7 +40,7 @@ SRC = Path(r"fund_house_files")
 AUTO = Path(r"fund_house_updates")        # the copy its own daily updater works in (19:00): new months are parsed there first
 SHARES = re.compile(r"^data/([a-z0-9]+)/ratings_shares\.csv\.gz$")       # share counts as printed in the houses' public sheets; no rating is in it, whatever its name says
 IST = timezone(timedelta(hours=5, minutes=30))
-NEVER = re.compile(r"contact|pl_coverage|pl_rating|pl_public|research_notes|ratings|call_?s?_?log|valuation_data|equity_report|secrets|\.streamlit|\.env", re.I)
+NEVER = re.compile(r"contact|coverage|public_reports|desk_reports|research_notes|ratings|call_?s?_?log|valuation_data|equity_report|secrets|\.streamlit|\.env", re.I)
 NAMES = {"icici": "ICICI Prudential Life (ULIP funds)", "sbi": "SBI Life (ULIP funds)", "invesco": "Invesco Mutual Fund",
          "kotak": "Kotak Mahindra Mutual Fund", "jm": "JM Financial Mutual Fund", "edelweiss": "Edelweiss Mutual Fund", "navi": "Navi Mutual Fund", "trust": "Trust Mutual Fund"}   # houses whose files carry no name
 KIND = {"icici": "Life insurer (ULIP funds)", "sbi": "Life insurer (ULIP funds)", "icicipension": "Pension fund"}
@@ -331,7 +331,7 @@ def _selftest():
     assert parse_date("31-10-2026") == date(2026, 10, 31) and parse_date("30-Oct-26") == date(2026, 10, 30) and parse_date("x") is None
     assert weight("8.46%") == 8.46 and weight("") is None and weight("nan%") is None
     assert people("Nikhil Mathur & Gopal Agrawal, Bhagyesh Kagalkar") == ["Nikhil Mathur", "Gopal Agrawal", "Bhagyesh Kagalkar"]
-    assert norm("Zydus Lifesciences Limited") == norm("Zydus Lifesciences Ltd.") and NEVER.search("assets/client_contacts.csv") and NEVER.search("pl_coverage.csv")
+    assert norm("Zydus Lifesciences Limited") == norm("Zydus Lifesciences Ltd.") and NEVER.search("assets/client_contacts.csv") and NEVER.search("a_coverage.csv")
     con = sqlite3.connect(":memory:")
     con.executescript(SCHEMA)
     con.execute("INSERT INTO fund_manager_holding (house, fund, period, company_raw, line, weight_pct, verification, announced_at) VALUES ('h','f','2026-11','x',0,1.0,'unverified','2026-12-22')")

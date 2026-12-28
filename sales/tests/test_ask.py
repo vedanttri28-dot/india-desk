@@ -114,7 +114,7 @@ class Answers(Base):
 
     def test_house_views_only(self):
         s = json.dumps(A.material("Alpha", A.answer("tell me about Alpha", data=DATA)["tables"]))
-        for w in ("DCF", "implied", "Lilladher", "verdict"):
+        for w in ("DCF", "implied", "verdict"):
             self.assertNotIn(w, s)
 
 

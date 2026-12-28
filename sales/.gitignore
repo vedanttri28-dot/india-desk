@@ -167,13 +167,15 @@ credentials*.json
 *.parquet
 /exports/
 *ClientContact*
-# PL's own estimates, ratings and calls: this repository is public (README, "Hosting, access and backups")
-/pl_coverage*.csv
+# a broker's own ratings and calls, and the desk's notes: this repository is public
+/*coverage*.csv
+/*aluation*heet*.xlsx
 assets/calls_log.csv
 assets/research_notes.csv
-assets/pl_rating_log.csv
+assets/*rating_log.csv
+assets/desk_reports.json
 assets/update_log.csv
-assets/pl_valuation/
+assets/*valuation*/
 
 # browser recordings (cookies inside) and the Chrome profile of --with-me: this computer only
 *.har

@@ -41,6 +41,31 @@ class Upload(Session):
         self.assertEqual(got["link"][0], "")
 
 
+class Typed(Session):
+    def test_rows_typed_in_are_checked_like_a_file(self):
+        got, bad = R.check(pd.DataFrame({"Stock": ["TCS IN", "INFO IN"], "Rating": ["Buy", None], "Target": [3000.0, 1500.0], "Date": ["2026-12-01"] * 2, "Analyst": ["", None]}), first=1)
+        self.assertEqual((list(got["ticker"]), bad[0][:6]), (["TCS IN"], "Row 2:"))
+
+    def test_the_form_adds_a_stock_and_keeps_what_was_typed_when_it_is_not_complete(self):
+        self.ss.update(rt_f_stock=next(x for x, b in R._labels().items() if b == "SBIN IN"), rt_f_rating="Buy", rt_f_target=None, rt_f_day=pd.Timestamp("2026-12-01"))
+        R._add_one()
+        self.assertEqual((self.ss["rt_said"][0], self.ss.get("rt_mine"), self.ss["rt_f_rating"]), (False, None, "Buy"))
+        self.ss["rt_f_target"] = 1200.0
+        R._add_one()
+        self.assertEqual((list(self.ss["rt_mine"]["ticker"]), self.ss["rt_said"][0], self.ss["rt_f_stock"], R.source()), (["SBIN IN"], True, None, R.MINE))
+
+    def test_added_rows_join_the_ones_on_file_and_the_newer_date_wins(self):
+        row = lambda t, r, d: {"ticker": t, "company": t, "rating": r, "tp": 1.0, "rated_on": d, "analyst": "", "link": ""}
+        R.keep(pd.DataFrame([row("A IN", "Buy", "2026-12-01"), row("B IN", "Buy", "2026-12-01")]))
+        R.keep(pd.DataFrame([row("B IN", "Sell", "2026-12-05"), row("A IN", "Sell", "2026-11-01"), row("C IN", "Hold", "2026-12-02")]), add=True)
+        self.assertEqual(dict(zip(self.ss["rt_mine"]["ticker"], self.ss["rt_mine"]["rating"])), {"A IN": "Buy", "B IN": "Sell", "C IN": "Hold"})
+
+    def test_every_name_in_the_search_box_is_understood(self):
+        find, plain = R._book()[1:]
+        self.assertGreater(len(R._labels()), 700)
+        self.assertEqual([x for x in R._labels().values() if plain(x) not in find], [])
+
+
 class Source(Session):
     def test_consensus_without_any_file(self):
         c = E.load_coverage()

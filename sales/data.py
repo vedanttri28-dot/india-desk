@@ -181,9 +181,9 @@ def chain_in(core, start, end):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-#  Valuations (valuation_data.csv if present, else PL ratings; never mocked)
+#  Valuations (valuation_data.csv if present, else the ratings in use; never mocked)
 # ─────────────────────────────────────────────────────────────────────────────
-VAL_COLS = ["BB code", "Company", "pl_sector", "rating", "cmp", "tp", "upside",
+VAL_COLS = ["BB code", "Company", "rated_sector", "rating", "cmp", "tp", "upside",
             "pe_trailing", "pe_current", "pe_forward", "pb", "pb_fwd", "ev_ebitda", "ev_ebitda_fwd", "div_yield",
             "roe_trailing", "roe_forward", "roce_forward", "eps_cagr", "mcap_bn", "abs_1m", "rel_1m", "note", "source"]
 
@@ -203,26 +203,14 @@ VAL_NAMES = {"pe_trailing": "Trailing P/E", "pe_current": "Forward P/E", "pe_for
 
 
 def sheet_date():
-    """The ratings file's date, as the upload log has it. Without a log: when the file was last written, which on a server is only the day it was copied there."""
-    if RT.source() != RT.SHEET:                  # the consensus and the reader's own file carry their own dates
-        d = pd.to_datetime(E.load_coverage()["rated_on"], errors="coerce").max()
-        return d.normalize() if pd.notna(d) else pd.Timestamp.today().normalize()
-    try:
-        import desk
-        d = pd.to_datetime(desk.load_rating_log()["as_of"], errors="coerce").dropna()
-        if len(d):
-            return d.iloc[-1].normalize()
-    except (OSError, KeyError, ValueError):
-        pass
-    try:
-        return pd.Timestamp(os.path.getmtime(E.COVERAGE_PATH), unit="s").normalize()
-    except OSError:
-        return pd.Timestamp.today().normalize()
+    """The newest date the ratings in use carry."""
+    d = pd.to_datetime(E.load_coverage()["rated_on"], errors="coerce").max()
+    return d.normalize() if pd.notna(d) else pd.Timestamp.today().normalize()
 
 
 def fy_tag(year, asof=None):
     """'FY26A' when FY results are out by the sheet date (FY ends 31 Mar;
-    allow two months to report), else 'FY27E' (ratings sheet estimate)."""
+    allow two months to report), else 'FY27E' (estimate)."""
     asof = asof or sheet_date()
     done = pd.Timestamp(int(year), 3, 31) + pd.Timedelta(days=60) <= asof
     return f"FY{int(year) % 100:02d}{'A' if done else 'E'}"
@@ -231,7 +219,7 @@ def fy_tag(year, asof=None):
 @RT.cached()
 def val_years(key="v1"):
     """{our column: 'FY26A' / 'FY27E' ...}, detected by matching each summary
-    column in pl_coverage.csv to the year column it equals."""
+    column of the ratings to the year column it equals."""
     cov = E.load_coverage()
     out = {}
     if cov.empty:
@@ -272,7 +260,7 @@ def vlabel(col, with_kind=False):
         return lab, ("actual reported" if tag.endswith("A") else "estimate" if tag.endswith("E") else "")
     return lab
 
-# A free-text analyst column, if the coverage sheet ever carries one. Matched
+# A free-text analyst column, if the ratings in use ever carry one. Matched
 # ignoring case, spaces and underscores. Its text is shown verbatim.
 NOTE_COLUMNS = ("thesis", "remark", "remarks", "rationale", "analystnote")
 
@@ -317,7 +305,7 @@ def sector_median_pe(val):
     """{sheet sector: median trailing PE} from the coverage file."""
     if val.empty:
         return {}
-    return val.groupby("pl_sector")["pe_trailing"].median().to_dict()
+    return val.groupby("rated_sector")["pe_trailing"].median().to_dict()
 
 
 @RT.cached(max_entries=3)
@@ -347,7 +335,7 @@ def load_valuations():
         return pd.DataFrame(columns=VAL_COLS)
     return pd.DataFrame({
         "BB code": cov["ticker"], "Company": cov["company"],
-        "pl_sector": cov["pl_sector"], "rating": cov["rating"],
+        "rated_sector": cov["rated_sector"], "rating": cov["rating"],
         "cmp": cov["cmp"], "tp": cov["tp"], "upside": cov["upside"],
         "pe_trailing": cov["pe_trailing"], "pe_current": cov.get("pe_current"), "pe_forward": cov.get("pe_forward"),
         # years: see val_years() / vlabel(); FY2026 is the last year of actuals

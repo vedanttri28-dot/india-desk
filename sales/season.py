@@ -19,7 +19,7 @@ import who as H
 from signals import short
 from ui import theme as T
 
-WINDOWS = (7, 14, 30, 45)
+WINDOWS = (7, 14, 30, 45, 366)
 BIGGEST = 400                # the names Yahoo is asked about, by money held; every stock rated is asked about too
 
 # fund house -> (NSE symbol, True when the house itself is the listed company; False when it is owned by it)
@@ -114,7 +114,7 @@ def by_house(d, c, ev):
     if x.empty:
         return pd.DataFrame()
     x = x.assign(Date=x["Company"].map(ev.dropna(subset=["Company"]).set_index("Company")["Date"]))
-    g = x.groupby(["house", "House"], as_index=False).agg(n=("Company", "nunique"), cr=("held_cr", "sum"), first=("Date", "min"))
+    g = x.groupby(["house", "House"], as_index=False).agg(n=("Company", "nunique"), cr=("held_cr", lambda s: s.sum(min_count=1)), first=("Date", "min"))
     g["pct"] = g["cr"] / g["house"].map(d.drop_duplicates(["house", "Fund"]).groupby("house")["aum"].sum()) * 100
     big = x.assign(z=x["held_cr"].fillna(x["w"] / 1e6)).groupby(["house", "Company"])["z"].sum().reset_index().sort_values("z").drop_duplicates("house", keep="last")
     g["big"] = g["house"].map(big.set_index("house")["Company"])
@@ -186,26 +186,26 @@ def season(order=tuple):
             _loading(ask, more)
         return
     every = calendar(W.results_calendar(ask, more) if full else W.results_calendar(), sym, today)
-    days = st.segmented_control("Window", WINDOWS, key="rs_window", format_func=lambda n: f"Next {n} days", label_visibility="collapsed") or 30
+    days = st.segmented_control("Window", WINDOWS, key="rs_window", format_func=lambda n: "Every date on file" if n > 365 else f"Next {n} days", label_visibility="collapsed") or 30
     ours = every[every["Company"].notna()]
     ev = ours[ours["Date"] <= today + pd.Timedelta(days=days)]
     p, g = _plans(stamp, ev)
     if len(p):
         total = d.drop_duplicates(["house", "Fund"])["aum"].sum()
-        wk = ours["Date"].dt.to_period("W-SUN").dt.start_time.value_counts()
+        wk = ev["Date"].dt.to_period("W-SUN").dt.start_time.value_counts()
         pl = p[p["rating"].isin(H.BUY + H.SELL)]
         most = g.sort_values("pct").dropna(subset=["pct"])
-        H.stat([(f"Reporting in {days} days", f"{len(p)} companies", f"{int(p['sure'].sum())} announced, {int((~p['sure']).sum())} expected", ""),
+        H.stat([("Reporting, every date on file" if days > 365 else f"Reporting in {days} days", f"{len(p)} companies", f"{int(p['sure'].sum())} announced, " + (f"{int((~p['sure']).sum())} expected" if full else "expected dates still loading"), ""),
                 ("Money riding on them", f"₹{p['held_cr'].sum() / 1e5:,.1f} lakh cr", f"{p['held_cr'].sum() / total * 100:.0f}% of these funds" if total else "", ""),
                 ("Busiest week", f"{wk.index[0]:%d %b}", f"{wk.iloc[0]} held names report", ""),
                 ("Rating on", f"{len(pl)} of them", f"{pl['rating'].isin(H.BUY).sum()} buys, {pl['rating'].isin(H.SELL).sum()} sells", ""),
                 ("Next rating to report", H._esc(short(pl["Company"].iloc[0])) if len(pl) else "—", f"{pl['Date'].iloc[0]:%a %d %b}, Rated {pl['rating'].iloc[0]}" if len(pl) else "", ""),
                 ("Most exposed house", H._esc(most["House"].iloc[-1]) if len(most) else "—", f"{most['pct'].iloc[-1]:.0f}% of its money reports" if len(most) else "", "")])
-        weeks(ours)
+        weeks(ev)
         tab = st.segmented_control("Show", ["By company", "By fund house", "Results and calls", "Fund houses' own results"], key="rs_tab", default="By company", label_visibility="collapsed") or "By company"
     else:
         nxt = ours["Date"].min()
-        H.html(f'<p class="mu">No held company has a result date in the next {days} days.' + (f" The next one on file is {nxt:%d %b %Y}." if pd.notna(nxt) else "") + "</p>")
+        H.html(f'<p class="mu">No held company has a result date in this window.' + (f" The next one on file is {nxt:%d %b %Y}." if pd.notna(nxt) else "") + "</p>")
         tab = "Fund houses' own results"
     key = f"{days}_{hash(tuple(p['Company'])) % 10 ** 8 if len(p) else 0}"          # a longer list must not keep the old row selected
     if tab == "By company":

@@ -197,6 +197,22 @@ def parse(data, filename):
     return out.drop_duplicates("ticker", keep="last").reset_index(drop=True), bad
 
 
+def estimates(out):
+    """Fills what the ratings lack from the research side: the stock's sector, and P/E from the analysts' average profit per share. What the desk sheet has stays."""
+    import engine as E
+    m, code = MK.read(), MK.codes()
+    put = lambda c, v: out.__setitem__(c, pd.to_numeric(out[c], errors="coerce").fillna(v) if c in out else v)
+    sector = out["ticker"].map(m.get("sectors", {}))
+    out["pl_sector"] = out["pl_sector"].fillna(sector) if "pl_sector" in out else sector
+    e = pd.DataFrame([(m.get("consensus", {}).get(code.get(t), {}).get("eps") or [None] * 3) for t in out["ticker"]], index=out.index, columns=[0, 1, 2], dtype=float)
+    for n, y, pe in zip(e, (E.FY_TRAILING, E.FY_CURRENT, E.FY_FORWARD), ("pe_trailing", "pe_current", "pe_forward")):
+        put(f"eps_{y}", e[n])
+        put(f"pe_{y}", (out["cmp"].astype(float) / e[n]).where(e[n] > 0))                # a loss has no P/E
+        put(pe, out[f"pe_{y}"])
+    put("eps_cagr", (((e[2] / e[0]) ** .5 - 1) * 100).where((e[0] > 0) & (e[2] > 0)))
+    return out
+
+
 def coverage():
     """The ratings in use, in the desk sheet's shape. Valuations still come from the sheet where this copy has one."""
     import engine as E
@@ -211,7 +227,7 @@ def coverage():
     word = out["rating"].astype(str).str.upper()
     out["is_positive"] = word.isin(E.POSITIVE_RATINGS)
     out["rating_rank"] = word.map({w.upper(): k for k, w in enumerate(SCALE)}).fillna(99).astype(int)
-    out = MK.price(out)
+    out = estimates(MK.price(out))
     return out.reindex(columns=[*E.COVERAGE_COLS, *(c for c in out.columns if c not in E.COVERAGE_COLS)])
 
 

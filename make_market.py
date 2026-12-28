@@ -41,7 +41,23 @@ def consensus():
         v = next((x for x in (r.values() if isinstance(r, dict) else r) if x.get("period") == "0m"), {})
         buy, hold, sell = (sum(int(v.get(k) or 0) for k in ks) for ks in (("strongBuy", "buy"), ("hold",), ("sell", "strongSell")))
         if isin.get(j["symbol"]) and (t.get("mean") or buy + hold + sell):
-            out[isin[j["symbol"]]] = {"n": buy + hold + sell, "buy": buy, "hold": hold, "sell": sell, "on": days[-1].name, **{k: round(t[k], 2) if t.get(k) else None for k in ("mean", "median", "high", "low")}}
+            e = j.get("earnings_estimate") or {}
+            now, nxt = e.get("0y") or {}, e.get("+1y") or {}
+            eps = [now.get("yearAgoEps"), now.get("avg"), nxt.get("avg")] if now.get("currency") == "INR" else [None] * 3          # last year's actual, this year's and next year's average estimate
+            out[isin[j["symbol"]]] = {"eps": [None if x is None else round(x, 2) for x in eps], "n": buy + hold + sell, "buy": buy, "hold": hold, "sell": sell, "on": days[-1].name, **{k: round(t[k], 2) if t.get(k) else None for k in ("mean", "median", "high", "low")}}
+    return out
+
+
+def sectors():
+    """The sector of each stock by its BB code, as the fund houses' own holdings file it (the ratings carry none)."""
+    import csv
+    import gzip
+    out = {}
+    for p in sorted((HERE / "sales/data").glob("*/ratings_book.csv.gz")):
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["BB"] and r["Sector"]:
+                    out.setdefault(r["BB"], r["Sector"])
     return out
 
 
@@ -57,7 +73,7 @@ def make(data, built):
         if v["target"] is None and target:
             v["target"], v["target_on"] = target, at[:10]
     o.close(), r.close()
-    return {"built": built, "day": day, "close": close, "views": views, "consensus": consensus()}
+    return {"built": built, "day": day, "close": close, "views": views, "consensus": consensus(), "sectors": sectors()}
 
 
 if __name__ == "__main__":
@@ -70,9 +86,9 @@ if __name__ == "__main__":
             print(m["day"], len(m["close"]), "closes", len(m["views"]), "stocks with broker views")
         else:
             m = json.loads(OUT.read_text(encoding="utf-8"))
-            c = consensus()
-            if c and c != m.get("consensus"):
-                OUT.write_text(json.dumps({**m, "consensus": c}, separators=(",", ":")), encoding="utf-8")
-                print("newer consensus,", len(c), "stocks")
+            c, s = consensus(), sectors()
+            if c and (c, s) != (m.get("consensus"), m.get("sectors")):
+                OUT.write_text(json.dumps({**m, "consensus": c, "sectors": s}, separators=(",", ":")), encoding="utf-8")
+                print("newer consensus or sectors,", len(c), "stocks")
             else:
                 print("nothing newer")

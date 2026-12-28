@@ -269,7 +269,7 @@ def vlabel(col, with_kind=False):
         name = name.replace("Forward", "Trailing", 1)
     lab = f"{name} ({tag})" if tag else name
     if with_kind:
-        return lab, ("actual reported" if tag.endswith("A") else "ratings sheet estimate" if tag.endswith("E") else "")
+        return lab, ("actual reported" if tag.endswith("A") else "estimate" if tag.endswith("E") else "")
     return lab
 
 # A free-text analyst column, if the coverage sheet ever carries one. Matched

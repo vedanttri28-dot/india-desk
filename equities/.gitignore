@@ -1,0 +1,13 @@
+/data/*.db
+/data/*.db-*
+/data/cache/*.pkl
+/data/*.from
+/data/*.new
+/data/cache/*.from
+/data/cache/*.new
+/db/side.zip*
+/db/*.zst
+/next/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml

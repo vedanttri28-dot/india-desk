@@ -1,0 +1,24 @@
+# Brings the newest version of the two dashboards into sales/ and equities/. Both come from their own public repositories, which are only read.
+name: refresh
+on:
+  schedule: [{cron: "17 */3 * * *"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/pl-final.git /tmp/sales
+          git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/india-equity-desk-client.git /tmp/equities
+          test -f /tmp/sales/app.py && test -f /tmp/equities/streamlit_app.py
+          rsync -a --delete --exclude .git --exclude .github /tmp/sales/ sales/
+          rsync -a --delete --exclude .git --exclude .github /tmp/equities/ equities/
+          git add -A -f sales equities
+          git diff --cached --quiet && exit 0
+          git config user.name refresh && git config user.email refresh@users.noreply.github.com
+          git commit -qm "Newest version of the two dashboards" && git push -q

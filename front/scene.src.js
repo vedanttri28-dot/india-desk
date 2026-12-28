@@ -13,13 +13,13 @@ function studio(renderer) {                                        // what the m
 
 export function make(canvas) {
   const renderer = new WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true});
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = .72;
   const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 10, 9000), group = new Group(); scene.add(group); scene.environment = studio(renderer);
   const sun = new DirectionalLight("#fff1da", 1.4); sun.position.set(-.4, 1, .8); scene.add(sun);
   const geo = new InstancedBufferGeometry(), strip = new PlaneGeometry(1, 1, 96, 4); geo.index = strip.index; geo.attributes.position = strip.attributes.position; geo.attributes.normal = strip.attributes.normal; geo.attributes.uv = strip.attributes.uv;
   const A = {}; for (const [k, n] of [["iFrom", 4], ["iTo", 4], ["iKind", 4], ["iLit", 1]]) { A[k] = new InstancedBufferAttribute(new Float32Array(MAX * n), n); geo.setAttribute(k, A[k]); }
   const U = {uX: {value: [0, 1]}, uD: {value: 1000}, uMix: {value: 1}, uTime: {value: 0}, uGrow: {value: 0}};
-  const mat = new MeshStandardMaterial({metalness: 1, roughness: .3, side: DoubleSide});
+  const mat = new MeshStandardMaterial({metalness: 1, roughness: .46, side: DoubleSide});
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = `attribute vec4 iFrom; attribute vec4 iTo; attribute vec4 iKind; attribute float iLit;
@@ -33,10 +33,10 @@ export function make(canvas) {
       .replace("#include <begin_vertex>", `vec3 transformed = mid(t, q) + across * side * q.z * .5; vT = t; vS = side; vKind = iKind; vLit = iLit;`);
     s.fragmentShader = `uniform float uTime; uniform float uGrow; varying float vT; varying float vS; varying vec4 vKind; varying float vLit;\n` + s.fragmentShader
       .replace("#include <color_fragment>", `float way = vKind.x > 0. ? 1. - vT : vT; if (way > uGrow) discard;       // a purchase grows from the house, a sale from the stock
-        diffuseColor.rgb = vKind.x > 0. ? vec3(1., .62, .2) : vec3(.42, .55, .78); diffuseColor.rgb *= mix(.09, 1., vLit);`)
+        diffuseColor.rgb = vKind.x > 0. ? vec3(.13, .46, .29) : vec3(.60, .17, .16); diffuseColor.rgb *= mix(.09, 1., vLit);`)
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness + .018 * sin(vS * 23. + vKind.y * 40.) + .012 * sin(vS * 61. + vKind.y * 9.);`)                                              // brushed along its length
       .replace("#include <emissivemap_fragment>", `float run = fract(way * 1.1 - uTime * (.07 + .04 * vKind.y) + vKind.y * 7.), glint = smoothstep(.72, .93, run) * (1. - smoothstep(.93, 1., run)); glint *= glint * (1. - vS * vS * .7);
-        totalEmissiveRadiance += (vKind.x > 0. ? vec3(1., .72, .34) : vec3(.55, .75, 1.)) * glint * .6 * vLit;`);
+        totalEmissiveRadiance += (vKind.x > 0. ? vec3(.30, .72, .50) : vec3(.92, .42, .38)) * glint * .16 * vLit;`);
   };
   const mesh = new Mesh(geo, mat); mesh.frustumCulled = false; group.add(mesh);
 

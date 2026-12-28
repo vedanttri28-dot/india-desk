@@ -1,4 +1,4 @@
-// The front page: money between stocks (left) and fund houses (right). Gold is a purchase and runs to the stock; steel is a sale and runs back to the house.
+// The front page: money between stocks (left) and fund houses (right). Green is a purchase and runs to the stock; red is a sale and runs back to the house.
 // Every width is to scale. Picking a stock or a house redraws the picture around it. static/scene.js draws it in 3D; without a graphics card it is drawn flat, once.
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const cr = v => "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN") + " cr";
@@ -36,10 +36,10 @@ export default function (c) {
     // small nodes still need room for their name, so the spare height is shared out and the ribbons stay to scale
     const place = N => { const need = N.map(o => Math.max((o.in + o.out) * k * .72, 27)), spare = Math.max(0, H - need.reduce((a, b) => a + b, 0)) / N.length; let y = 0;
       N.forEach((o, i) => { o.h = (o.in + o.out) * k * .72; o.y = y + spare / 2 + need[i] / 2; o.at = o.y - o.h / 2; y += need[i] + spare; }); return new Map(N.map(o => [o.i, o])); };
-    const PL = place(L), PR = place(R);
+    const posL = place(L), posR = place(R);
     links = T.map(t => ({k: t[0] + "|" + t[1], h: t[0], s: t[1], v: t[2], w: Math.abs(t[2]) * k * .72}));
-    [...links].sort((a, b) => PR.get(a.h).y - PR.get(b.h).y).forEach(l => { const o = PL.get(l.s); l.a = o.at + l.w / 2; o.at += l.w; });
-    [...links].sort((a, b) => PL.get(a.s).y - PL.get(b.s).y).forEach(l => { const o = PR.get(l.h); l.b = o.at + l.w / 2; o.at += l.w; });
+    [...links].sort((a, b) => posR.get(a.h).y - posR.get(b.h).y).forEach(l => { const o = posL.get(l.s); l.a = o.at + l.w / 2; o.at += l.w; });
+    [...links].sort((a, b) => posL.get(a.s).y - posL.get(b.s).y).forEach(l => { const o = posR.get(l.h); l.b = o.at + l.w / 2; o.at += l.w; });
     links.sort((a, b) => b.w - a.w).forEach(l => { l.from = was.get(l.k); l.r = (l.h * 61 + l.s * 37) % 101 / 101; if (l.from) l.from.from = null; });
     nodes.forEach(n => n.remove()); nodes = [];
     for (const [N, side, css, names] of [[L, 1, "l", D.stocks], [R, 0, "r", D.houses]]) for (const o of N) {
@@ -73,7 +73,7 @@ export default function (c) {
   }
   function flat(top, left) {
     const r = Math.min(devicePixelRatio || 1, 2), g = cv.getContext("2d"), a0 = X0 + left, a1 = X1 + left, m = (a0 + a1) / 2; cv.width = root.clientWidth * r; cv.height = root.clientHeight * r; g.scale(r, r);
-    for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#6b4a1c", "#e8b566", "#8a6328"] : ["#39465c", "#9db4d6", "#4a5a75"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
+    for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#1f4a36", "#4f9a75", "#2c6149"] : ["#5c2b29", "#b5605a", "#743734"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
   }
   async function depth() {                                         // after the words are up, so nobody waits for it
     let made = null; const a = $("canvas");
@@ -90,24 +90,24 @@ export default function (c) {
 
   function words() {
     const h1 = $("h1"), sub = $(".sub"), acts = $(".acts"); acts.replaceChildren(); sub.replaceChildren();
-    const key = () => sub.append(el("b", "", "Gold is bought"), ", ", el("b", "o", "steel is sold"), ". ");
+    const key = () => sub.append(el("b", "", "Green is bought"), ", ", el("b", "o", "red is sold"), ". ");
     const act = (label, what, main) => { const b = el("button", main ? "main" : "", label); b.onclick = () => what(); acts.append(b); };
     if (!pick) {
       const [o] = sum(D.trades, 1).sort((a, b) => b.in - b.out - a.in + a.out);
-      h1.replaceChildren("Fund houses put a net ", el("b", "gold", cr(o.in - o.out)), " into ", el("b", "gold", D.stocks[o.i][1]));
+      h1.replaceChildren("Fund houses put a net ", el("b", "buy", cr(o.in - o.out)), " into ", el("b", "buy", D.stocks[o.i][1]));
       key(); sub.append(`Active funds, between their last two portfolios (latest ${month(D.month)}). Pick a name to follow its money.`);
       return;
     }
     const T = D.trades.filter(t => t[pick.side] === pick.i), up = T.filter(t => t[2] > 0), dn = T.filter(t => t[2] < 0), tot = L => cr(L.reduce((a, t) => a + t[2], 0));
     if (pick.side) {
       const [isin, name] = D.stocks[pick.i];
-      const metal = el("b", net[1].get(pick.i) < 0 ? "steel" : "gold", name);
+      const metal = el("b", net[1].get(pick.i) < 0 ? "sell" : "buy", name);
       T.length ? h1.replaceChildren(`${few(up.length, "house")} bought `, metal, `, ${dn.length} sold`) : h1.replaceChildren("No house traded ", metal);
       key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold between the last two portfolios.` : "No trade above ₹5 cr between the last two portfolios.");
       act("See who to call", () => root.go({to: "sales", stock: isin}), true); act("Read the research", () => root.go({to: "equities", stock: isin}), true);
     } else {
       const [k, name, since] = D.houses[pick.i];
-      h1.replaceChildren(el("b", net[0].get(pick.i) < 0 ? "steel" : "gold", name), T.length ? ` bought ${few(up.length, "stock")} and sold ${dn.length}` : " has no trades to show yet");
+      h1.replaceChildren(el("b", net[0].get(pick.i) < 0 ? "sell" : "buy", name), T.length ? ` bought ${few(up.length, "stock")} and sold ${dn.length}` : " has no trades to show yet");
       key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold` + (since ? `. A month was not published, so some of this goes back to ${month(since)}.` : " between its last two portfolios.") : "It needs two published portfolios in a row.");
       act("Open this house in Sales", () => root.go({to: "sales", house: k}), true);
     }

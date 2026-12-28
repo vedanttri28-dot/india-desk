@@ -33,13 +33,13 @@ class Together(unittest.TestCase):
     def test_sales_only_reads_until_switched_on(self):
         import datastore as DS
         import vault as V
-        was = V._put, V.start, DS.github_config
+        was = V._put, V.start, DS.github_config, V.banner
         together.saves(False)
         together.saves(False)
         self.assertIsNone(DS.github_config())
         self.assertRaises(V.NotKept, V._put, {"state/x": b"1"}, "x")
         together.saves(True)
-        self.assertEqual((V._put, V.start, DS.github_config), was)
+        self.assertEqual((V._put, V.start, DS.github_config, V.banner), was)
 
 
 if __name__ == "__main__":

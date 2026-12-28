@@ -47,7 +47,7 @@ def only_read():
     import vault as V
     if hasattr(V, "_writes"):
         return
-    V._writes = V._put, V.start, DS.github_config
+    V._writes = V._put, V.start, DS.github_config, V.banner
 
     def put(*a, **k):
         raise V.NotKept(ONLY_READS)
@@ -56,7 +56,13 @@ def only_read():
         if DS.LIVE and not V._S["restored"]:
             V.why_not()
         V._S["waiting"] = {}                                       # imports the older app has under way are its own to finish
-    V._put, V.start, DS.github_config = put, start, lambda: None
+
+    def banner():                                                  # the app's own one would say that the token is missing
+        if DS.LIVE and not V._S["restored"]:
+            import streamlit as st
+            print("ratings not loaded:", V._S["why"], flush=True)
+            st.warning("House ratings could not be loaded. The app tries again every minute.")
+    V._put, V.start, DS.github_config, V.banner = put, start, lambda: None, banner
 
 
 def saves(on):
@@ -65,5 +71,5 @@ def saves(on):
     if not on:
         only_read()
     elif hasattr(V, "_writes"):
-        V._put, V.start, DS.github_config = V._writes
+        V._put, V.start, DS.github_config, V.banner = V._writes
         del V._writes

@@ -28,7 +28,7 @@ def add(at, home):
         if name:
             st.session_state["wh_call"] = (0, name)                # the same look-up a broker would make on Who to call
     st.html("<style>.st-key-way{position:absolute!important;width:0!important;height:0!important}</style>")
-    way = st.components.v2.component("way_home", html="<button>Home</button>", css=CSS, js=JS)
+    way = st.components.v2.component("way_home", html="<button>Front page</button>", css=CSS, js=JS)
     with st.container(key="way"):
         if way(key="way_home", data={"at": at, "stock": stock}, on_home_change=lambda: None).home:
             st.switch_page(home, query_params={})

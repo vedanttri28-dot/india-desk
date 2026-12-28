@@ -1,6 +1,8 @@
 # India Equity Desk: one app, two doors
 
 * `streamlit_app.py` the front page (`doors.py`), `/equities` and `/sales`.
+* The front page draws `flows.json` (made by `make_flows.py` in `refresh.yml`): `front/map.js` is the page, `front/scene.src.js` the 3D ribbons, built into `static/scene.js` (the command is in its first lines).
+* `ways.py` adds the "Front page" button to both dashboards and opens them on the stock picked there. Sales is for brokers, Equities for research: neither links into the other.
 * `equities/` and `sales/` are copies of the two projects. `refresh.yml` brings in their newest version every three hours. Change the projects, never the copies.
 * `together.py` lets the two share one program, and keeps the sales side from writing to GitHub until `SALES_SAVES = "on"` is in Secrets.
 * `check.yml` (Actions, by hand) runs the tests and measures memory on Linux. A free Streamlit app is stopped at about 2.7 GB.

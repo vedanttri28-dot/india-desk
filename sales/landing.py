@@ -73,7 +73,7 @@ def house_stats(key, mtime):
         held = set(df["Fund"].unique()) if out["funds"] else set(fs["Fund"])
         m = pd.to_datetime(fs["Month"], format="%b %Y", errors="coerce")
         last = fs[(m == m.max()) & fs["Fund"].isin(held)]
-        out.update(aum_cr=float(last["AUM_mn"].sum()) / 10 if len(last) else None, aum_month=m.max())
+        out.update(aum_cr=float(last["AUM_mn"].sum()) / 10 or None if len(last) else None, aum_month=m.max())   # no value printed is not a value of nothing
     except Exception:
         pass
     return out
@@ -207,7 +207,9 @@ def _house_card(key):
     v = lambda x, f="{:,}": "—" if x is None else f.format(x)
     span = (f"{s['first']:%b %Y} → {s['last']:%b %Y}" if s["first"] is not None and pd.notna(s["first"]) else "no data on file")
     aum = "—" if s["aum_cr"] is None else (f"₹{s['aum_cr'] / 1e5:,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{s['aum_cr']:,.0f} cr")
-    aum_note = f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
+    if s["aum_cr"] is None and s["funds"]:                  # some insurers print weights and no rupee values: there is nothing to add up
+        aum = "Top holdings only" if _AMCS.get(key, {}).get("partial") else "Weights only"
+    aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
     _card(key, PC.PROVIDERS[key]["name"], f"{WHAT[key]} · {'largest holdings only, as published' if _AMCS.get(key, {}).get('partial') else 'holdings month by month'} · {span}",
           [(v(s["funds"]), f"equity {PC.PROVIDERS[key]['unit']}s"),
            (v(s["managers"]), "fund managers" if s["managers"] else "fund managers · not read yet"),

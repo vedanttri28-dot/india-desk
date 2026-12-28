@@ -68,16 +68,58 @@ class Gate(unittest.TestCase):
         from unittest import mock
         import editor as ED
         change = re.compile("fetch|excel|upload|download|log$|delete|add |reset|remove|re-read", re.I)
+        card = re.compile("dk_[a-z0-9]+_(fetch|add|export|log)$")          # on every card for everybody; their windows ask for a sign-in: the test below
         for qp in ({}, {"provider": "home", "view": "desk"}, {"provider": "invesco", "page": "data"}):
             seen = {}
             for who in (("Ravi", "viewer"), ("Asha", "editor")):
                 with self.subTest(qp, who=who), mock.patch.object(ED, "_who", lambda: who):
                     at = run(qp)
                     self.assertFalse(at.exception, at.exception)
-                    seen[who[1]] = [b.label for b in at.button if change.search(b.label)] + [k for k in ("file_uploader", "download_button") for _ in at.get(k)]
+                    seen[who[1]] = [b.label for b in at.button if change.search(b.label) and not card.match(b.key or "")] + [k for k in ("file_uploader", "download_button") for _ in at.get(k)]
             self.assertEqual(seen["viewer"], [], qp)
-            self.assertTrue(seen["editor"], qp)
+            self.assertTrue(seen["editor"] or not qp, qp)
             print(qp, "editor sees", sorted(set(seen["editor"])))
+
+    def test_a_visitor_sees_the_card_buttons_and_must_sign_in(self):
+        from unittest import mock
+        import datastore as DS
+        import desk as DK
+        import editor as ED
+        said = {"password": {"DESK_PASSWORD": "owner-pass"}, "none set": {}}
+        for case, secrets in said.items():
+            with mock.patch.object(ED, "_at_home", lambda: False), mock.patch.object(DS, "_secret", lambda n, d=None: secrets.get(n, d)), mock.patch.object(DK, "fetch") as fetch:
+                for what in ("fetch", "add", "export"):
+                    with self.subTest(case, what=what):
+                        at = run({})
+                        at.button(key=f"dk_sbi_{what}").click().run()
+                        self.assertFalse(at.exception, at.exception)
+                        self.assertEqual([k for k in ("file_uploader", "download_button") for _ in at.get(k)], [])
+                        self.assertEqual("window_name" in {t.key for t in at.text_input}, case == "password")
+                        self.assertEqual(any("DESK_PASSWORD" in c.value for c in at.code), case == "none set")
+                fetch.assert_not_called()
+
+    def test_houses_without_data_stay_and_no_size_is_not_zero(self):
+        import landing as L
+        import provider_ctx as PC
+        from providers.amc_registry import AMCS
+        wait = [k for k in AMCS if k not in PC.PROVIDERS]
+        at = run({})
+        at.segmented_control(key="lp_which").set_value(f"No data yet ({len(wait)})").run()
+        self.assertFalse(at.exception, at.exception)
+        keys = {b.key for b in at.button}
+        self.assertLessEqual({f"dk_{k}_add" for k in wait}, keys)                 # every one of them can still be given a file
+        self.assertNotIn("dk_sbi_add", keys)
+        self.assertEqual([k for k in PC.PROVIDERS if L.house_stats(k, L._mtime(k))["aum_cr"] == 0], [])
+
+    def test_export_holds_the_whole_month(self):
+        import io
+        import landing as L
+        import pandas as pd
+        months, book = L.month_book("sbi")
+        d = pd.read_excel(io.BytesIO(book))
+        self.assertGreater(len(months), 12)
+        self.assertTrue(((d["Fund"] == "Midcap Fund") & d["Company"].str.contains("Jupiter Life")).any())
+        self.assertEqual({p.to_period("M") for p in pd.to_datetime(d["Date"], dayfirst=True)}, {months[0]})
 
     def test_every_home_view(self):
         for view in ("call", "results", "log", "managers", "changes", "markets", "impact", "ask"):

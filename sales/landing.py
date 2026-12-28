@@ -79,16 +79,10 @@ def house_stats(key, mtime):
     return out
 
 
-# Houses that open the home page, in this order; the rest follow by size
-HOME_ORDER = ("bandhan", "baroda", "icici", "invesco", "mahindra", "nippon", "pgim", "ppfas", "uti", "boi", "iti", "icicipension")
-
-
 def by_size():
-    """HOME_ORDER first, then every other house biggest equity book first (the AUM on each card,
-    latest month); a house with no AUM read goes last. A house with no data yet has no card."""
-    aum = {k: house_stats(k, _mtime(k))["aum_cr"] or 0 for k in PC.PROVIDERS}
-    first = [k for k in HOME_ORDER if k in PC.PROVIDERS]
-    return first + sorted((k for k in PC.PROVIDERS if k not in first), key=lambda k: -aum[k])
+    """Every house, biggest equity book first (the AUM on each card, latest month); those that publish no rupee values come last."""
+    st_ = {k: house_stats(k, _mtime(k)) for k in PC.PROVIDERS}
+    return sorted(PC.PROVIDERS, key=lambda k: (-(st_[k]["aum_cr"] or 0), -(st_[k]["funds"] or 0)))
 
 
 def _mtime(key):
@@ -213,7 +207,7 @@ def _house_card(key):
     _card(key, PC.PROVIDERS[key]["name"], f"{WHAT[key]} · {'largest holdings only, as published' if _AMCS.get(key, {}).get('partial') else 'holdings month by month'} · {span}",
           [(v(s["funds"]), f"equity {PC.PROVIDERS[key]['unit']}s"),
            (v(s["managers"]), "fund managers" if s["managers"] else "fund managers · not read yet"),
-           (v(s["months"]), "months on file"), (aum, aum_note)],
+           (v(s["months"]), "month on file" if s["months"] == 1 else "months on file"), (aum, aum_note)],
           _due(s["last"]))
     st.button(f"Open {PC.PROVIDERS[key]['name']}  →", key=f"lp_go_{key}", type="primary", width="stretch",
               on_click=_open, args=(key,))
@@ -801,8 +795,11 @@ def _render():
         import pastview
         pastview.page()
     elif v == "markets":
+        wait = st.empty()
+        wait.markdown('<p class="mu">Loading prices and headlines, usually 20 seconds…</p>', unsafe_allow_html=True)
         market_board()
         macro_news()
+        wait.empty()
     elif v == "impact":
         import impact
         impact.page()

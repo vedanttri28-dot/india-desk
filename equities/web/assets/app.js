@@ -37,7 +37,7 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
       const [, t, a, b] = h.split("/"), was = this.tab + this.arg;
       this.tab = this.tabs.some(x => x[0] === t) ? t : "home"; this.arg = decodeURIComponent(a || ""); this.sub = decodeURIComponent(b || "");
       side.open && side.close(); closeD();
-      document.title = `${this.tabs.find(x => x[0] === this.tab)[1]} · India Research Engine`;
+      document.title = `${this.tabs.find(x => x[0] === this.tab)[1]} · India Equity Desk`;
       if (was !== this.tab + this.arg || this.tab === "home" && this.arg) scrollTo(0, 0);
       this.$nextTick(() => [".tabs .grp.on>.gl, .tabs .gh[aria-current]", ".subs [aria-current]"].forEach(q => { const e = document.querySelector(q), b = e?.closest(".tabs .wrap, .subs"); if (b) b.scrollLeft = e.offsetLeft - b.offsetLeft - (b.clientWidth - e.offsetWidth) / 2; }));
       return this.open();

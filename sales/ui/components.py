@@ -38,28 +38,28 @@ def esc(s):
 
 
 def pct(x, d=2):
-    return f"{x:.{d}f}%" if nz(x) else "n/a"
+    return f"{x:.{d}f}%" if nz(x) else "—"
 
 
 def pp(x, d=2):
     """A percentage-point difference shown in basis points (1pp = 100 bps). d is kept for old callers."""
-    return f"{x * 100:+,.0f} bps" if nz(x) else "n/a"
+    return f"{x * 100:+,.0f} bps" if nz(x) else "—"
 
 
 def mult(x, d=1):
-    return f"{x:.{d}f}x" if nz(x) and x > 0 else "n/a"
+    return f"{x:.{d}f}x" if nz(x) and x > 0 else "—"
 
 
 def cr(x):
-    return f"₹{x:,.0f} cr" if nz(x) else "n/a"
+    return f"₹{x:,.0f} cr" if nz(x) else "—"
 
 
 def bps(x):
-    return f"{x:+.0f} bps" if nz(x) else "n/a"
+    return f"{x:+.0f} bps" if nz(x) else "—"
 
 
 def rupee(x):
-    return f"₹{x:,.0f}" if nz(x) else "n/a"
+    return f"₹{x:,.0f}" if nz(x) else "—"
 
 
 def mon(d):
@@ -135,13 +135,13 @@ def call_card(rank, r, short):
            if r.top_buy else '<span class="mu">—</span>')
     sell = (f'<span class="dn">{esc(short(r.top_sell[0]))} {pp(r.top_sell[1])}{moved(r.top_sell[2])}</span>'
             if r.top_sell else '<span class="mu">—</span>')
-    aum = cr(r.aum_cr) if r.aum_cr else "AUM n/a"
+    aum = cr(r.aum_cr) if r.aum_cr else "AUM not known"
     return _one(f"""
 <div class="glass call"><div class="top"><span class="rank">N° {rank} · CALL</span>
 <span class="urg">{r.call_score:.0f}<small>URGENCY</small></span></div>
 <div class="nm">{esc(r.FM)}</div>
 <div class="meta">{esc(r.lead_fund)} · {r.n_funds} funds · {aum}</div>
-<div class="meta bm">Benchmark · {esc(getattr(r, "bench_txt", "") or "n/a")}</div>
+<div class="meta bm">Benchmark · {esc(getattr(r, "bench_txt", "") or "—")}</div>
 <div class="acts"><div class="act"><div class="k">Bought</div><div class="x">{buy}</div></div>
 <div class="act"><div class="k">Sold</div><div class="x">{sell}</div></div></div>
 <div class="why">“{esc(r.sentence)}”</div>
@@ -192,7 +192,7 @@ def lux_table(df, columns, fmt=None, css=None):
         cells = []
         for i, (_, c, _t) in enumerate(columns):
             v = row[c]
-            txt = fmt[c](v, row) if c in fmt else (esc(v) if nz(v) else "n/a")
+            txt = fmt[c](v, row) if c in fmt else (esc(v) if nz(v) else "—")
             st_ = css[c](v, row) if c in css else ""
             cls = ' class="co"' if i == 0 else ""
             cells.append(f'<td{cls} style="{st_}">{txt}</td>')

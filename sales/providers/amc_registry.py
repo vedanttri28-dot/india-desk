@@ -240,5 +240,5 @@ for _id, _p in PARTIAL.items():
 AMCS["absli"].update(page="https://lifeinsurance.adityabirlacapital.com/forms-and-downloads/investment-factsheets/", why="")      # its annexure prints every share
 
 import houses  # noqa: E402
-for _id, _c in AMCS.items():
-    houses.one_name(_id, _c)
+for _c in AMCS.values():
+    houses.one_name(_c)

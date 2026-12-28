@@ -129,7 +129,7 @@ def house_band_css(provider):
 # ------------------------------------------------------------------ landing
 def landing():
     accent_css("sbi")
-    html('<p class="pl-brand">Fund Dashboard<span class="sep">/</span><span class="sub">Institutional Sales</span></p>')
+    html('<p class="pl-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
     html(C.page_header("Fund", "Dashboard", "Choose a fund house. Each one has its own data, filters and history."))
     cols = st.columns(2, gap="large")
     blurbs = {
@@ -223,7 +223,7 @@ def render():
     accent_css("sbi")
     d = load(_db_stamp())
     with st.sidebar:
-        html('<p class="pl-brand">Fund Dashboard<span class="sep">/</span><span class="sub">Institutional Sales</span></p>')
+        html('<p class="pl-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
         html('<span class="pv-chip">SBI Life</span>')
         st.button("← SBI Life dashboard", key="sbi_back", type="primary", width="stretch",
                   on_click=lambda: st.query_params.pop("page", None))

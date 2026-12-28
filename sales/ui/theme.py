@@ -25,8 +25,10 @@ how the nav, the clickable cards and the pills are styled.
 """
 from __future__ import annotations
 
-import plotly.graph_objects as go
+import functools
 import os
+
+import plotly.graph_objects as go
 
 import streamlit as st
 
@@ -786,8 +788,27 @@ def inject():
         st.html(f"<script>{_FX}</script>", unsafe_allow_javascript=True)
 
 
-BRAND = ('<p class="pl-brand">Fund Dashboard<span class="sep">/</span>'
-         '<span class="sub">Institutional Sales</span></p>')
+BRAND = ('<p class="pl-brand">India Equity Desk<span class="sep">/</span>'
+         '<span class="sub">Sales</span></p>')
+
+
+def one_blank():
+    """An empty cell reads — in every table; Streamlit's own word for it is None."""
+    from streamlit.delta_generator import DeltaGenerator
+    real = DeltaGenerator.dataframe
+    if getattr(real, "one_blank", False):
+        return
+
+    @functools.wraps(real)
+    def dataframe(self, *a, **k):
+        k.setdefault("placeholder", "—")
+        return real(self, *a, **k)
+    dataframe.one_blank = True
+    DeltaGenerator.dataframe = dataframe
+    st.dataframe = st._main.dataframe
+
+
+one_blank()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

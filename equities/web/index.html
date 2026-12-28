@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#F6F3EC">
 <meta name="color-scheme" content="light dark">
 <script>try{if(localStorage.getItem("look")==="dark"){document.documentElement.dataset.theme="dark";document.querySelector("meta[name=theme-color]").content="#101416"}}catch{}</script>
-<title>Today · India Research Engine</title>
+<title>Today · India Equity Desk</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230B1F3A'/%3E%3Cpath d='M3 11l3-4 3 2 4-5' fill='none' stroke='%23D9B36C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" href="vendor/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="vendor/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -219,7 +219,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 @media (max-width:620px){.lt td:first-child{width:38%}.brand{display:block}.brand b{font-size:16px}.brand .live{font-size:13px}.page{padding-top:20px}.page>h1{font-size:27px}.heat2{gap:6px}.heat2 .tile{padding:12px;min-height:188px}.box{padding:16px}.state{grid-template-columns:1fr 1fr}.big{font-size:23px}.t .opt{display:none}.ctl input[type=search]{width:100%}.ctl .grow{width:100%}}
 @media (prefers-reduced-motion:reduce){*,*::backdrop{transition-duration:.01ms!important;animation:none!important}#side{transform:none}}
 </style>
-<link rel="apple-touch-icon" href="vendor/icon-180.png"><link rel="icon" type="image/png" href="vendor/icon-192.png"><meta name="apple-mobile-web-app-title" content="Fund desk"><meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="vendor/icon-180.png"><link rel="icon" type="image/png" href="vendor/icon-192.png"><meta name="apple-mobile-web-app-title" content="India Equity Desk"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="assets/deep.css">
 <link rel="stylesheet" href="assets/desk.css">
 <link rel="stylesheet" href="assets/term.css">
@@ -315,7 +315,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 
 <header class="top"><div class="wrap row1">
   <button class="ib railb" @click="setRail()" :aria-label="rail ? 'Hide the menu' : 'Show the menu'" :data-tip="rail ? 'Hide the menu' : 'Show the menu'"><svg class="i" aria-hidden="true"><use href="#rail"/></svg></button>
-  <div class="brand"><a href="#/home"><b>India Research Engine</b></a>
+  <div class="brand"><a href="#/home"><b>India Equity Desk</b></a>
   <p class="live" role="status">
     <span class="dot" :class="!d ? '' : lost ? 'bad' : d.status.ok ? 'good' : 'mid'" aria-hidden="true"></span>
     <span x-text="!d ? (lost ? 'No connection' : 'Loading') : lost ? 'Connection lost. Data from ' + clock(d.at) : 'Prices to ' + (d.status.prices || 'an unknown date')">Loading</span>

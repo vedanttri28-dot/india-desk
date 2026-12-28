@@ -1,13 +1,9 @@
 """One table for the names of fund houses: what each is called on every page, and how the exchanges and the files spell it."""
 import re
 
-# the one name shown, where the registry's short name is not clear enough on its own. Everywhere else the short name is the name.
-SHOWN = {"icici": "ICICI Pru Life", "sbi": "SBI Life", "invesco": "Invesco MF", "absli": "ABSL Life", "bhartiaxa": "Bharti AXA Life", "generali": "Generali Central Life", "jio": "Jio BlackRock MF"}
-
-
-def one_name(key, house):
-    """Both `name` and `short` of a registry row become the one name; `house` stays the full legal name."""
-    house["name"] = house["short"] = SHOWN.get(key, house["short"])
+def one_name(house):
+    """The name of a registry row is the one name shown everywhere; `short` was a second one. `house` stays the full legal name."""
+    house["short"] = house["name"]
 
 
 # how NSE writes a house -> its key. An insurer and the fund house of the same group are two different clients.

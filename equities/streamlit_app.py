@@ -54,7 +54,7 @@ SHORT = 10                                                                     #
 DAYLONG = {"lab", "labusual", "labpage", "labs", "mirror", "claims", "proof", "proofweeks", "whatif", "bonds", "bondfelt", "ffund", "hrisk", "hfield", "company_universe", "caps", "assume", "assumepe", "edge"}
 shelf_ = {}
 OWNER = {"sync", "method", "graduation", "blockers", "compliance"}                       # pages that are not in this copy
-st.set_page_config(page_title="Fund desk", page_icon=str(HERE / "web/vendor/icon-192.png"), layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="India Equity Desk", page_icon=str(HERE / "web/vendor/icon-192.png"), layout="wide", initial_sidebar_state="collapsed")
 
 
 FRONT = "data/cache/front.json"

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -377,7 +378,7 @@ def managers():
     if d.empty:
         st.info("No house has been rated yet.")
         return
-    head("How each fund is doing against its own benchmark", f"official returns after fees, AMFI, {B.performance()['as_of'].iloc[0]} · insurers do not report there, so theirs are worked out from holdings")
+    head("How each fund is doing against its own benchmark", f"official returns after fees, AMFI, {B.performance()['as_of'].iloc[0]} · insurers do not report there, so theirs are worked out from holdings · the NAVs page stops at the last month end, so its returns differ a little")
     a, b, c = st.columns([2, 3, 1], vertical_alignment="bottom")
     groups = d["Mandate"].value_counts()
     md = a.selectbox("Type of fund", ["Every type", *groups.index], key="wm_md", format_func=lambda m: m if m == "Every type" else f"{m} ({groups[m]})")
@@ -412,12 +413,13 @@ def managers():
         if pts and pts[0].get("customdata"):
             open_fund(*pts[0]["customdata"][:2])
         html('<p class="mu wh-n">One dot per fund, sized by AUM. Click a dot to open it. Bottom right (different, and behind) is where a new idea is wanted most.</p>')
-    people = d.assign(p=d["FM"].str.split(r"\s+&\s+")).explode("p")
+    head("Managers, by type of fund", "by fund size; a mid-cap and a pharma record are never blended")
+    each = st.segmented_control("One line per", ["Team", "Manager"], default="Team", key="wm_each", help="Team: a fund run by three people is one line, so the sizes add up. Manager: it is on the line of each of the three.") == "Manager"
+    people = d.assign(p=d["FM"].str.split(r"\s+&\s+") if each else [" & ".join(sorted(re.split(r"\s+&\s+", str(m)))) for m in d["FM"]]).explode("p")
     people = people[~people["p"].isin(["nan", "", "manager not read"])]
     w = people["aum_cr"].fillna(1)
     pg = people.assign(wg=people["g"] * w, w=w).groupby(["house", "House", "p", "Mandate"], as_index=False).agg(wg=("wg", "sum"), w=("w", "sum"), n=("Fund", "nunique"), Fund=("Fund", "first"), aum_cr=("aum_cr", lambda s: s.sum(min_count=1)))
     pg["g"] = pg["wg"] / pg["w"]
-    head("Managers, by type of fund", "one line per manager and mandate, by fund size; a manager's mid-cap and pharma records are never blended")
     pg["why"] = ["Behind: open to new ideas" if v < -2 else "Ahead: add to what works" if v > 2 else "Close to benchmark" for v in pg["g"]]
     order = st.segmented_control("Order", ["Furthest behind", "Furthest ahead", "Biggest"], default="Furthest behind", key="wm_o") or "Furthest behind"
     pg = pg.sort_values({"Biggest": "aum_cr"}.get(order, "g"), ascending=order == "Furthest behind")

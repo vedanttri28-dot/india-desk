@@ -71,7 +71,7 @@ def register_amcs():
 
 register_amcs()
 for _k in ("icici", "sbi", "invesco"):          # the registry has already named the others
-    houses.one_name(_k, PROVIDERS[_k])
+    houses.one_name(PROVIDERS[_k])
 
 for _k, _v in PROVIDERS.items():          # life insurers unless stated: ICICI Pru Life and SBI Life are ULIP books
     _v.setdefault("kind", "Life insurer")

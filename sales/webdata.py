@@ -657,8 +657,8 @@ def last_close_ist(now=None):
 # Macro words -> the pooled sectors they bear on. Plain keyword matches: a
 # tag only says the headline mentions the word, not what it means.
 THEMES = [
-    (r"\b(crude|brent|opec|oil price)", "Crude & oil", ["Crude Oil", "Gas Transmission", "Aviation", "Chemicals"]),
-    (r"\b(rbi|repo rate|rate cut|rate hike|monetary policy|liquidity|deposit)", "RBI & rates", ["Financials", "Realty"]),
+    (r"\b(crude(?! palm)|brent|opec|(?<!palm )(?<!edible )(?<!cooking )(?<!soybean )oil prices?)\b", "Crude & oil", ["Crude Oil", "Gas Transmission", "Aviation", "Chemicals"]),
+    (r"\b(repo rate|rate cuts?|rate hikes?|interest rates?|lending rates?|deposit rates?|monetary policy|mpc|cash reserve|liquidity|rbi\b.{0,60}\b(rates?|repo|polic(y|ies)|inflation|liquidity|dividend|bonds?|omo|holds?|governor))\b", "RBI & rates", ["Financials", "Realty"]),
     (r"\b(fed\b|us fed|fomc|powell|us yields?|treasur)", "Fed & US rates", ["IT", "Financials"]),
     (r"\b(defen[cs]e|missile|army|navy)", "Defence", ["Capital Goods", "Ship Building"]),
     (r"\b(war\b|wars\b|geopolit|sanction|iran|israel|russia|ukraine|china border|pakistan|border tension|ceasefire|missile strike|strait of hormuz|red sea)",

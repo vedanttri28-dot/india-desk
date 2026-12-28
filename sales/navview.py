@@ -12,6 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import benchmarks as B
 import who as H
 from ui import theme as T
 
@@ -58,7 +59,6 @@ def _load(stamp):
     p = H.perf()
     p = p.assign(k=[key(f) for f in p["Fund"]]).drop_duplicates(["house", "k"])[["house", "k", "Fund", "FM", "Mandate", "aum_cr"]]
     d = s.merge(p, on=["house", "k"], how="left")
-    import benchmarks as B
     a = B.performance().dropna(subset=["house"])
     d["aum_cr"] = d["aum_cr"].fillna(pd.Series(a.assign(k=[key(f) for f in a["fund"]]).drop_duplicates(["house", "k"]).set_index(["house", "k"])["aum_cr"].reindex(
         pd.MultiIndex.from_frame(d[["house", "k"]])).values, index=d.index))
@@ -176,7 +176,7 @@ def page():
         st.info("The NAV file is not here yet: run scripts/navs.py once.")
         return
     upto = day(w.index[-1])
-    H.head("Every manager's NAV beside the managers they compete with", f"official NAVs from AMFI, after fees, to {upto:%d %b %Y} · regular plan, growth option")
+    H.head("Every manager's NAV beside the managers they compete with", f"official NAVs from AMFI, after fees, to {upto:%d %b %Y} · regular plan, growth option · whole months only, so these differ a little from Managers & funds, which uses AMFI's own returns to {B.performance()['as_of'].iloc[0]}")
     people = sorted({m for x in d["FM"] for m in x.split(" & ") if m})
     a, b, c = st.columns([2.2, 2.6, 2.2], vertical_alignment="bottom")
     man = a.selectbox("Fund manager", people, index=None, key="nv_man", placeholder=f"Any of {len(people)} managers…")

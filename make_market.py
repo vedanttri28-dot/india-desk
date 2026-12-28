@@ -17,6 +17,7 @@ NEED = ["data/ohlc.db", "data/research.db"]
 def download(box):
     """The two files from the release the research site itself uses, or None when market.json already has them."""
     spec = importlib.util.spec_from_file_location("research_app", HERE / "equities/streamlit_app.py")
+    sys.path.append(str(HERE / "equities"))
     app = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(app)
     app.HERE = Path(box)

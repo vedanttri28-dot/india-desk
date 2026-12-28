@@ -149,6 +149,7 @@ if st.session_state.get("_app_provider") != PROVIDER:   # switching house: start
 if PROVIDER == "sbi" and st.query_params.get("page") == "archive":   # SBI's newsletter history, 2010 onwards
     st.session_state.pop("_qp_sent", None)
     PV.render()
+    RT.footer()
     st.stop()
 HOUSE, HS = PC.info()["name"], PC.label()   # "ICICI Pru Life" / "ICICI", "SBI Life" / "SBI"
 if st.session_state.pop(f"_hyb_set_{PROVIDER}", False):   # a manager page asked for his hybrid funds: before the data loads
@@ -5901,6 +5902,7 @@ def page_callsheet():
 C.SEC_N[0] = 0
 {"Command Centre": page_command, "Call Sheet": page_callsheet, "Explorer": page_explorer, "Manager X-Ray": page_manager, "Deep-Dive": page_deepdive,
  "Compare": page_compare, "Valuation Matrix": page_valuation, "Macro & News": page_news, "Data": page_data}[ss.page]()
+RT.footer()
 url_commit()
 try:                                   # after the page is drawn: warm the book's prices for the next view
     W.prewarm(W.load_feeds(), tuple(x for x in _house_top(end)["Company"].map(lambda c: W.symbol_for(BB.get(c))) if x))

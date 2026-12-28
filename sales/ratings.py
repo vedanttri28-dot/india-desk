@@ -331,3 +331,7 @@ def brokers(bb, name):
                                 "Headline": x["url"]} for x in v]), hide_index=True, width="stretch", key="rt_named",
                  column_config={"Target": st.column_config.NumberColumn(format="₹%,.0f"), "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "Date": st.column_config.DateColumn(format="D MMM YYYY"),
                                 "Headline": st.column_config.LinkColumn(display_text="Read")})
+
+
+def footer():
+    st.markdown('<p class="mu rt-foot">Research only, not investment advice.</p>', unsafe_allow_html=True)

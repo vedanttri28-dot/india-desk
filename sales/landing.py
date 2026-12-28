@@ -729,6 +729,11 @@ def _view(v):
 
 
 def render():
+    _render()
+    RT.footer()
+
+
+def _render():
     import who
     from ui import theme as T
     v = st.query_params.get("view")

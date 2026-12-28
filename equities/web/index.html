@@ -1530,7 +1530,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 </div>
 </main>
 
-<footer><div class="wrap"><a class="kst" href="#/fund/edit" :class="kstate[0]" data-tip="Where your typed lists are kept, and earlier versions"><i aria-hidden="true"></i><span x-text="kstate[1]" aria-live="polite"></span></a><span>Research only</span><span>Not investment advice</span><button class="act" style="background:none;padding:0" @click="copy()"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Copy summary as text</button></div></footer>
+<footer><div class="wrap"><a class="kst" href="#/fund/edit" :class="kstate[0]" data-tip="Where your typed lists are kept, and earlier versions"><i aria-hidden="true"></i><span x-text="kstate[1]" aria-live="polite"></span></a><span>Research only, not investment advice.</span><button class="act" style="background:none;padding:0" @click="copy()"><svg class="i" aria-hidden="true"><use href="#copy"/></svg>Copy summary as text</button></div></footer>
 <aside id="drawer" class="deep" aria-hidden="true" inert><button class="x" aria-label="Close" onclick="closeD()">×</button><div id="dbody"></div></aside>
 <div id="toast" role="status" x-cloak x-show="toast" x-text="toast"></div>
 

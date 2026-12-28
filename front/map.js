@@ -94,19 +94,20 @@ export default function (c) {
     const act = (label, what, main) => { const b = el("button", main ? "main" : "", label); b.onclick = () => what(); acts.append(b); };
     if (!pick) {
       const [o] = sum(D.trades, 1).sort((a, b) => b.in - b.out - a.in + a.out);
-      h1.textContent = `Fund houses put a net ${cr(o.in - o.out)} into ${D.stocks[o.i][1]}`;
+      h1.replaceChildren("Fund houses put a net ", el("b", "gold", cr(o.in - o.out)), " into ", el("b", "gold", D.stocks[o.i][1]));
       key(); sub.append(`Active funds, between their last two portfolios (latest ${month(D.month)}). Pick a name to follow its money.`);
       return;
     }
     const T = D.trades.filter(t => t[pick.side] === pick.i), up = T.filter(t => t[2] > 0), dn = T.filter(t => t[2] < 0), tot = L => cr(L.reduce((a, t) => a + t[2], 0));
     if (pick.side) {
       const [isin, name] = D.stocks[pick.i];
-      h1.textContent = T.length ? `${few(up.length, "house")} bought ${name}, ${dn.length} sold` : `No house traded ${name}`;
+      const metal = el("b", net[1].get(pick.i) < 0 ? "steel" : "gold", name);
+      T.length ? h1.replaceChildren(`${few(up.length, "house")} bought `, metal, `, ${dn.length} sold`) : h1.replaceChildren("No house traded ", metal);
       key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold between the last two portfolios.` : "No trade above ₹5 cr between the last two portfolios.");
       act("See who to call", () => root.go({to: "sales", stock: isin}), true); act("Read the research", () => root.go({to: "equities", stock: isin}), true);
     } else {
       const [k, name, since] = D.houses[pick.i];
-      h1.textContent = T.length ? `${name} bought ${few(up.length, "stock")} and sold ${dn.length}` : `${name} has no trades to show yet`;
+      h1.replaceChildren(el("b", net[0].get(pick.i) < 0 ? "steel" : "gold", name), T.length ? ` bought ${few(up.length, "stock")} and sold ${dn.length}` : " has no trades to show yet");
       key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold` + (since ? `. A month was not published, so some of this goes back to ${month(since)}.` : " between its last two portfolios.") : "It needs two published portfolios in a row.");
       act("Open this house in Sales", () => root.go({to: "sales", house: k}), true);
     }
@@ -131,7 +132,7 @@ export default function (c) {
   box.oninput = look; box.onblur = () => list.replaceChildren(); box.onfocus = look;
   box.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && hits[cur]) take(hits[cur]); else if (e.key === "Escape") { box.value = ""; look(); } else if (/^Arrow(Up|Down)$/.test(e.key) && hits.length) { e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; paint(); } };
   root.querySelectorAll(".door").forEach(b => b.onclick = () => root.go({to: b.dataset.to}));
-  const tilt = e => { if (!calm && e.pointerType === "mouse") S?.lean((e.clientX / innerWidth - .5) * .16, (e.clientY / innerHeight - .5) * .09); };
+  const tilt = e => { if (calm || e.pointerType !== "mouse") return; root.style.setProperty("--lx", (e.clientX / innerWidth * 100).toFixed(1) + "%"); S?.lean((e.clientX / innerWidth - .5) * .16, (e.clientY / innerHeight - .5) * .09); };
   root.addEventListener("pointermove", tilt, {passive: true});
 
   words();

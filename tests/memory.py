@@ -29,11 +29,11 @@ try:
     with sync_playwright() as w:
         b = w.chromium.launch()
         a, e = b.new_page(), b.new_page()
-        a.goto(U), a.locator(".st-key-sa a").wait_for(timeout=60000), say("front page")
-        e.goto(U), e.locator(".st-key-eq a").click(timeout=60000)
+        a.goto(U), a.locator(".door[data-to=sales]").wait_for(timeout=60000), say("front page")
+        e.goto(U), e.locator(".door[data-to=equities]").click(timeout=60000)
         e.frame_locator('iframe[title*="fund_desk"]').get_by_text("Prices, news and your fund").first.wait_for(timeout=120000)
         e.wait_for_timeout(60000), say("equities open")
-        a.locator(".st-key-sa a").click()
+        a.locator(".door[data-to=sales]").click()
         a.get_by_text("Who do you want to reach today").wait_for(timeout=120000)
         a.wait_for_timeout(15000), say("and sales open")
         for v in ("call", "ask", "managers", "results", "changes", "history", "markets", "impact"):

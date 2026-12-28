@@ -1,5 +1,5 @@
-// The front page's picture: money between stocks (left) and fund houses (right). Gold is a purchase and runs to the stock; blue is a sale and runs back to the house.
-// Every width is to scale. Picking a stock or a house redraws the picture around it.
+// The front page: money between stocks (left) and fund houses (right). Gold is a purchase and runs to the stock; steel is a sale and runs back to the house.
+// Every width is to scale. Picking a stock or a house redraws the picture around it. static/scene.js draws it in 3D; without a graphics card it is drawn flat, once.
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const cr = v => "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN") + " cr";
 const month = m => new Date(m + "-15").toLocaleDateString("en-IN", {month: "long", year: "numeric"});
@@ -12,8 +12,8 @@ export default function (c) {
   root.ready = true;
   const D = c.data, net = [0, 1].map(() => new Map());
   for (const t of D.trades) for (const s of [0, 1]) net[s].set(t[s], (net[s].get(t[s]) || 0) + t[2]);      // the whole market, not only what fits in the picture
-  const $ = q => root.querySelector(q), stage = $(".stage"), cv = $("canvas"), g = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion:reduce)");
-  let pick = null, links = [], nodes = [], was = new Map(), t0 = 0, hot = null, raf = 0, seen = true, W = 0, H = 0, X0 = 0, X1 = 0;
+  const $ = q => root.querySelector(q), stage = $(".stage"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let pick = null, links = [], nodes = [], hot = null, W = 0, H = 0, X0 = 0, X1 = 0, S = null, cv = null, over = false;
 
   const sum = (T, k) => { const m = new Map(); for (const t of T) { const o = m.get(t[k]) || {i: t[k], in: 0, out: 0}; t[2] > 0 ? o.in += t[2] : o.out -= t[2]; m.set(t[k], o); } return [...m.values()]; };
   const big = (L, n) => L.sort((a, b) => b.in + b.out - a.in - a.out).slice(0, n);
@@ -29,9 +29,8 @@ export default function (c) {
 
   function layout(move) {
     W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
-    const r = Math.min(devicePixelRatio || 1, 2); cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
     const lab = W < 700 ? W * .31 : Math.min(300, W * .235); X0 = lab + 14; X1 = W - lab - 14;
-    if (move) was = new Map(links.map(l => [l.k, l])); else was = new Map();
+    const was = new Map(move ? links.map(l => [l.k, l]) : []);
     const T = choose(), L = big(sum(T, 1), 99), R = big(sum(T, 0), 99), all = L.reduce((a, o) => a + o.in + o.out, 0) || 1;
     const slot = Math.min(...[L, R].map(N => H / N.length)), gap = Math.min(14, slot * .3), k = Math.min(...[L, R].map(N => (H - gap * N.length) / all));
     // small nodes still need room for their name, so the spare height is shared out and the ribbons stay to scale
@@ -41,77 +40,62 @@ export default function (c) {
     links = T.map(t => ({k: t[0] + "|" + t[1], h: t[0], s: t[1], v: t[2], w: Math.abs(t[2]) * k * .72}));
     [...links].sort((a, b) => PR.get(a.h).y - PR.get(b.h).y).forEach(l => { const o = PL.get(l.s); l.a = o.at + l.w / 2; o.at += l.w; });
     [...links].sort((a, b) => PL.get(a.s).y - PL.get(b.s).y).forEach(l => { const o = PR.get(l.h); l.b = o.at + l.w / 2; o.at += l.w; });
-    const top = Math.max(1, ...links.map(l => l.w));
-    links.forEach(l => { const n = Math.max(1, Math.round(1 + 11 * l.w / top)); l.p = Array.from({length: n}, (_, i) => [(i + Math.random() * .8) / n, (Math.random() - .5) * .8, .7 + Math.random() * .6]); });
-    links.sort((a, b) => b.w - a.w);
+    links.sort((a, b) => b.w - a.w).forEach(l => { l.from = was.get(l.k); l.r = (l.h * 61 + l.s * 37) % 101 / 101; if (l.from) l.from.from = null; });
     nodes.forEach(n => n.remove()); nodes = [];
     for (const [N, side, css, names] of [[L, 1, "l", D.stocks], [R, 0, "r", D.houses]]) for (const o of N) {
       const b = el("button", "n " + css), v = pick && pick.side !== side ? o.in - o.out : net[side].get(o.i), i = el("i", v < 0 ? "o" : "", (v < 0 ? "−" : "+") + cr(v));
       b.append(...(side ? [i, el("span", "", names[o.i][1])] : [el("span", "", names[o.i][1]), i]));
       if (W < 700 && side) b.append(i);
-      b.style.top = o.y + "px"; b.style.setProperty("--w", lab + "px"); b.o = o; b.side = side;
+      b.style.setProperty("--w", lab + "px"); b.o = o; b.side = side;
       b.setAttribute("aria-label", `${names[o.i][1]}, net ${v < 0 ? "sold" : "bought"} ${cr(v)}`);
       b.onclick = () => show(pick && pick.side === side && pick.i === o.i ? null : {side, i: o.i});
       b.onpointerenter = b.onfocus = () => heat({side, i: o.i}); b.onpointerleave = b.onblur = () => heat(null);
       stage.append(b); nodes.push(b);
     }
-    t0 = performance.now(); wake();
+    paint3();
   }
   function heat(h) {
     hot = h;
     const near = h && new Set(links.filter(l => (h.side ? l.s : l.h) === h.i).map(l => h.side ? l.h : l.s));
-    nodes.forEach(n => n.classList.toggle("dim", !!h && !(n.side === h.side ? n.o.i === h.i : near.has(n.o.i)))); wake();
+    nodes.forEach(n => n.classList.toggle("dim", !!h && !(n.side === h.side ? n.o.i === h.i : near.has(n.o.i))));
+    S?.light(links.map(l => +(!h || (h.side ? l.s : l.h) === h.i)));
   }
 
-  const ease = t => 1 - (1 - t) ** 3, at = (a, b, t) => { const u = 1 - t, m = t * t * (3 - 2 * t); return [X0 + (X1 - X0) * (1.5 * u * u * t + 1.5 * u * t * t + t * t * t), a + (b - a) * m]; };
-  const ground = document.createElement("canvas"), q = ground.getContext("2d");       // the ribbons, painted once and reused until something changes
-  let painted = "", last = 0, slow = 25, lazy = false;
-  function ribbons(e) {
-    const mid = (X0 + X1) / 2;
-    q.clearRect(0, 0, W, H); q.globalCompositeOperation = "lighter";
-    for (const l of links) {
-      const o = was.get(l.k), a = o ? o.a + (l.a - o.a) * e : l.a, b = o ? o.b + (l.b - o.b) * e : l.b, w = Math.max(o ? o.w + (l.w - o.w) * e : l.w * e, .8), on = lit(l), col = l.v > 0 ? "245,189,79" : "127,176,255";
-      // brightest where the money arrives
-      const G = q.createLinearGradient(X0, 0, X1, 0), hi = on ? (hot ? .75 : .5) : .05, lo = on ? (hot ? .3 : .13) : .03;
-      G.addColorStop(0, `rgba(${col},${l.v > 0 ? hi : lo})`); G.addColorStop(1, `rgba(${col},${l.v > 0 ? lo : hi})`);
-      q.beginPath(); q.moveTo(X0, a); q.bezierCurveTo(mid, a, mid, b, X1, b); q.lineWidth = w; q.strokeStyle = G; q.stroke();
-    }
+  // the picture covers the whole page, behind the words; the names are ordinary buttons laid over the ends of the ribbons
+  function put(at) {
+    for (const n of nodes) { const x = n.side ? X0 : X1, y = n.o.y + stage.offsetTop, [px, py] = at ? at(x + stage.offsetLeft, y) : [x + stage.offsetLeft, y]; n.style.transform = `translate(${(px - x - stage.offsetLeft).toFixed(1)}px,${(py - stage.offsetTop).toFixed(1)}px) translateY(-50%)`; }
   }
-  const lit = l => !hot || (hot.side ? l.s : l.h) === hot.i, TAIL = [[0, .012, 1], [.012, .026, .55], [.026, .044, .22]];
-  function draw(now) {
-    raf = 0;
-    if (now - last < 24 && now - t0 > 900) return wake();                            // 40 pictures a second are enough, and halve the work on a fast screen
-    if (now - t0 > 1500 && now - last < 1000) { slow = slow * .95 + (now - last) * .05; if (slow > 70) lazy = true; }   // a weak device keeps the picture and drops the movement
-    last = now;
-    const calm = still.matches || lazy, e = calm ? 1 : ease(Math.min(1, (now - t0) / 900)), look = e < 1 ? "" : [t0, hot?.side, hot?.i].join();
-    if (!look || look !== painted) {
-      if (ground.width !== cv.width || ground.height !== cv.height) { ground.width = cv.width; ground.height = cv.height; }
-      q.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); ribbons(e); painted = look;
-    }
-    g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.drawImage(ground, 0, 0, W, H);
-    if (calm) return;
-    // each streak is money on its way: a bright head with a fading tail. All pieces of one brightness are drawn together.
-    g.lineCap = "round";
-    for (const buy of [true, false]) for (const [f, to, al] of TAIL) {
-      g.strokeStyle = buy ? "#ffe0a0" : "#c4dcff"; g.globalAlpha = al * e; g.lineWidth = (W < 700 ? 1.8 : 2.6) * (.5 + al / 2); g.beginPath();
-      for (const l of links) if (l.v > 0 === buy && lit(l)) for (const p of l.p) {
-        const t = .05 + (p[0] + now * .00013 * p[2]) % 1 * .95, u = t - f, z = t - to, off = p[1] * l.w * .8, [x, y] = at(l.a, l.b, buy ? 1 - u : u), [x2, y2] = at(l.a, l.b, buy ? 1 - z : z);
-        g.moveTo(x, y + off); g.lineTo(x2, y2 + off);
-      }
-      g.stroke();
-    }
-    wake();
+  function paint3() {
+    put(S && S.at);
+    const top = stage.offsetTop, left = stage.offsetLeft;
+    if (S) { S.size(root.clientWidth, root.clientHeight); S.set(links.map(l => (l.d = {a: l.a + top, b: l.b + top, w: Math.max(l.w, 1.2), v: l.v, r: l.r, from: l.from?.d})), X0 + left, X1 + left, calm); }
+    else if (cv) flat(top, left);
   }
-  function wake() { if (!raf && seen && !document.hidden) raf = requestAnimationFrame(draw); }
+  function flat(top, left) {
+    const r = Math.min(devicePixelRatio || 1, 2), g = cv.getContext("2d"), a0 = X0 + left, a1 = X1 + left, m = (a0 + a1) / 2; cv.width = root.clientWidth * r; cv.height = root.clientHeight * r; g.scale(r, r);
+    for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#6b4a1c", "#e8b566", "#8a6328"] : ["#39465c", "#9db4d6", "#4a5a75"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
+  }
+  async function depth() {                                         // after the words are up, so nobody waits for it
+    let made = null; const a = $("canvas");
+    try {
+      // fetched as text: Streamlit serves its static files with a type a browser will not run as a script
+      const r = await fetch(new URL("app/static/scene.js", document.baseURI)); if (!r.ok) throw r.status;
+      const u = URL.createObjectURL(new Blob([await r.text()], {type: "text/javascript"})); made = (await import(u)).make(a); URL.revokeObjectURL(u);
+    } catch (e) { console.info("flat picture:", String(e).slice(0, 120)); }
+    if (over) return made?.stop();
+    if (made) { S = made; cv = a; S.each(() => put(S.at)); a.addEventListener("webglcontextlost", () => { const b = a.cloneNode(); a.replaceWith(b); S.stop(); S = null; cv = b; b.classList.add("on"); paint3(); }); }
+    else { cv = a.cloneNode(); a.replaceWith(cv); }
+    if (W) paint3(); cv.classList.add("on");
+  }
 
   function words() {
     const h1 = $("h1"), sub = $(".sub"), acts = $(".acts"); acts.replaceChildren(); sub.replaceChildren();
-    const key = () => sub.append(el("span", "key"), "bought", el("span", "key o"), "sold. ");
+    const key = () => sub.append(el("b", "", "Gold is bought"), ", ", el("b", "o", "steel is sold"), ". ");
     const act = (label, what, main) => { const b = el("button", main ? "main" : "", label); b.onclick = () => what(); acts.append(b); };
     if (!pick) {
       const [o] = sum(D.trades, 1).sort((a, b) => b.in - b.out - a.in + a.out);
       h1.textContent = `Fund houses put a net ${cr(o.in - o.out)} into ${D.stocks[o.i][1]}`;
-      key(); sub.append(`Active funds, between their last two portfolios (latest ${month(D.month)}). Pick any name to follow its money.`);
+      key(); sub.append(`Active funds, between their last two portfolios (latest ${month(D.month)}). Pick a name to follow its money.`);
       return;
     }
     const T = D.trades.filter(t => t[pick.side] === pick.i), up = T.filter(t => t[2] > 0), dn = T.filter(t => t[2] < 0), tot = L => cr(L.reduce((a, t) => a + t[2], 0));
@@ -147,10 +131,12 @@ export default function (c) {
   box.oninput = look; box.onblur = () => list.replaceChildren(); box.onfocus = look;
   box.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && hits[cur]) take(hits[cur]); else if (e.key === "Escape") { box.value = ""; look(); } else if (/^Arrow(Up|Down)$/.test(e.key) && hits.length) { e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; paint(); } };
   root.querySelectorAll(".door").forEach(b => b.onclick = () => root.go({to: b.dataset.to}));
+  const tilt = e => { if (!calm && e.pointerType === "mouse") S?.lean((e.clientX / innerWidth - .5) * .16, (e.clientY / innerHeight - .5) * .09); };
+  root.addEventListener("pointermove", tilt, {passive: true});
 
   words();
   const size = new ResizeObserver(() => { if (stage.clientWidth !== W || stage.clientHeight !== H) layout(false); }); size.observe(stage);
-  const eye = new IntersectionObserver(([x]) => { seen = x.isIntersecting; wake(); }); eye.observe(stage);
-  document.addEventListener("visibilitychange", wake);
-  return root.stop = () => { cancelAnimationFrame(raf); raf = 0; size.disconnect(); eye.disconnect(); document.removeEventListener("visibilitychange", wake); root.ready = false; };
+  const eye = new IntersectionObserver(([x]) => S?.awake(x.isIntersecting && !document.hidden)), shown = () => S?.awake(!document.hidden); eye.observe(stage);
+  document.addEventListener("visibilitychange", shown); depth();
+  return root.stop = () => { over = true; S?.stop(); S = null; size.disconnect(); eye.disconnect(); document.removeEventListener("visibilitychange", shown); root.removeEventListener("pointermove", tilt); root.ready = false; };
 }

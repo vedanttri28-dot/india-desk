@@ -6,8 +6,8 @@ import streamlit as st
 
 import doors
 
-CSS = """button{position:fixed;right:132px;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;height:44px;padding:3px 20px 0;border-radius:22px;border:1px solid #56628a;background:#0d1324;color:#f1f3fa;
-font:600 15px Overpass,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgb(13 19 36/.3)}button:hover{background:#222d4d}button:focus-visible{outline:3px solid #f5bd4f;outline-offset:3px}
+CSS = """button{position:fixed;right:132px;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;height:44px;padding:3px 20px 0;border-radius:22px;border:1px solid #4a4845;background:#111112;color:#f1f3fa;
+font:600 15px Archivo,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgb(0 0 0/.25)}button:hover{background:#33302c}button:focus-visible{outline:3px solid #f0b75c;outline-offset:3px}
 @media(max-width:760px){button{right:auto;left:12px}.equities{bottom:calc(74px + env(safe-area-inset-bottom))}}"""
 JS = """export default function (c) {
   const b = c.parentElement.querySelector("button"), want = c.data.stock; b.className = c.data.at; b.onclick = () => c.setTriggerValue("home", true);

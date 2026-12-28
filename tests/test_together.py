@@ -48,7 +48,7 @@ class Together(unittest.TestCase):
         self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
         import provider_ctx as PC
         self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
-        self.assertNotIn("rating", (doors.HERE / "flows.json").read_text(encoding="utf-8").lower())
+        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
 
 

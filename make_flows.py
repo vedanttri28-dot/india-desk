@@ -1,0 +1,45 @@
+"""Writes flows.json, what the front page draws: which fund house bought or sold which stock between its last two published portfolios, in rupees crore.
+Run by .github/workflows/refresh.yml after the two dashboards are copied, so the front page never has to load the books itself. Holdings are public; no rating goes in."""
+import json
+import os
+
+import together
+
+SMALL = 5                                                          # crore: a smaller trade cannot be seen in the picture
+
+
+def make():
+    import pandas as pd
+    import provider_ctx as PC
+    import season as S
+    import who as W
+    d = W.books()
+    assert not {PC.PROVIDERS[h].get("kind") for h in d["house"].unique()} & {"PMS", "AIF"}, "private holdings must not be published"
+    u = pd.read_csv("assets/universe.csv", usecols=["symbol", "isin"]).drop_duplicates("symbol").set_index("symbol")["isin"]
+    isin = {c: u[s] for c, s in S.symbols().items() if s in u.index}
+    g = d.dropna(subset=["trade_cr"]).groupby(["house", "Company"])["trade_cr"].sum().reset_index()
+    held = d.groupby("Company")["held_cr"].sum()
+    stocks = [c for c in held.sort_values(ascending=False).index if c in isin and held[c] > SMALL]
+    houses = list(d.groupby("house")["held_cr"].sum().sort_values(ascending=False).index)
+    s_at, h_at = {c: i for i, c in enumerate(stocks)}, {h: i for i, h in enumerate(houses)}
+    g = g[g["Company"].isin(s_at) & (g["trade_cr"].abs() >= SMALL)]
+
+    def name(h):
+        p = PC.PROVIDERS[h]
+        n = p.get("short") or p["name"]
+        return n if p.get("kind") != "Life insurer" or "life" in n.lower() else n + " Life"
+    x = d.dropna(subset=["Since"])
+    first = x[(pd.PeriodIndex(x["Month"], freq="M") - 1).strftime("%Y-%m") != x["Since"]].groupby("house")["Since"].min()      # a month was not published: these trades cover longer
+    return {"month": d.groupby("house")["Month"].max().mode()[0],
+            "houses": [[h, name(h), first.get(h, "")] for h in houses],
+            "stocks": [[isin[c], W.short(c), c] for c in stocks],
+            "trades": [[h_at[r.house], s_at[r.Company], round(r.trade_cr)] for r in g.itertuples()]}
+
+
+if __name__ == "__main__":
+    together.join()
+    os.chdir(together.SALES)
+    out = make()
+    assert len(out["houses"]) > 20 and len(out["trades"]) > 500, "too little to draw: the old picture stays"
+    (together.HERE / "flows.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(out["month"], len(out["houses"]), "houses", len(out["stocks"]), "stocks", len(out["trades"]), "trades")

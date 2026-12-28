@@ -6,6 +6,8 @@ import together
 
 together.join()
 
+import ways  # noqa: E402  after join, which sets the import paths
+
 
 def saves():
     try:
@@ -21,7 +23,10 @@ def front():
 
 equities = st.Page("equities/streamlit_app.py", title="Equities", url_path="equities")
 sales = st.Page("sales/app.py", title="Sales", url_path="sales")
-page = st.navigation([st.Page(front, title="India Equity Desk", default=True), equities, sales], position="hidden")
+home = st.Page(front, title="India Equity Desk", default=True)
+page = st.navigation([home, equities, sales], position="hidden")
 if page == sales:
     together.saves(saves())
+if page != home:
+    ways.add(page.url_path, home)
 page.run()

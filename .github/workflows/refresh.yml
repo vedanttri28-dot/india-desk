@@ -19,6 +19,17 @@ jobs:
           rsync -a --delete --exclude .git --exclude .github /tmp/sales/ sales/
           rsync -a --delete --exclude .git --exclude .github /tmp/equities/ equities/
           git add -A -f sales equities
+          git diff --cached --quiet && test -f flows.json && echo "same=1" >> "$GITHUB_ENV" || true
+      - uses: actions/setup-python@v5
+        if: env.same != '1'
+        with: {python-version: "3.14", cache: pip}
+      - name: The front page's picture. If it cannot be made, the old one stays and the dashboards are still updated
+        if: env.same != '1'
+        continue-on-error: true
+        run: pip install -q -r requirements.txt && python make_flows.py
+      - if: env.same != '1'
+        run: |
+          git add -A -f sales equities flows.json
           git diff --cached --quiet && exit 0
           git config user.name refresh && git config user.email refresh@users.noreply.github.com
           git commit -qm "Newest version of the two dashboards" && git push -q

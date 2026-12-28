@@ -41,6 +41,16 @@ class Together(unittest.TestCase):
         together.saves(True)
         self.assertEqual((V._put, V.start, DS.github_config, V.banner), was)
 
+    def test_front_page_picture(self):
+        import doors
+        d = doors.data()
+        self.assertTrue(all(0 <= h < len(d["houses"]) and 0 <= s < len(d["stocks"]) for h, s, _ in d["trades"]))
+        self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
+        import provider_ctx as PC
+        self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
+        self.assertNotIn("rating", (doors.HERE / "flows.json").read_text(encoding="utf-8").lower())
+        self.assertIsNone(doors.company("INE000000000"))
+
 
 if __name__ == "__main__":
     unittest.main()

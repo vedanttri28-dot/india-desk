@@ -11,8 +11,8 @@ HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top">
 <div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>
 <div class="say" aria-live="polite"><h1></h1><p class="sub"></p><div class="acts"></div></div>
 <div class="stage"></div>
-<nav class="doors" aria-label="Dashboards"><button class="door" data-to="equities"><b>Equities</b><em>Research and valuation for fund managers</em></button>
-<button class="door" data-to="sales"><b>Sales</b><em>Fund holdings and call lists for institutional desks</em></button></nav></main>"""
+<nav class="doors" aria-label="Dashboards"><button class="door" data-to="equities"><b class="gold">Equities</b><em>Research and valuation for fund managers</em></button>
+<button class="door" data-to="sales"><b class="steel">Sales</b><em>Fund holdings and call lists for institutional desks</em></button></nav></main>"""
 CSS = """<style>@font-face{font-family:Archivo;src:url(app/static/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 html,body,.stApp{background:#0c0c0c!important;color-scheme:dark}
 header[data-testid="stHeader"],footer,[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stStatusWidget"]{display:none!important}

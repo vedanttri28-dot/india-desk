@@ -18,14 +18,15 @@ export function make(canvas) {
   const sun = new DirectionalLight("#fff1da", 1.4); sun.position.set(-.4, 1, .8); scene.add(sun);
   const geo = new InstancedBufferGeometry(), strip = new PlaneGeometry(1, 1, 96, 4); geo.index = strip.index; geo.attributes.position = strip.attributes.position; geo.attributes.normal = strip.attributes.normal; geo.attributes.uv = strip.attributes.uv;
   const A = {}; for (const [k, n] of [["iFrom", 4], ["iTo", 4], ["iKind", 4], ["iLit", 1]]) { A[k] = new InstancedBufferAttribute(new Float32Array(MAX * n), n); geo.setAttribute(k, A[k]); }
-  const U = {uX: {value: [0, 1]}, uMix: {value: 1}, uTime: {value: 0}, uGrow: {value: 0}};
+  const U = {uX: {value: [0, 1]}, uD: {value: 1000}, uMix: {value: 1}, uTime: {value: 0}, uGrow: {value: 0}};
   const mat = new MeshStandardMaterial({metalness: 1, roughness: .3, side: DoubleSide});
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = `attribute vec4 iFrom; attribute vec4 iTo; attribute vec4 iKind; attribute float iLit;
-      uniform vec2 uX; uniform float uMix; uniform float uTime; varying float vT; varying float vS; varying vec4 vKind; varying float vLit;
+      uniform vec2 uX; uniform float uD; uniform float uMix; uniform float uTime; varying float vT; varying float vS; varying vec4 vKind; varying float vLit;
       vec3 mid(float t, vec4 q) { float m = t * t * (3. - 2. * t), b = sin(3.14159 * t);
-        return vec3(mix(uX.x, uX.y, t), mix(q.x, q.y, m) + b * sin(uTime * .5 + iKind.y * 6.3 + t * 5.) * 5., b * q.w + b * sin(uTime * .37 + iKind.y * 9. + t * 7.) * 14.); }\n` + s.vertexShader
+        float z = b * q.w + b * sin(uTime * .37 + iKind.y * 9. + t * 7.) * 14.;
+        return vec3(mix(uX.x, uX.y, t), (mix(q.x, q.y, m) + b * sin(uTime * .5 + iKind.y * 6.3 + t * 5.) * 4.) * (1. - z / uD), z); }\n` + s.vertexShader   // nearer is larger, but not higher: a ribbon stays off the words
       .replace("#include <beginnormal_vertex>", `float t = uv.x, side = uv.y * 2. - 1.; vec4 q = mix(iFrom, iTo, uMix);
         float turn = sin(3.14159 * t) * iKind.z + sin(6.28318 * t) * .25; vec3 along = normalize(mid(min(t + .01, 1.), q) - mid(max(t - .01, 0.), q)), across = normalize(vec3(0., cos(turn), sin(turn)));
         vec3 objectNormal = normalize(normalize(cross(along, across)) + across * side * .42);`)
@@ -43,7 +44,7 @@ export function make(canvas) {
   const v = new Vector3(), ease = t => 1 - (1 - t) ** 4;
   function size(w, h) {
     W = w; H = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, rate)); renderer.setSize(W, H, false);
-    const d = H / 2 / Math.tan(FOV * Math.PI / 360); cam.aspect = W / H; cam.position.set(0, 0, d); cam.near = d * .1; cam.far = d * 3; cam.updateProjectionMatrix(); scene.fog = new Fog("#0b0c0e", d * .96, d * 1.32);
+    const d = H / 2 / Math.tan(FOV * Math.PI / 360); U.uD.value = d; cam.aspect = W / H; cam.position.set(0, 0, d); cam.near = d * .1; cam.far = d * 3; cam.updateProjectionMatrix(); scene.fog = new Fog("#0b0c0e", d * .96, d * 1.32);
   }
   function frame(t) {
     raf = 0; if (gone) return;

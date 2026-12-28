@@ -6,6 +6,7 @@ real trades) and AMFI's official returns (assets/amfi_performance.csv). Weights 
 size: rupee figures are weight x fund AUM."""
 from __future__ import annotations
 
+import json
 import os
 
 import pandas as pd
@@ -17,6 +18,7 @@ import data as D
 import engine as E
 import mandates as M
 import market as MK
+import past
 import provider_ctx as PC
 import ratings as RT
 import shares as SH
@@ -160,15 +162,79 @@ def stat(items):
 
 
 # ── who to call ──────────────────────────────────────────────────────────────
+with open(os.path.join(PC.HERE, "assets", "calls_config.json"), encoding="utf-8") as _f:
+    ACTIVE = json.load(_f)["active_share_above"]         # %, how far from its index a fund must be before the index stops sizing its calls
+
+
+@st.cache_data(show_spinner=False, max_entries=2)
+def _own_way(stamp, past_stamp):
+    """(house, Fund, Company) -> what a fund far from its index did itself: its highest and lowest weight in the last twelve months, and what funds like it hold."""
+    d = books()
+    s = d.groupby(["house", "Fund"])[["w", "b"]].transform("sum")
+    far = (100 * d["w"] / s["w"] - 100 * d["b"].fillna(0) / s["b"]).abs().groupby([d["house"], d["Fund"]]).sum() / 2      # both sides at 100%, so cash and foreign shares do not hide the difference
+    far = far[far > ACTIVE]
+    d = d[pd.MultiIndex.from_frame(d[["house", "Fund"]]).isin(far.index)]
+    n = d.groupby("Mandate").apply(lambda g: g[["house", "Fund"]].drop_duplicates().shape[0], include_groups=False)
+    peers = d.groupby(["Mandate", "Company"])["w"].sum()
+    peers = peers / n.reindex(peers.index.get_level_values(0)).values
+    peers = peers[peers.index.get_level_values(0).map(n) >= 3]                                                               # two funds are not an average
+    out = []
+    for h in far.index.get_level_values(0).unique():
+        p = past.path(h)
+        if not os.path.exists(p):
+            continue
+        x = pd.read_parquet(p, columns=["Month", "Fund", "Company", "Weight"])
+        x = x[x["Fund"].isin(far.xs(h).index)]
+        months = sorted(x["Month"].unique())[-13:]
+        x = x[x["Month"].isin(months)].groupby(["Fund", "Company", "Month"], as_index=False)["Weight"].sum()
+        seen = x.groupby("Fund")["Month"].nunique()
+        g = x.sort_values("Weight").groupby(["Fund", "Company"])
+        t = g.agg(lo=("Weight", "first"), lo_m=("Month", "first"), hi=("Weight", "last"), hi_m=("Month", "last"), n=("Month", "size")).reset_index()
+        t.loc[t["n"] < t["Fund"].map(seen), ["lo", "lo_m"]] = [0.0, ""]                                                      # not held in some month: it has been at nothing
+        out.append(t.assign(house=h))
+    own = pd.concat(out, ignore_index=True).set_index(["house", "Fund", "Company"])[["lo", "lo_m", "hi", "hi_m"]] if out else pd.DataFrame(columns=["lo", "lo_m", "hi", "hi_m"])
+    return far, own, peers
+
+
+def own_way():
+    return _own_way(_stamp("ratings_book.csv.gz"), tuple(past.houses().items()))
+
+
+def sized(x):
+    """x with `to`, the weight a call aims at, and where it comes from (`by`: own, peers or index; `by_m`: the month of its own weight)."""
+    far, own, peers = own_way()
+    buy = x["rating"].isin(BUY)
+    k = pd.MultiIndex.from_frame(x[["house", "Fund", "Company"]])
+    o = own.reindex(k).set_axis(x.index)
+    mine = o["hi"].astype(float).where(buy, o["lo"].astype(float))
+    like = pd.Series(peers.reindex(pd.MultiIndex.from_arrays([x["Mandate"] if "Mandate" in x else pd.Series("", index=x.index), x["Company"]])).values, index=x.index, dtype=float)
+    is_far = pd.Series(k.droplevel(2).isin(far.index), index=x.index)
+    x["to"] = x["b"].where(~is_far, mine.fillna(like).fillna(x["w"]))                      # no weight to compare with: no call
+    x["by"] = pd.Series("index", index=x.index).where(~is_far, "peers").mask(is_far & mine.notna(), "own")
+    x["by_m"] = o["hi_m"].where(buy, o["lo_m"])
+    return x
+
+
+def basis(r):
+    """Why a call has the size it has, in words; empty when it is simply the gap to the index."""
+    if r.by == "own":
+        return "sized by its own past, as it is far from its index: " + (f"it held {r.own_to:.1f}% in {pd.Timestamp(r.by_m + '-01'):%b %Y}" if r.by_m else "it was without the stock at some point in the last year")
+    return f"sized by similar funds, as it is far from its index: they hold {r.own_to:.1f}% on average" if r.by == "peers" else ""
+
+
 def best_calls(d, c):
-    """Per house, its best rating: a Buy it is short of (or a Sell it is long), biggest in rupees x upside, that the fund may own."""
+    """Per house, its best rating: a Buy it is short of (or a Sell it is long), biggest in rupees x upside, that the fund may own.
+    Short of its index; a fund that is mostly unlike its index (ACTIVE) is measured against its own past instead, or against similar funds."""
     x = d[(d["fits"] == 1) & (d["kind"] != "stand-in") & d["BB"].isin(c.index) & d["aum"].notna()].copy()
     if x.empty:
         return x
     x["rating"], x["upside"] = x["BB"].map(c["rating"]), x["BB"].map(c["upside"])
-    x["to"] = x["b"].clip(upper=x["cap"].fillna(100))                                # a diversified fund stops at 10% in one stock, whatever the index holds
+    x = x[(x["rating"].isin(BUY) & (x["upside"] > 0)) | x["rating"].isin(SELL)]
+    x = sized(x.reset_index(drop=True))
+    x["own_to"] = x["to"]
+    x["to"] = x["to"].clip(upper=x["cap"].fillna(100))                               # a diversified fund stops at 10% in one stock, whatever the index holds
     x["ask_cr"] = (x["to"] - x["w"]) * x["aum"] / 100
-    x = x[(x["rating"].isin(BUY) & (x["to"] - x["w"] > NEAR) & (x["upside"] > 0)) | (x["rating"].isin(SELL) & (x["gap"] > NEAR))]
+    x = x[(x["rating"].isin(BUY) & (x["to"] - x["w"] > NEAR)) | (x["rating"].isin(SELL) & (x["w"] - x["to"] > NEAR))]
     x["score"] = x["ask_cr"].abs() * x["upside"].abs().clip(lower=5)
     return x.sort_values("score", ascending=False)
 
@@ -223,11 +289,11 @@ def best_today():
 
 def show_calls(x, key):
     x = x.assign(Stock=x["Company"].map(short), ask=[("Buy " if v > 0 else "Trim ") + f"₹{abs(v):,.0f} cr" for v in x["ask_cr"]],
-                 gb=(x["gap"] * 100).round(), last=[last_move(r) for r in x.itertuples()])
-    table(x, key, {"House": "House", "Stock": "Stock", "ask": "To reach the index", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside",
-                   "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded"},
+                 gb=(x["gap"] * 100).round(), basis=[basis(r) or "the gap to its index" for r in x.itertuples()], last=[last_move(r) for r in x.itertuples()])
+    table(x, key, {"House": "House", "Stock": "Stock", "ask": "Size of the call", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside",
+                   "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded", "basis": "Sized by"},
           {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY})
-    html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "To reach the index" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
+    html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "Size of the call" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
 
 
 def one_stock(d, c, co):

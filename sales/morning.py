@@ -130,7 +130,7 @@ def logged(today):
 def text(t, today):
     """The list as plain text, for a phone or an email."""
     return "\n".join([f"Calls for {today.day} {today:%B %Y}", ""] + [
-        f"{i}. {r.House}: {r.FM}\n   {r.Call} ({r.rating.title()}, {r.upside:+.0f}%). {r.why or 'Biggest gap at this house'}." for i, r in enumerate(t.itertuples(), 1)])
+        f"{i}. {r.House}: {r.FM}\n   {r.Call} ({r.rating.title()}, {r.upside:+.0f}%). {r.why}." for i, r in enumerate(t.itertuples(), 1)])
 
 
 def panel():
@@ -144,9 +144,10 @@ def panel():
     t = pick(x, lambda r: reasons(r, news, due, qs, big, today), logged(today) | already_bought(big, x.head(LOOK * 5)))
     if t.empty:
         return
+    t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
     t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{abs(v):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
     H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: Rating changes, results due, price moves, block deals")
-    H.table(t.assign(why=t["why"].where(t["why"] != "", "biggest gap at this house")), "mo_ten",
+    H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},
             {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

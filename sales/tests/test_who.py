@@ -4,6 +4,7 @@
 import os
 import sys
 import unittest
+import unittest.mock
 from unittest import mock
 
 import pandas as pd
@@ -38,6 +39,21 @@ class BestCalls(unittest.TestCase):
     def test_never_asked_past_ten_percent_in_one_stock(self):
         got = self.ask(row("F1", "AAA IN", 9, 13), row("F2", "AAA IN", 10, 13), row("Sector", "AAA IN", 9, 13, cap=None))
         self.assertEqual(got, {("F1", "AAA IN"): 10.0, ("Sector", "AAA IN"): 40.0})
+
+
+class FarFromIndex(unittest.TestCase):
+    """A fund mostly unlike its index is sized by its own past, or by similar funds where it has none."""
+    def test_own_past_then_similar_funds(self):
+        own = pd.DataFrame({"lo": [1.0, 2.0], "lo_m": ["2026-03", "2026-04"], "hi": [3.0, 5.0], "hi_m": ["2026-05", "2026-06"]}, index=pd.MultiIndex.from_tuples([("x", "F1", "AAA IN"), ("x", "F1", "BBB IN")]))
+        way = (pd.Series({("x", "F1"): 70.0, ("x", "F2"): 80.0}), own, pd.Series({("Flexi Cap", "AAA IN"): 1.5}))
+        rows = [{**r, "Mandate": "Flexi Cap"} for r in (row("F1", "AAA IN", 1, 8), row("F1", "BBB IN", 5, 0), row("F2", "AAA IN", 0, 8), row("F2", "BBB IN", 5, 0), row("F3", "AAA IN", 1, 8))]
+        with unittest.mock.patch.object(W, "own_way", lambda: way):
+            x = W.best_calls(pd.DataFrame(rows), CALLS).set_index(["Fund", "BB"])
+        self.assertEqual(x["ask_cr"].round(2).to_dict(), {("F1", "AAA IN"): 20.0, ("F1", "BBB IN"): -30.0, ("F2", "AAA IN"): 15.0, ("F3", "AAA IN"): 70.0})
+        say = {k: W.basis(r) for k, r in zip(x.index, x.itertuples())}
+        self.assertIn("it held 3.0% in May 2026", say[("F1", "AAA IN")])
+        self.assertIn("they hold 1.5% on average", say[("F2", "AAA IN")])
+        self.assertEqual(say[("F3", "AAA IN")], "")
 
 
 class ByHouse(unittest.TestCase):

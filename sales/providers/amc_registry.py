@@ -238,3 +238,7 @@ PARTIAL = {"hdfclife": "https://www.hdfclife.com/fund-performance", "bajajlife":
 for _id, _p in PARTIAL.items():
     AMCS[_id].update(partial=True, page=_p, why="")
 AMCS["absli"].update(page="https://lifeinsurance.adityabirlacapital.com/forms-and-downloads/investment-factsheets/", why="")      # its annexure prints every share
+
+import houses  # noqa: E402
+for _id, _c in AMCS.items():
+    houses.one_name(_id, _c)

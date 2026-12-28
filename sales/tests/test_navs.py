@@ -76,6 +76,10 @@ class Shown(unittest.TestCase):
         import data as D
         import desk
         log = pd.DataFrame({"as_of": ["2026-12-11", "2026-12-22"]})
+        import ratings as RT
+        on = mock.patch.object(RT, "source", return_value=RT.SHEET)
+        on.start()
+        self.addCleanup(on.stop)
         with mock.patch.object(desk, "load_rating_log", return_value=log):
             self.assertEqual(D.sheet_date(), pd.Timestamp("2026-12-22"))
         with mock.patch.object(desk, "load_rating_log", return_value=log.iloc[:0]):

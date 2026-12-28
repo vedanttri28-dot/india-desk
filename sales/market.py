@@ -18,7 +18,7 @@ def stamp():
 def read():
     s = stamp()
     if _kept.get("s") != s:
-        got = {"close": {}, "views": {}, "day": None}
+        got = {"close": {}, "views": {}, "consensus": {}, "day": None}
         if s:
             with open(PATH, encoding="utf-8") as f:
                 got = json.load(f)

@@ -1040,7 +1040,7 @@ def import_valuation(data, name):
         new = PCV.parse(path)
     except Exception as e:
         os.remove(path)
-        return False, f"Not a PL ratings workbook this app can read ({e}). Expected the 'PLValuation' sheet.", pd.DataFrame()
+        return False, f"Not a ratings workbook this app can read ({e}). Expected the 'PLValuation' sheet.", pd.DataFrame()
     if len(new) < 20 or not {"ticker", "company", "rating", "tp", "cmp"} <= set(new.columns):
         os.remove(path)
         return False, f"Only {len(new)} stocks read from {name}: not replacing the coverage file.", pd.DataFrame()
@@ -1058,7 +1058,7 @@ def import_valuation(data, name):
                       cmp=_fmt_tp(r.cmp), note=_call_note(r), added=when))
     log_update("pl", "ratings", f"{len(new)} stocks from {name}",
                f"{len(ch)} changes: " + ", ".join(f"{k} {v}" for k, v in ch["change"].value_counts().items()) if len(ch) else "no change")
-    return True, f"{len(new)} PL ratings updated from {name}; {len(ch)} changes logged.", ch
+    return True, f"{len(new)} ratings updated from {name}; {len(ch)} changes logged.", ch
 
 
 def _fmt_tp(v):
@@ -1068,7 +1068,7 @@ def _fmt_tp(v):
 
 def _call_note(r):
     if r.change == "newly covered":
-        return "Initiated in this PL ratings sheet"
+        return "Initiated in this ratings sheet"
     bits = []
     if r.old_rating and r.old_rating != r.new_rating:
         bits.append(f"{str(r.change).split(' + ')[0].capitalize()} from {r.old_rating}")

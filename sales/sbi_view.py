@@ -134,7 +134,7 @@ def landing():
     cols = st.columns(2, gap="large")
     blurbs = {
         "icici": ("ICICI Prudential Life", [ICICI_RED, ICICI_BLUE, "#EEEFE2", "#CFDAE5", "#E06336"],
-                  "Full holdings by fund manager, trades net of price moves, PL ratings, X-Ray, valuation."),
+                  "Full holdings by fund manager, trades net of price moves, ratings, X-Ray, valuation."),
         "sbi": ("SBI Life", [SBI_BLUE, SBI_RED, "#FFFFFF"],
                 "Every ULIP fund from SBI Life's monthly newsletters: top 10 holdings, sectors, asset mix vs "
                 "mandate, returns vs benchmark, managers, products. Snapshot or full history."),

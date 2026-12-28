@@ -85,4 +85,4 @@ def page():
            "A headline is sorted by fixed words. Ratings and targets are the house's own and do not change with the news.</p>")
     if r is not None:
         H.head(f"{short(r['Company'])}, every fund's position")
-        H.one_stock(d, c, r["Company"], by="House")
+        H.one_stock(d, c, r["Company"])

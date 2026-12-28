@@ -134,7 +134,7 @@ def company_names():
 
 def one_name(df):
     """Every spelling of a company becomes one name with one BB code, both from the same table: a code printed in the file gives way,
-    since files carry old codes (LTIM IN) and other companies' codes (RBA IN on Vedanta Aluminium), and the PL rating is joined on it.
+    since files carry old codes (LTIM IN) and other companies' codes (RBA IN on Vedanta Aluminium), and the rating is joined on it.
     Two spellings of one company in one book are two lines of it (a partly paid share, a second ISIN): their weights add up."""
     names = company_names()
     hit = df["Company"].map(names)
@@ -175,7 +175,7 @@ def clean_bb_codes(df):
 
     The holdings file sometimes carries one company's code on another (the
     Vedanta demerger entities arrived with QUESS IN, CUBK IN, ...), which
-    would attach the wrong PL rating. A code belongs to the company that
+    would attach the wrong rating. A code belongs to the company that
     carries it on the most rows. Another company may share it only when the
     two never appear on the same date (a rename: Macrotech -> Lodha).
     Otherwise the code is blanked on its rows: no rating rather than the
@@ -4193,8 +4193,14 @@ COVERAGE_COLS = ["ticker", "company", "pl_sector", "rating", "cmp", "tp", "upsid
                  "roe_forward", "evebitda_forward", "eps_cagr", "rating_rank", "is_positive"]
 
 
-def load_coverage(path=None):
-    """PL's coverage universe: rating, target price and the valuations.
+def load_coverage():
+    """The ratings this reader works from (ratings.source): the consensus, their own file or the desk's sheet."""
+    import ratings
+    return ratings.coverage()
+
+
+def read_sheet(path=None):
+    """The desk's own ratings sheet: rating, target price and the valuations.
 
     Produced by parse_coverage.py from the valuation workbook. Returns an
     empty frame rather than raising when the file is absent, so the app
@@ -4208,8 +4214,6 @@ def load_coverage(path=None):
         cov["ticker"] = (cov["ticker"].astype("string")
                          .str.replace(r"\s+", " ", regex=True)
                          .str.strip().str.upper())
-        import market
-        cov = market.price(cov)                    # the sheet's own price is as old as the sheet
     return cov
 
 
@@ -4259,7 +4263,7 @@ def coverage_join(df, cov, fund=None, date=None, bench_name=None,
 
 
 def coverage_actions(joined, ow_threshold=0.0):
-    """What to raise on the call, from the PL rating and his position.
+    """What to raise on the call, from the rating and his position.
 
     Four states, and they are four different conversations:
 
@@ -4269,7 +4273,7 @@ def coverage_actions(joined, ow_threshold=0.0):
       No action  we are neutral, or his position already matches the view
 
     A name he cannot hold is excluded outright. So is anything without a
-    PL rating: silence is not a recommendation, it is a gap in coverage,
+    rating: silence is not a recommendation, it is a gap in coverage,
     and the two should never look the same on a page.
     """
     if joined is None or joined.empty:
@@ -4338,7 +4342,7 @@ def coverage_gaps(df, cov, fund=None, date=None, min_wt=0.0,
 
 
 def book_valuation(joined, weight_col="Weight"):
-    """What the book costs, on PL's own numbers.
+    """What the book costs, on the own numbers.
 
     Portfolio P/E is the weighted harmonic mean, which is the only correct
     way to average a ratio with price on top: it is the earnings yield of

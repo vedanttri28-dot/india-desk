@@ -27,6 +27,23 @@ def download(box):
     return Path(box) / "next/data", new["built"]
 
 
+def consensus():
+    """The analysts' votes and targets by ISIN, from the research side's newest dated snapshot. Every stock's upside is worked out in Sales from the close, not from here."""
+    import csv
+    with open(HERE / "sales/assets/universe.csv", encoding="utf-8") as f:
+        isin = {r["symbol"]: r["isin"] for r in csv.DictReader(f)}
+    days = sorted((HERE / "equities/data/raw/estimates").glob("20??-??-??"))
+    out = {}
+    for p in sorted(days[-1].glob("*.json")) if days else ():
+        j = json.loads(p.read_text(encoding="utf-8"))
+        t, r = j.get("analyst_price_targets") or {}, j.get("recommendations_summary") or {}
+        v = next((x for x in (r.values() if isinstance(r, dict) else r) if x.get("period") == "0m"), {})
+        buy, hold, sell = (sum(int(v.get(k) or 0) for k in ks) for ks in (("strongBuy", "buy"), ("hold",), ("sell", "strongSell")))
+        if isin.get(j["symbol"]) and (t.get("mean") or buy + hold + sell):
+            out[isin[j["symbol"]]] = {"n": buy + hold + sell, "buy": buy, "hold": hold, "sell": sell, "on": days[-1].name, **{k: round(t[k], 2) if t.get(k) else None for k in ("mean", "median", "high", "low")}}
+    return out
+
+
 def make(data, built):
     o, r = (sqlite3.connect(f"file:{(data / f).as_posix()}?mode=ro", uri=True) for f in ("ohlc.db", "research.db"))
     day = o.execute("SELECT max(date) FROM ohlc").fetchone()[0]
@@ -39,7 +56,7 @@ def make(data, built):
         if v["target"] is None and target:
             v["target"], v["target_on"] = target, at[:10]
     o.close(), r.close()
-    return {"built": built, "day": day, "close": close, "views": views}
+    return {"built": built, "day": day, "close": close, "views": views, "consensus": consensus()}
 
 
 if __name__ == "__main__":
@@ -51,4 +68,10 @@ if __name__ == "__main__":
             OUT.write_text(json.dumps(m, separators=(",", ":")), encoding="utf-8")
             print(m["day"], len(m["close"]), "closes", len(m["views"]), "stocks with broker views")
         else:
-            print("nothing newer")
+            m = json.loads(OUT.read_text(encoding="utf-8"))
+            c = consensus()
+            if c and c != m.get("consensus"):
+                OUT.write_text(json.dumps({**m, "consensus": c}, separators=(",", ":")), encoding="utf-8")
+                print("newer consensus,", len(c), "stocks")
+            else:
+                print("nothing newer")

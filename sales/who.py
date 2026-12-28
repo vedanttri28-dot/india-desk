@@ -18,6 +18,7 @@ import engine as E
 import mandates as M
 import market as MK
 import provider_ctx as PC
+import ratings as RT
 import shares as SH
 from signals import short
 from ui import theme as T
@@ -64,16 +65,12 @@ def books():
     return _books(s, _stamp("ratings_shares.csv.gz")) if s else pd.DataFrame()
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
-def _calls(mtime):
+@RT.cached(max_entries=3)
+def calls():
+    """The ratings in use, by BB code."""
     c = E.load_coverage()
     c = c.assign(rating=c["rating"].astype(str).str.upper().str.strip())
     return c.drop_duplicates("ticker").set_index("ticker")[["company", "rating", "cmp", "cmp_date", "tp", "upside", "pe_current"]]
-
-
-def calls():
-    """PL's coverage sheet by BB code."""
-    return _calls((os.path.getmtime(E.COVERAGE_PATH) if os.path.exists(E.COVERAGE_PATH) else 0, MK.stamp()))
 
 
 @st.cache_data(show_spinner=False, max_entries=2)
@@ -164,7 +161,7 @@ def stat(items):
 
 # ── who to call ──────────────────────────────────────────────────────────────
 def best_calls(d, c):
-    """Per house, its best PL rating: a Buy it is short of (or a Sell it is long), biggest in rupees x upside, that the fund may own."""
+    """Per house, its best rating: a Buy it is short of (or a Sell it is long), biggest in rupees x upside, that the fund may own."""
     x = d[(d["fits"] == 1) & (d["kind"] != "stand-in") & d["BB"].isin(c.index) & d["aum"].notna()].copy()
     if x.empty:
         return x
@@ -176,8 +173,8 @@ def best_calls(d, c):
     return x.sort_values("score", ascending=False)
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
-def _names(stamp, mtime):
+@RT.cached(max_entries=3)
+def _names(stamp):
     d, c = books(), calls()
     if d.empty:
         return {}
@@ -186,13 +183,13 @@ def _names(stamp, mtime):
 
     def lab(x):
         t = str(bb.get(x, ""))
-        return short(x) + (f" · {t.replace(' IN', '')}" if t else "") + (f" · PL {c['rating'].get(t)}" if t in c.index else "")
+        return short(x) + (f" · {t.replace(' IN', '')}" if t else "") + (f" · Rated {c['rating'].get(t)}" if t in c.index else "")
     return {**{(0, x): lab(x) for x in cos}, **{(1, x): f"{x} · sector" for x in secs}}
 
 
 def names():
     """{(0, company) or (1, sector): how a search box shows it}, the most held first."""
-    return _names(_stamp("ratings_book.csv.gz"), os.path.getmtime(E.COVERAGE_PATH) if os.path.exists(E.COVERAGE_PATH) else 0)
+    return _names(_stamp("ratings_book.csv.gz"))
 
 
 def lookup(key):
@@ -209,9 +206,9 @@ def lookup(key):
 
 def best_today():
     x = best_calls(books(), calls()) if len(books()) else pd.DataFrame()
-    head("The call to make at each house today", "PL rating x how far the fund is from its benchmark, in rupees x upside · only stocks the fund's mandate allows")
+    head("The call to make at each house today", "Rating x how far the fund is from its benchmark, in rupees x upside · only stocks the fund's mandate allows")
     if x.empty:
-        html('<p class="mu">No PL Buy or Sell where a fund is on the other side of it.</p>')
+        html('<p class="mu">No Buy or Sell where a fund is on the other side of it.</p>')
         return
     top = x.drop_duplicates("house")
     show_calls(top, "wh_best")
@@ -227,15 +224,14 @@ def best_today():
 def show_calls(x, key):
     x = x.assign(Stock=x["Company"].map(short), ask=[("Buy " if v > 0 else "Trim ") + f"₹{abs(v):,.0f} cr" for v in x["ask_cr"]],
                  gb=(x["gap"] * 100).round(), last=[last_move(r) for r in x.itertuples()])
-    table(x, key, {"House": "House", "Stock": "Stock", "ask": "To reach the index", "FM": "Who to call", "Fund": "Scheme", "rating": "PL rating", "upside": "Upside",
+    table(x, key, {"House": "House", "Stock": "Stock", "ask": "To reach the index", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside",
                    "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded"},
           {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY})
     html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "To reach the index" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
 
 
-def one_stock(d, c, co, by="PL"):
-    """by: whose rating the page calls it, "PL" or "House"."""
-    whose = "The house" if by == "House" else by
+def one_stock(d, c, co):
+    whose = {RT.STREET: "The consensus", RT.MINE: "Your file"}.get(RT.source(), "The desk")
     g = d[d["Company"] == co]
     held, bb = g[g["w"] > 0], next(iter(g["BB"].dropna()), None)
     k = g[g["kind"] != "stand-in"]
@@ -244,7 +240,7 @@ def one_stock(d, c, co, by="PL"):
     F, sym = D.forward()
     y = F.loc[sym[co]] if sym.get(co) in F.index else None
     pe = (r["pe_current"], D.vlabel("pe_current") + ", ratings sheet") if r is not None and r["pe_current"] > 0 else (y["pe_fwd"], "consensus, next year") if y is not None and y["pe_fwd"] == y["pe_fwd"] else None
-    stat([(f"{by} rating", r["rating"] if r is not None else "Not covered", (f"target ₹{r['tp']:,.0f}" + (f" · {r['upside']:+.0f}% from ₹{r['cmp']:,.0f} on {r['cmp_date']}" if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
+    stat([("Rating", r["rating"] if r is not None else "Not covered", (f"target ₹{r['tp']:,.0f}" + (f" · {r['upside']:+.0f}% from ₹{r['cmp']:,.0f} on {r['cmp_date']}" if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
           ("Forward P/E", f"{pe[0]:.1f}x" if pe else "—", pe[1] if pe else "no estimate published", ""),
           ("Held by", many(held['house'].nunique(), "house"), f"{many(len(held), 'fund')}, ₹{held['held_cr'].sum():,.0f} cr", ""),
           ("Shares held", SH.text(SH.total(held["shares"])), "by the funds that print a count", ""),
@@ -253,7 +249,8 @@ def one_stock(d, c, co, by="PL"):
           ("Last month", cr(tr), f"{SH.text(SH.total(g['change']), True)} shares · {(g['trade'] > 0).sum()} bought, {(g['trade'] < 0).sum()} sold", "up" if tr > 0 else "dn" if tr < 0 else "")])
     side = 1 if r is not None and r["rating"] in SELL else -1
     over_under(d, g, short(co), "stock", first=side, why=(f"{whose} rates it a sell: start with the overweight funds." if side == 1 else f"{whose} rates it a buy: start with the underweight funds.")
-               if r is not None and r["rating"] in BUY + SELL else f"No {by.replace('House', 'house')} buy or sell rating on it, so this is information, not an ask.")
+               if r is not None and r["rating"] in BUY + SELL else f"No buy or sell rating on it, so this is information, not an ask.")
+    RT.brokers(bb, short(co))
     import callnotes
     callnotes.section(co)
 
@@ -272,7 +269,7 @@ def one_sector(d, c, sec):
           ("Stocks held", f"{s.loc[s['w'] > 0, 'Company'].nunique()}", "different companies in the sector", ""),
           ("Overweight", f"{(k['gap'] > .5).sum()} funds", "by more than 50 bps", "up"), ("Underweight", f"{(k['gap'] < -.5).sum()} funds", "by more than 50 bps", "dn"),
           ("Last month", cr(tr), "real buying, price moves removed", "up" if tr > 0 else "dn")])
-    over_under(d, g, sec, "sector", first=-1, why='"Pitch" is the PL Buy in this sector each fund is furthest below its benchmark on.')
+    over_under(d, g, sec, "sector", first=-1, why='"Pitch" is the Buy in this sector each fund is furthest below its benchmark on.')
 
 
 def by_house(d, g):
@@ -394,16 +391,16 @@ def changes():
     n = t[t["action"].isin(["New", "Exit"])].assign(Stock=lambda x: x["Company"].map(short), cr=lambda x: x["trade_cr"].abs(), pl=lambda x: x["BB"].map(c["rating"]).fillna("—"))
     k = st.segmented_control("Show", ["New buys", "Full exits"], default="New buys", key="wc_k") or "New buys"
     n = n[n["action"] == ("New" if k == "New buys" else "Exit")].sort_values("cr", ascending=False).head(200)
-    table(n, "wc_new", {"Stock": "Stock", "pl": "PL rating", "House": "House", "Fund": "Scheme", "FM": "Manager", "cr": "Size", "change": "Shares", "w": "Weight now"}, {"Size": CR, "Shares": QTY, "Weight now": PCT}, height=420)
-    head("Crowded names, and PL Buys few own", "how many funds hold each stock · few holders and a PL Buy means a story most managers have not heard")
+    table(n, "wc_new", {"Stock": "Stock", "pl": "Rating", "House": "House", "Fund": "Scheme", "FM": "Manager", "cr": "Size", "change": "Shares", "w": "Weight now"}, {"Size": CR, "Shares": QTY, "Weight now": PCT}, height=420)
+    head("Crowded names, and Buys few own", "how many funds hold each stock · few holders and a Buy means a story most managers have not heard")
     act = d[["house", "Fund"]].drop_duplicates().shape[0]
     o = d[d["w"] > 0].groupby("Company").agg(BB=("BB", "first"), funds=("Fund", "size"), houses=("house", "nunique"), cr=("held_cr", "sum"), n=("shares", SH.total))
     a, b = st.columns(2, gap="large")
     with a:
         x = o.sort_values("funds", ascending=False).head(15).reset_index()
-        st.dataframe(pd.DataFrame({"Most owned": x["Company"].map(short), "Funds": x["funds"], "Houses": x["houses"], "Held": x["cr"], "Shares": x["n"], "PL rating": x["BB"].map(c["rating"]).fillna("—")}),
+        st.dataframe(pd.DataFrame({"Most owned": x["Company"].map(short), "Funds": x["funds"], "Houses": x["houses"], "Held": x["cr"], "Shares": x["n"], "Rating": x["BB"].map(c["rating"]).fillna("—")}),
                      hide_index=True, width="stretch", column_config={"Held": CR, "Shares": QTY, "Funds": num(help=f"of {act} funds")})
     with b:
         x = c[c["rating"].isin(BUY)].join(o.dropna(subset=["BB"]).set_index("BB")[["funds", "houses", "cr"]]).fillna({"funds": 0, "houses": 0, "cr": 0}).sort_values(["funds", "upside"], ascending=[True, False]).head(15)
-        st.dataframe(pd.DataFrame({"PL Buys few own": x["company"].map(short), "Funds": x["funds"].astype(int), "Houses": x["houses"].astype(int), "Upside": x["upside"], "PL rating": x["rating"]}),
+        st.dataframe(pd.DataFrame({"Buys few own": x["company"].map(short), "Funds": x["funds"].astype(int), "Houses": x["houses"].astype(int), "Upside": x["upside"], "Rating": x["rating"]}),
                      hide_index=True, width="stretch", column_config={"Upside": num(format="%+.0f%%")})

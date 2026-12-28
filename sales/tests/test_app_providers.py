@@ -74,7 +74,7 @@ class Gate(unittest.TestCase):
                 with self.subTest(qp, who=who), mock.patch.object(ED, "_who", lambda: who):
                     at = run(qp)
                     self.assertFalse(at.exception, at.exception)
-                    seen[who[1]] = [b.label for b in at.button if change.search(b.label)] + [k for k in ("file_uploader", "download_button") for _ in at.get(k)]
+                    seen[who[1]] = [b.label for b in at.button if change.search(b.label)] + [k for k in ("file_uploader", "download_button") for x in at.get(k) if "rt_" not in x.proto.id]          # a reader's own ratings stay in their session
             self.assertEqual(seen["viewer"], [], qp)
             self.assertTrue(seen["editor"], qp)
             print(qp, "editor sees", sorted(set(seen["editor"])))
@@ -135,7 +135,7 @@ class Gate(unittest.TestCase):
     def test_desk(self):
         at = run({"provider": "home", "view": "desk"})
         self.assertFalse(at.exception, at.exception)
-        self.assertIn("PL ratings", text(at))
+        self.assertIn("Analyst consensus", text(at))
         self.assertIn("Equity reports", text(at))
 
     def test_sbi_same_app_as_icici(self):

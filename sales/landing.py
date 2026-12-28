@@ -16,6 +16,7 @@ import streamlit as st
 import desk as DK
 import editor as ED
 import provider_ctx as PC
+import ratings as RT
 import webdata as W
 
 ss = st.session_state
@@ -368,9 +369,9 @@ DESK_CSS = """<style>
 </style>"""
 
 
-@st.cache_data(show_spinner=False)
+@RT.cached()
 def company_book(mt_i, mt_s):
-    """{company: (bb, sector)} from both houses' holdings, plus PL ratings names no fund holds."""
+    """{company: (bb, sector)} from both houses' holdings, plus ratings names no fund holds."""
     out = {}
     for key in PC.PROVIDERS:
         try:
@@ -408,7 +409,7 @@ def _headlines(names):
 
 
 def calls_panel():
-    html('<div class="lp-sec"><h3>PL ratings</h3><span class="m">upload the PL ratings workbook every few '
+    html('<div class="lp-sec"><h3>The desk\'s own sheet</h3><span class="m">upload the ratings workbook every few '
          'weeks · every rating and target price updates at once, on every page of every house · what changed goes to '
          'the logbook</span></div>')
     log = DK.load_rating_log()
@@ -421,7 +422,7 @@ def calls_panel():
     up = go = None
     if ED.name():
         up_c, go_c = st.columns([4, 1], vertical_alignment="bottom")
-        up = up_c.file_uploader("PL ratings workbook (.xlsx)", type=["xlsx", "xlsm"], key="dk_val")
+        up = up_c.file_uploader("Ratings workbook (.xlsx)", type=["xlsx", "xlsm"], key="dk_val")
         go = go_c.button("Update all ratings", key="dk_val_go", type="primary", width="stretch", disabled=up is None)
     if up and go:
         ok, msg, ch = DK.import_valuation(up.getvalue(), up.name)
@@ -440,11 +441,11 @@ def calls_panel():
             st.dataframe(show, hide_index=True, width="stretch", height=360)
             ED.download("Download the logbook (CSV)", show.to_csv(index=False).encode(), "pl_rating_log.csv",
                                key="dk_log_dl")
-    with st.expander(f"All PL ratings now ({len(cov)})"):
+    with st.expander(f"All ratings now ({len(cov)})"):
         if len(cov):
             import engine as E
             import market as MK
-            t = E.load_coverage()[["company", "ticker", "pl_sector", "rating", "cmp", "cmp_date", "tp", "upside"]].copy()
+            t = MK.price(E.read_sheet())[["company", "ticker", "pl_sector", "rating", "cmp", "cmp_date", "tp", "upside"]].copy()
             for c in ("cmp", "tp", "upside"):
                 t[c] = pd.to_numeric(t[c], errors="coerce").round(1)
             t["note"] = MK.notes(t)
@@ -470,7 +471,7 @@ def calls_table():
         return
     book = _book()
     items = _headlines(tuple(calls["company"]))
-    rows = ['<div class="dk-row h"><div>Date</div><div>Company</div><div>PL rating · TP</div><div>Pitch?</div>'
+    rows = ['<div class="dk-row h"><div>Date</div><div>Company</div><div>Rating · TP</div><div>Pitch?</div>'
             '<div>Why (live, re-checked every minute)</div></div>']
     for r in calls.itertuples(index=False):
         bb, sec = book.get(r.company, ("", None))
@@ -600,7 +601,7 @@ def updates_panel():
         html('<p class="mu" style="font-size:13px">Nothing logged yet. Every month, call and report added from now on shows here with its time.</p>')
     for r in lg.iloc[::-1].head(14).itertuples(index=False):
         html(f'<div class="dk-log"><span class="w">{_esc(r.when)}</span><span class="dk-tag {r.house}">'
-             f'{"PL ratings" if r.house == "pl" else PC.PROVIDERS.get(r.house, {}).get("short", r.house)}</span>'
+             f'{"Ratings" if r.house == "pl" else PC.PROVIDERS.get(r.house, {}).get("short", r.house)}</span>'
              f'<b>{_esc(r.kind)}</b> {_esc(r.what)} <span class="mu">{_esc(r.detail)}</span></div>')
     with st.expander("Months on file, every house"):
         t = [(PC.PROVIDERS[k]["name"], s["last"], s["months"], s["funds"], _due(s["last"])) for k in by_size() for s in [house_stats(k, _mtime(k))]]
@@ -610,7 +611,9 @@ def updates_panel():
 
 def desk():
     html(DESK_CSS)
-    calls_panel()
+    RT.table()
+    if RT.sheet_there() or ED.name():
+        calls_panel()
     reports_panel()
     updates_panel()
 
@@ -745,11 +748,14 @@ def render():
         with st.container(key="pl_find"):
             import search as SR
             SR.bar()
+    if v not in ("houses", "log", "markets"):
+        RT.bar("home")
     try:
         W.prewarm(W.load_feeds())     # quotes and headlines start downloading before they are asked for
     except Exception:
         pass
     if v == "houses":
+        RT.start()
         html('<div class="lp-h">Who do you want to reach today?</div>')
         SR.box("lp_search")
         if who.lookup("home"):

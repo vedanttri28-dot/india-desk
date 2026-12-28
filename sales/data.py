@@ -32,6 +32,7 @@ import engine as E
 import mandates as M
 import refdata as R
 import provider_ctx as PC
+import ratings as RT
 import shares as SH
 
 
@@ -202,7 +203,10 @@ VAL_NAMES = {"pe_trailing": "Trailing P/E", "pe_current": "Forward P/E", "pe_for
 
 
 def sheet_date():
-    """The PL ratings sheet's date, as the upload log has it. Without a log: when the file was last written, which on a server is only the day it was copied there."""
+    """The ratings file's date, as the upload log has it. Without a log: when the file was last written, which on a server is only the day it was copied there."""
+    if RT.source() != RT.SHEET:                  # the consensus and the reader's own file carry their own dates
+        d = pd.to_datetime(E.load_coverage()["rated_on"], errors="coerce").max()
+        return d.normalize() if pd.notna(d) else pd.Timestamp.today().normalize()
     try:
         import desk
         d = pd.to_datetime(desk.load_rating_log()["as_of"], errors="coerce").dropna()
@@ -224,7 +228,7 @@ def fy_tag(year, asof=None):
     return f"FY{int(year) % 100:02d}{'A' if done else 'E'}"
 
 
-@st.cache_data(show_spinner=False)
+@RT.cached()
 def val_years(key="v1"):
     """{our column: 'FY26A' / 'FY27E' ...}, detected by matching each summary
     column in pl_coverage.csv to the year column it equals."""
@@ -316,13 +320,8 @@ def sector_median_pe(val):
     return val.groupby("pl_sector")["pe_trailing"].median().to_dict()
 
 
+@RT.cached(max_entries=3)
 def load_valuations():
-    import market
-    return _valuations(market.stamp())
-
-
-@st.cache_data(show_spinner=False, max_entries=1)
-def _valuations(prices):
     if os.path.exists(VALUATION_FILE):
         v = pd.read_csv(VALUATION_FILE)
         low = {c.lower().replace(" ", "").replace("/", "").replace("_", ""): c
@@ -354,13 +353,13 @@ def _valuations(prices):
         # years: see val_years() / vlabel(); FY2026 is the last year of actuals
         "pb": cov.get(f"pbv_{E.FY_TRAILING}"), "pb_fwd": cov.get(f"pbv_{E.FY_CURRENT}"),
         "ev_ebitda": cov.get(f"ev_ebitda_{E.FY_TRAILING}"), "ev_ebitda_fwd": cov.get("evebitda_forward"),
-        "div_yield": np.nan,                       # not in the PL ratings
+        "div_yield": np.nan,                       # not in the ratings
         "roe_trailing": cov.get(f"roe_{E.FY_TRAILING}"), "roe_forward": cov.get("roe_forward"),
         "roce_forward": cov.get(f"roce_{E.FY_CURRENT}"), "eps_cagr": cov.get("eps_cagr"),
         "mcap_bn": cov.get("mcap_bn"),
         "abs_1m": cov.get("abs_1m"), "rel_1m": cov.get("rel_1m"),
         "note": cov[_note_column(cov)] if _note_column(cov) else np.nan,
-        "source": "PL ratings",
+        "source": "Ratings",
     })[VAL_COLS]
 
 
@@ -385,7 +384,7 @@ def forward():
 
 def company_bb(core):
     """Company -> BB code: the shared name table, then the house's own rows, then its index rows. A stock this house has never
-    held has no row of its own, and without a code it lost its PL rating: exactly the 'PL rating Buy, they own none' names."""
+    held has no row of its own, and without a code it lost its rating: exactly the 'Rating Buy, they own none' names."""
     def codes(d):
         d = d.dropna(subset=["BB code"])
         d = d[~d["BB code"].astype(str).str.upper().isin(["-", "", "NAN", "<NA>"])]

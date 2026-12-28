@@ -122,7 +122,7 @@ def rating_badge(r):
         return '<span class="badge b-na">NOT COVERED</span>'
     u = str(r).upper()
     cls = "b-buy" if u in POSITIVE else "b-sell" if u in NEGATIVE else "b-hold"
-    return f'<span class="badge {cls}">PL {esc(u)}</span>'
+    return f'<span class="badge {cls}">{esc(u)}</span>'
 
 
 def moved(n):
@@ -155,7 +155,7 @@ def pitch_pill(r, short):
     why_html = f'<span class="why">{esc(why)}</span>' if why else ""
     return (f'<span class="pill {cls}"><span class="tag">{tag}</span>'
             f'<span><span class="n">{esc(short(r["Company"]))}</span> '
-            f'<span class="d">PL {esc(str(r["rating"]).title())} · {pp(r["active_wt"])} vs index</span>'
+            f'<span class="d">{esc(str(r["rating"]).title())} · {pp(r["active_wt"])} vs index</span>'
             f'{why_html}</span></span>')
 
 

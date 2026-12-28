@@ -1,6 +1,6 @@
 """Ten calls for today: the best calls across every house, moved up when something happened that makes today the day to make them.
 
-The call itself is who.best_calls (the PL rating, the gap to the benchmark in rupees, inside the mandate). This only orders them. Every reason is a
+The call itself is who.best_calls (the rating, the gap to the benchmark in rupees, inside the mandate). This only orders them. Every reason is a
 fact with a date: PL changed its view, results are due, the price moved, a big deal was printed, or the fund itself just traded the other way."""
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ MOVE, SOON, FRESH = 3.0, 7, 10       # % in a day; days to results; days a ratin
 
 
 def pl_news(today):
-    """{BB code: (points, text)} from the PL rating logbook."""
+    """{BB code: (points, text)} from the rating logbook."""
     p = os.path.join(HERE, "assets", "pl_rating_log.csv")
     if not os.path.exists(p):
         return {}
@@ -32,7 +32,7 @@ def pl_news(today):
         t, day = str(r.change).lower(), f"{r.d.day} {r.d:%b}"
         if "dropped" in t:
             continue
-        what = (3, f"PL rating moved to {r.new_rating.title()} on {day}") if "grade" in t else (3, f"First PL rating on {day}") if "new" in t else \
+        what = (3, f"Rating moved to {r.new_rating.title()} on {day}") if "grade" in t else (3, f"First rating on {day}") if "new" in t else \
             (2, f"Target changed to ₹{float(r.new_tp):,.0f} on {day}") if r.new_tp else None
         if what and what[0] >= out.get(r.ticker, (0,))[0]:
             out[r.ticker] = what
@@ -145,8 +145,8 @@ def panel():
     if t.empty:
         return
     t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{abs(v):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
-    H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: PL rating changes, results due, price moves, block deals")
+    H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: Rating changes, results due, price moves, block deals")
     H.table(t.assign(why=t["why"].where(t["why"] != "", "biggest gap at this house")), "mo_ten",
-            {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "PL rating", "upside": "Upside", "Fund": "Scheme"},
+            {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},
             {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

@@ -292,7 +292,7 @@ def banner():
     if DS.github_config() is None:
         st.error("Nothing added here can be saved for good: the app has no GITHUB_TOKEN secret. Uploads are refused until it does.")
     elif not _S["restored"]:
-        st.warning(f"The PL ratings, and the call log, are not shown: the private vault could not be read ({_S['why']}). The app tries again every minute.")
+        st.warning(f"The desk ratings, and the call log, are not shown: the private vault could not be read ({_S['why']}). The app tries again every minute.")
     elif DS.UNSAVED:
         st.error(f"Do not reboot yet: {len(DS.UNSAVED)} change(s) have not reached GitHub ({', '.join(list(DS.UNSAVED)[:3])}). "
                  "The app tries again every minute, and this message goes when they are safe.")

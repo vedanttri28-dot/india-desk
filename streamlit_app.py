@@ -6,7 +6,8 @@ import together
 
 together.join()
 
-import ways  # noqa: E402  after join, which sets the import paths
+import signin  # noqa: E402  after join, which sets the import paths
+import ways  # noqa: E402
 
 
 def saves():
@@ -25,8 +26,13 @@ equities = st.Page("equities/streamlit_app.py", title="Equities", url_path="equi
 sales = st.Page("sales/app.py", title="Sales", url_path="sales")
 home = st.Page(front, title="India Equity Desk", default=True)
 page = st.navigation([home, equities, sales], position="hidden")
-if page == sales:
-    together.saves(saves())
-if page != home:
-    ways.add(page.url_path, home)
-page.run()
+if page != home and signin.left():
+    st.switch_page(home, query_params={})
+elif page != home and not signin.who(page.url_path):
+    signin.ask(page.url_path, home)
+else:
+    if page == sales:
+        together.saves(saves())
+    if page != home:
+        ways.add(page.url_path, home)
+    page.run()

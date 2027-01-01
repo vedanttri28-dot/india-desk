@@ -51,6 +51,22 @@ class Together(unittest.TestCase):
         self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
 
+    def test_each_username_opens_its_own_section(self):
+        import signin as S
+        for said in ("Equities", "EQUITIES", " equities "):
+            self.assertEqual((S.opens(said, "equities"), S.opens(said, "sales")), ("equities", None))
+        self.assertEqual((S.opens(" sales ", "sales"), S.opens("SALES", "equities"), S.opens("", "sales"), S.opens(None, "sales"), S.opens("nobody", "sales")), ("sales", None, None, None, None))
+
+    def test_username_screen(self):
+        from streamlit.testing.v1 import AppTest
+        t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()
+        self.assertEqual([x.label for x in t.text_input], ["Username"])
+        say = lambda name: (t.text_input[0].set_value(name), t.button[0].click().run())
+        say("equities")
+        self.assertIn(__import__("signin").NO, " ".join(str(x.proto.body) for x in t.get("html")))
+        say(" SALES ")
+        self.assertEqual(([x.value for x in t.markdown], len(t.text_input), len(t.exception)), (["in as sales"], 0, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

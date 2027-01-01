@@ -6,6 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
+import signin
+
 HERE = Path(__file__).resolve().parent
 HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top"><div class="brand">India Equity Desk</div>
 <div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>
@@ -53,6 +55,7 @@ def page(equities, sales):
     go = draw(key="map", data=data(), on_go_change=lambda: None).go
     if not isinstance(go, dict):
         return
+    signin.enter()
     if go.get("to") == "sales" and go.get("house") in {h[0] for h in data()["houses"]}:
         st.switch_page(sales, query_params={"provider": go["house"]})
     q = {"stock": go["stock"]} if company(go.get("stock")) else None

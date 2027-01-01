@@ -99,7 +99,7 @@ def tables(i):
     import sqlite3
     import zlib
     o = sqlite3.connect(f"file:{A.BOOK.as_posix()}?mode=ro", uri=True)
-    r = o.execute("SELECT body FROM book WHERE isin = ?", (i,)).fetchone()
+    r = o.execute("SELECT body, read FROM book WHERE isin = ?", (i,)).fetchone()
     o.close()
     f = lambda x: float(m[0].replace(",", "")) if (m := re.search(r"-?[\d,]*\.?\d+", x or "")) else None
     out = {}
@@ -108,7 +108,18 @@ def tables(i):
             continue
         out[k] = {x[0].split(" Share of")[0]: {c: f(v) for c, v in zip(t["cols"], x[1:]) if f(v) is not None} for x in t["rows"]}
         out[k]["_"] = t["cols"]
+    k = late_split(i, r[1]) if r else 1
+    if k != 1 and "EPS in Rs" in out.get("profit-loss", {}):                       # profit a share as if the newest split had always been there, like the prices
+        out["profit-loss"]["EPS in Rs"] = {c: round(v * k, 4) for c, v in out["profit-loss"]["EPS in Rs"].items()}
     return out
+
+
+def late_split(i, read):
+    """What one share became through splits and bonus issues that came after the accounts page was saved."""
+    import math
+    import everybody
+    day = everybody.last()
+    return math.prod(f for d, f in everybody.factors().get(i, []) if read < d <= day)
 
 
 def sheet(sym):

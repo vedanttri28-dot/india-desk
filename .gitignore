@@ -6,3 +6,4 @@ __pycache__/
 # typed by a person on this computer: never in a public repository
 equities/data/ledger/
 equities/data/dashboard_url.txt
+equities/data/calls/

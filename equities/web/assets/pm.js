@@ -56,7 +56,7 @@ document.addEventListener("alpine:init", () => Alpine.directive("candle", (el, {
   effect(() => ev(o => { el._o = o ? Alpine.raw(o) : null; was = ""; o ? requestAnimationFrame(go) : el.innerHTML = ""; })); cleanup(() => ro.disconnect());
 }));
 
-const INS = ["times", "mirror", "lab", "ahead", "hedging", "ideas", "houses", "money", "moved", "read", "gaps", "charts", "rivals", "drivers", "library", "sources", "quant", "assume", "dcf", "results", "habits", "buyers", "calls", "checks", "ipo", "ranks"], DESK = ["home", "today", "fund", "next", "trade", "file", "screen", "stuck", "alerts", ...INS];      // pages that follow the fund chosen at the top
+const INS = ["times", "mirror", "lab", "ahead", "hedging", "ideas", "houses", "money", "moved", "read", "gaps", "charts", "rivals", "drivers", "library", "sources", "quant", "assume", "dcf", "results", "habits", "buyers", "winners", "calls", "checks", "ipo", "ranks"], DESK = ["home", "today", "fund", "next", "trade", "file", "screen", "stuck", "alerts", ...INS];      // pages that follow the fund chosen at the top
 const UNDER = {stuck: "next"}, SAME = {time: "ship", moves: "risk", season: "ahead", news: "ahead", rules: ""}, PART = {peers: "numbers", results: "numbers", brokers: "owners"};      // old addresses still open the page that took them in
 /* ---------- the light that follows the cursor: moved with transforms only, asleep when the cursor rests ---------- */
 let on = false, due = 0, at = null, spots = [], found = -1e9;

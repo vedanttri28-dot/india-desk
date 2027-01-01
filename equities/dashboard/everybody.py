@@ -124,6 +124,19 @@ def onto(i, month, last):
     return k
 
 
+def last():
+    """The last day prices are on file for."""
+    def build():
+        try:
+            o = sqlite3.connect(f"file:{(ROOT / 'data/ohlc.db').as_posix()}?mode=ro", uri=True)
+            d = o.execute("SELECT max(date) FROM done").fetchone()[0]
+            o.close()
+            return d or ""
+        except sqlite3.Error:
+            return ""
+    return B.mem("eb_last", build)
+
+
 def prices(con):
     """(months, isins, table of adjusted month-end closes): every share the exchange files hold, not only today's index."""
     import numpy as np

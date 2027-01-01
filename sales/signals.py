@@ -34,7 +34,7 @@ def short(name: str) -> str:
     if (s.endswith(" India") and not re.search(r"\b(of|in|for)\s+India$", s, re.I)
             and len(s[: -len(" India")].split()) >= 2):
         s = s[: -len(" India")]
-    return s.strip()
+    return re.sub(r"(?<= )(Of|And|For)(?= )", lambda m: m[0].lower(), s.strip())      # State Bank of India
 
 
 # ─────────────────────────────────────────────────────────────────────────────

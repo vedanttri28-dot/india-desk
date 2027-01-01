@@ -37,6 +37,13 @@ def html(s):
     st.markdown(s, unsafe_allow_html=True)
 
 
+def lead(text):
+    """The sentence under the page's name: what today's figures say. The page that works them out calls this."""
+    slot = st.session_state.get("lead_slot")
+    if slot is not None:
+        slot.markdown(f'<p class="lp-lead">{_esc(text)}</p>', unsafe_allow_html=True)
+
+
 def head(title, note=""):
     html(f'<div class="lp-sec"><h3>{_esc(title)}</h3><span class="m">{_esc(note)}</span></div>')
 
@@ -120,13 +127,13 @@ def open_fund(house, fund):
     st.rerun()
 
 
-def table(d, key, cols, fmt=None, height=None):
+def table(d, key, cols, fmt=None, height=None, first=None):
     """A sortable table; a click on a row opens that fund's X-Ray. d carries house and Fund."""
-    ev = rupee.dataframe(d[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-row",
+    ev = rupee.dataframe(d[list(cols)].rename(columns=cols), first=first, hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-cell",
                       height=height or min(560, 38 + 35 * max(len(d), 1)), column_config=fmt or {})
-    rows = ev["selection"]["rows"]
-    if rows and rows[0] < len(d):
-        open_fund(d.iloc[rows[0]]["house"], d.iloc[rows[0]]["Fund"])
+    hit = ev["selection"]["cells"]                          # any cell of a row opens it, so no tick boxes
+    if hit and hit[0][0] < len(d):
+        open_fund(d.iloc[hit[0][0]]["house"], d.iloc[hit[0][0]]["Fund"])
 
 
 num = st.column_config.NumberColumn
@@ -434,6 +441,7 @@ def managers():
         html(f'<p class="mu">No fund of this type has a {y}-year record.</p>')
         return
     ahead = d["g"] > 0
+    lead(f"{ahead.sum()} of {len(d)} funds are ahead of their own benchmark over {y} year{'s' if y > 1 else ''}. The middle fund is {abs(d['g'].median()):.1f} points {'ahead' if d['g'].median() > 0 else 'behind'}.")
     stat([("Ahead of benchmark", f"{ahead.sum()} of {len(d)}", f"over {y} year{'s' if y > 1 else ''}", "up"),
           ("Typical gap", f"{d['g'].median():+.1f} pp", "the middle fund, a year" if y > 1 else "the middle fund", "up" if d["g"].median() > 0 else "dn"),
           ("Best", _esc(d.loc[d["g"].idxmax(), "Fund"]), f"{d.loc[d['g'].idxmax(), 'House']} · {d['g'].max():+.1f} pp", ""),
@@ -472,7 +480,8 @@ def managers():
     d = d.assign(src=d["official"].map({True: "AMFI", False: "from holdings"})).sort_values("g", ascending=False)
     table(d, "wm_funds", {"House": "House", "Fund": "Scheme", "FM": "Manager", "Mandate": "Type", "benchmark": "Benchmark", "aum_cr": "AUM", "ret": f"Fund {y}Y", "bench": f"Benchmark {y}Y",
                           "g": "Gap", "Active_share": "Active share", "src": "Returns"},
-          {"AUM": CR, f"Fund {y}Y": num(format="%.1f%%"), f"Benchmark {y}Y": num(format="%.1f%%"), "Gap": num(format="%+.1f pp"), "Active share": num(format="%.0f%%")}, height=480)
+          {"AUM": CR, f"Fund {y}Y": num(format="%.1f%%"), f"Benchmark {y}Y": num(format="%.1f%%"), "Gap": num(format="%+.1f pp"), "Active share": num(format="%.0f%%")}, height=480,
+          first=["House", "Scheme", "Manager", "Type", "AUM", f"Fund {y}Y", f"Benchmark {y}Y", "Gap"])
 
 
 # ── what changed ─────────────────────────────────────────────────────────────

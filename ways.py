@@ -7,10 +7,10 @@ import streamlit as st
 import doors
 import signin
 
-CSS = """div{position:fixed;right:132px;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:8px}button{height:44px;padding:3px 20px 0;border-radius:22px;border:1px solid #4a4845;background:#111112;color:#f1f3fa;
-font:600 15px Archivo,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgb(0 0 0/.25)}button:hover{background:#33302c}button:focus-visible{outline:3px solid #f0b75c;outline-offset:3px}.out{background:#fdfbf7;color:#1f1b16;border-color:#cfc8ba}.out:hover{background:#efe9df}
-.equities .out{display:none}@media(max-width:1099px){.equities .out{display:block}}
-@media(max-width:760px){div{right:auto;left:12px}button{padding:3px 15px 0}.equities{bottom:calc(74px + env(safe-area-inset-bottom))}}"""
+CSS = """div{position:fixed;right:132px;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:8px}button{height:40px;padding:0 16px;border-radius:8px;border:1px solid #3a4450;background:#212831;color:#eceef0;
+font:600 15px Archivo,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgb(0 0 0/.25)}button:hover{background:#2b333d}button:focus-visible{outline:2px solid #dfe3e7;outline-offset:3px}.out{background:#10141a;color:#bcc3ca}.out:hover{background:#212831}
+.equities .out,.sales{display:none}@media(max-width:1099px){.equities .out{display:block}}
+@media(max-width:760px){.sales{display:flex}.sales .out{display:none}div{right:auto;left:12px}button{padding:0 14px;height:44px}.equities{bottom:calc(74px + env(safe-area-inset-bottom))}}"""
 SIDE = """<style>.st-key-signed{padding-bottom:6px}.st-key-signed p{font-size:14px}.st-key-signed button{min-height:36px}</style>"""
 JS = """export default function (c) {
   const out = c.parentElement.querySelector(".out"), b = out.parentElement, home = b.lastElementChild, want = c.data.stock; b.className = c.data.at; home.onclick = () => c.setTriggerValue("home", true); out.onclick = () => c.setTriggerValue("out", true); out.title = "Signed in as " + c.data.who;
@@ -40,16 +40,18 @@ def add(at, home):
     way = st.components.v2.component("way_home", html='<div><button class="out">Log out</button><button>Front page</button></div>', css=CSS, js=JS)
     with st.container(key="way"):
         did = way(key="way_home", data={"at": at, "stock": stock, "who": signin.who(at)}, on_home_change=lambda: None, on_out_change=lambda: None)
-    left = False
+    left = back = False
     if at == "sales":
         import editor
         editor.KEEP = tuple(dict.fromkeys((*editor.KEEP, signin.KEY, "left")))      # Sales forgets everything else when the fund house changes
         with st.sidebar, st.container(key="signed"):
             st.html(SIDE)
             st.markdown(f"Signed in as {signin.who(at)}")
-            left = st.button("Log out", key="log_out")
+            with st.container(horizontal=True, gap="small"):
+                back = st.button("Front page", key="go_front")
+                left = st.button("Log out", key="log_out")
     left = left or did.out
     if left:
         signin.out()
-    if left or did.home:
+    if left or back or did.home:
         st.switch_page(home, query_params={})

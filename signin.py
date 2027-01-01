@@ -1,6 +1,7 @@
 """The username screen in front of Equities and Sales. It keeps the two halves apart; it is not a lock: there is no password, and a username is all it asks.
 To let somebody in, add their username and the section it opens to USERS, in small letters. Nothing else needs to change."""
 import html
+import os
 import re
 
 import streamlit as st
@@ -56,7 +57,7 @@ def enter():
 def ask(section, home):
     """The screen. What the address asked for (a stock, a house) is left in it, so the page opens there afterwards."""
     title = section.capitalize()
-    st.set_page_config(page_title=f"{title} · India Equity Desk", layout="centered", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title=f"{title} · India Equity Desk", page_icon=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "icon.png"), layout="centered", initial_sidebar_state="collapsed")
     st.html(CSS)
     st.html(f'<div class="gt"><h1>India Equity Desk</h1><p>Enter your username to open {html.escape(title)}</p></div>')
     with st.form("gate", border=False):

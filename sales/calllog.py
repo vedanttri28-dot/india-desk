@@ -202,6 +202,7 @@ def page():
     big = g[g["house"].notna() & g["Company"].notna()][["house", "Company", "date", "cr"]].to_dict("records")
     n = r["status"].value_counts()
     judged = len(r) - n.get("waiting", 0)
+    H.lead(f"{H.many(len(r), 'call')} logged to {H.many(r['manager'].nunique(), 'manager')}. " + (f"They acted on {n.get('did', 0)} of the {judged} that can be judged." if judged else "None can be judged until the next portfolios are out."))
     H.head("What happened next", f"their funds' trades in the first {MONTHS} month-ends after the call, price moves taken out")
     H.stat([("Calls", len(r), H.many(r["manager"].nunique(), "manager"), ""), ("Waiting", n.get("waiting", 0), "holdings not out yet", ""),
             ("They did it", n.get("did", 0), f"of {judged} with holdings in", "up"), ("Did the opposite", n.get("against", 0), "worth asking why", "dn"),

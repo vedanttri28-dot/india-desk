@@ -114,6 +114,7 @@ def panel(d, c):
     x = x.assign(who=[(PC.PROVIDERS[h].get("short") or PC.PROVIDERS[h]["name"]) if h in PC.PROVIDERS else label(k) for h, k in zip(x["house"], x["client"])],
                  means=[meaning(r, held, sized) for r in x.itertuples()])
     b, s = x.loc[x["cr"] > 0, "cr"].sum(), -x.loc[x["cr"] < 0, "cr"].sum()
+    H.lead(f"{H.many(len(x), 'large deal')} by {H.many(x['who'].nunique(), 'Indian institution')} since the last portfolios: ₹{IN(b):,.0f} cr bought and ₹{IN(s):,.0f} cr sold.")
     H.html(f'<p class="mu wh-n">{H.many(len(x), "deal")} by {H.many(x["who"].nunique(), "Indian institution")}: ₹{IN(b):,.0f} cr bought, ₹{IN(s):,.0f} cr sold.</p>')
     cfg = {"Date": st.column_config.DateColumn(format="D MMM"), "Size": H.CR, "Price": H.num(format="₹%,.1f")}
     cols = {"date": "Date", "who": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "rtg": "Rating", "means": "Against their last portfolio"}

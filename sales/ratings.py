@@ -370,7 +370,7 @@ def bar(k):
         if ss.get("rt_mine") is not None:
             ss[f"rt_pick_{k}"] = now
             st.segmented_control("Ratings from", [STREET, MINE], key=f"rt_pick_{k}", on_change=_switch, args=(f"rt_pick_{k}",), label_visibility="collapsed")
-        opened = st.button("Add your own ratings" if ss.get("rt_mine") is None else "Change my ratings", key=f"rt_add_{k}", type="primary" if ss.get("rt_mine") is None else "secondary")
+        opened = st.button("Add your own ratings" if ss.get("rt_mine") is None else "Change my ratings", key=f"rt_add_{k}")
         st.markdown(f'<p class="mu rt-say">{about()}</p>', unsafe_allow_html=True)
     if opened:
         ss["rt_bad"], ss["rt_done"], ss["rt_said"] = [], "", None
@@ -387,6 +387,10 @@ def table():
     st.markdown(f'<div class="lp-sec"><h3>{word}</h3><span class="m">{about()}</span></div>', unsafe_allow_html=True)
     if t.empty:
         return st.info("No ratings are loaded. Use the button above to add your own.")
+    import who
+    n, old = r.value_counts(), (pd.to_datetime(t["rated_on"], errors="coerce").max() if "rated_on" in t else pd.NaT)
+    rated = int(r.isin(["Buy", "Accumulate", "Hold", "Reduce", "Sell"]).sum())
+    who.lead(f"{rated} companies are rated: {n.get('Buy', 0) + n.get('Accumulate', 0)} to buy, {n.get('Hold', 0)} to hold and {n.get('Sell', 0) + n.get('Reduce', 0)} to sell." + (f" {len(t) - rated} more have a target and no rating." if len(t) > rated else "") + (f" Read {old.day} {old:%b %Y}." if pd.notna(old) else ""))
     pick = st.pills("Show", ["Buy", "Accumulate", "Hold", "Reduce", "Sell", MK.STALE], selection_mode="multi", key="rt_show", label_visibility="collapsed")
     t = t.assign(newest=pd.to_datetime(t["newest"], errors="coerce") if "newest" in t else pd.NaT, rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=MK.notes(t.assign(rating=r)))
     if pick:
@@ -396,7 +400,8 @@ def table():
     cols = {k: v for k, v in cols.items() if k in t and (t[k].notna() & (t[k].astype(str) != "")).any()}
     rs = st.column_config.NumberColumn(format="₹%,.0f")
     rupee.dataframe(t.sort_values("upside", ascending=False)[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
-                 column_config={"Company": st.column_config.Column(pinned=True), **{c: rs for c in ("CMP", "Target", "Median target", "Highest", "Lowest")},
+                 first=["Company", "Sector", "Rating", "Upside", "CMP", "Target", "Brokers", "As of"],
+                 column_config={**{c: rs for c in ("CMP", "Target", "Median target", "Highest", "Lowest")},
                                 "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "As of": st.column_config.DateColumn(format="D MMM YYYY"), "Newest broker call": st.column_config.DateColumn(format="D MMM YYYY"), "Report": st.column_config.LinkColumn(display_text="Open")})
     st.markdown(f'<p class="mu wh-n">{MK.said()}' + ("The rating is Buy or Sell when more than half of the analysts say so, and Hold otherwise. The target is their average." if s == STREET else "") + "</p>", unsafe_allow_html=True)
 

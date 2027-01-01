@@ -48,7 +48,8 @@ from ui import components as C
 from ui import theme as T
 from ui.theme import BLUE, GOLD, GREEN, INK, MUTED, NAVY, RED
 
-st.set_page_config(page_title="India Equity Desk", page_icon="◆",
+_ICON = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "icon.png")      # the joined app's own
+st.set_page_config(page_title="Sales · India Equity Desk", page_icon=_ICON if os.path.exists(_ICON) else "◆",
                    layout="wide", initial_sidebar_state="auto")   # open on a computer, tucked away on a phone
 T.inject()
 if not ED.name():                       # a visitor: the small download button Streamlit puts on every table goes too
@@ -209,7 +210,7 @@ def _univ_maps(provider, n, last, _univ):
 
 UNIV_ROW, UNIV_BY_HOUSE = _univ_maps(PROVIDER, len(UNIV), str(DATES[-1]) if DATES else "", UNIV) if len(UNIV) else ({}, {})
 short = S.short
-MGR_COLORS = dict(zip(MANAGERS, [GOLD, BLUE, "#0E9384", "#D9822B", "#7C4DDB", "#D6457E"]))
+MGR_COLORS = dict(zip(MANAGERS, [GOLD, BLUE, "#6DB7B3", "#C9A08A", "#A79DD9", "#C297BC"]))
 
 
 @st.cache_data(show_spinner=False)
@@ -847,7 +848,7 @@ def bench_tag(text, label="Benchmark"):
 
 with st.sidebar:
     if BENCH in D.SECTOR_INDICES:
-        st.markdown(f'<p class="note" style="color:#A87B07">Comparing diversified funds with {BENCH}: '
+        st.markdown(f'<p class="note" style="color:#BCC3CA">Comparing diversified funds with {BENCH}: '
                     'active share is high by construction.</p>', unsafe_allow_html=True)
     with st.expander("How the numbers work"):
         st.markdown(
@@ -892,6 +893,7 @@ with st.sidebar:
 # position:fixed and nothing layered on top, so they are always clickable.
 if ss.page not in PAGES:
     ss.page = PAGES[0]
+st.set_page_config(page_title=f"{ss.page} · {PC.PROVIDERS[PROVIDER].get('short') or PC.PROVIDERS[PROVIDER]['name']} · India Equity Desk")      # the browser tab says which page it is
 with st.container(key="top_head", horizontal=True):
     with st.container(key="top_nav", horizontal=True, gap=None):
         st.button("⌂ All houses", key="nav_home", on_click=PV._to_landing, help="Back to the page with every fund house")
@@ -952,7 +954,7 @@ def market_tape():
     badge = ('<span class="tp-live"><span class="live-dot"></span>LIVE</span>' if n_ok else
              '<span class="tp-live off">OFFLINE</span>')
     track = "".join(cells)
-    st.markdown(f'<div class="tape">{badge}<div class="marquee"><div class="track">{track}{track}</div></div>'
+    st.markdown(f'<div class="tape">{badge}<div class="marquee"><div class="track">{track}</div></div>'
                 f'<span class="tp-t"><span class="dk-clock">{now:%H:%M}</span> IST</span></div>', unsafe_allow_html=True)
 
 
@@ -1095,7 +1097,7 @@ def _chart_find(fig, key):
         for i, v in enumerate(labels):
             if v not in P:
                 fig.add_shape(type="rect", xref="paper", x0=0, x1=1, yref="y", y0=i - .5, y1=i + .5,
-                              fillcolor="rgba(246,243,236,.8)", line_width=0, layer="above")
+                              fillcolor="rgba(16,20,26,.8)", line_width=0, layer="above")
         fig.update_yaxes(tickmode="array", tickvals=labels, ticktext=[f"<b>▶ {v}</b>" if v in P else v for v in labels])
     elif kind == "bar":
         t0.marker.opacity = [1 if v in P else .18 for v in labels]
@@ -1125,8 +1127,8 @@ def crumbs(*parts):
 # ─────────────────────────────────────────────────────────────────────────────
 #  Shared visuals
 # ─────────────────────────────────────────────────────────────────────────────
-QUAD_TINT = {"Stars": "rgba(18,128,92,.08)", "Quiet Winners": "rgba(43,89,195,.07)",
-             "Stubborn": "rgba(200,55,61,.07)", "Passive & Lagging": "rgba(91,101,119,.08)"}
+QUAD_TINT = {"Stars": "rgba(116,184,150,.08)", "Quiet Winners": "rgba(127,170,208,.07)",
+             "Stubborn": "rgba(219,138,130,.07)", "Passive & Lagging": "rgba(152,161,170,.08)"}
 QUAD_INK = {"Stars": GREEN, "Quiet Winners": BLUE, "Stubborn": RED, "Passive & Lagging": MUTED}
 
 
@@ -1160,8 +1162,8 @@ def skill_matrix(key, highlight_fm=None, height=520):
                            text=f"<b>{name}</b><br><span style='font-size:11px'>{what.split(': ', 1)[-1][:1].upper() + what.split(': ', 1)[-1][1:]}</span>",
                            font=dict(color=QUAD_INK[name], size=12), xshift=-8 if xa == "right" else 8,
                            yshift=-6 if ya == "top" else 6)
-    fig.add_vline(x=SPLIT, line=dict(color="rgba(168,123,7,.45)", width=1, dash="dot"))
-    fig.add_hline(y=0, line=dict(color="rgba(15,27,45,.3)", width=1))
+    fig.add_vline(x=SPLIT, line=dict(color="rgba(188,195,202,.45)", width=1, dash="dot"))
+    fig.add_hline(y=0, line=dict(color="rgba(236,238,240,.3)", width=1))
     aum = pd.to_numeric(pts["aum"]).fillna(0)
     size = 14 + 26 * np.sqrt(aum / max(aum.max(), 1))
     for fm in MANAGERS:
@@ -1172,7 +1174,7 @@ def skill_matrix(key, highlight_fm=None, height=520):
         fig.add_scatter(
             x=g["active_share"], y=g["excess_pp"], mode="markers", name=fm,
             marker=dict(size=size[g.index], color=MGR_COLORS.get(fm, GOLD), opacity=.18 if dim else .85,
-                        line=dict(color="rgba(15,27,45,.35)" if not dim else "rgba(0,0,0,0)", width=1)),
+                        line=dict(color="rgba(236,238,240,.35)" if not dim else "rgba(0,0,0,0)", width=1)),
             customdata=[["fund", f] for f in g["Fund"]],
             text=[f"<b>{f}</b><br>{fm}<br>Active share {a:.1f}%<br>vs {b}: {IN(e):+,.0f} bps<br>"
                   f"{D.quadrant(a, e, SPLIT)[0]}"
@@ -1217,7 +1219,7 @@ def skill_cards(highlight_fm=None):
             members = [r for r in members if r.FM == highlight_fm]
         lst = "<br>".join(f'{C.esc(r.Fund)} <span class="mu">· {C.esc(r.FM.split()[0])} · '
                           f'{IN((r.excess_pp) * 100):+,.0f} bps</span>' for r in sorted(members, key=lambda r: -r.excess_pp)[:6])
-        cards.append(f'<div class="glass quad" style="border-top:3px solid {QUAD_INK[name]}"><div class="qn" style="color:{QUAD_INK[name]}">{name}</div><div class="qp">{prompt}</div>'
+        cards.append(f'<div class="glass quad"><div class="qn" style="color:{QUAD_INK[name]}">{name}</div><div class="qp">{prompt}</div>'
                      f'<div class="qf">{lst or "<span class=mu>—</span>"}</div></div>')
     html(C.kpi_row(cards, "quad-row"))
     html(f'<p class="note" style="margin-top:10px">Vertical line: the median active share of this fund house '
@@ -2046,15 +2048,15 @@ def page_command():
         fig = pgo.Figure()
         ft = ft.assign(bought_pp=ft["bought_pp"] * 100, sold_pp=ft["sold_pp"] * 100, net_pp=ft["net_pp"] * 100)  # bps
         fig.add_bar(x=ft["FM"], y=ft["bought_pp"], name="Bought", marker_color=GREEN, marker_line_width=0, opacity=.9,
-                    customdata=ft["FM"], hovertemplate="<b>%{x}</b><br>Bought %{IN(y):,.0f} bps<extra></extra>")
+                    customdata=ft["FM"], hovertemplate="<b>%{x}</b><br>Bought %{y:,.0f} bps<extra></extra>")
         fig.add_bar(x=ft["FM"], y=ft["sold_pp"], name="Sold", marker_color=RED, marker_line_width=0, opacity=.9,
-                    customdata=ft["FM"], hovertemplate="<b>%{x}</b><br>Sold %{IN(y):,.0f} bps<extra></extra>")
+                    customdata=ft["FM"], hovertemplate="<b>%{x}</b><br>Sold %{y:,.0f} bps<extra></extra>")
         fig.add_scatter(x=ft["FM"], y=ft["net_pp"], mode="markers", name="Net", customdata=ft["FM"],
                         marker=dict(symbol="diamond", size=13, color=GOLD, line=dict(color=T.BG, width=2)),
-                        hovertemplate="<b>%{x}</b><br>Net %{IN(y):+,.0f} bps<extra></extra>")
+                        hovertemplate="<b>%{x}</b><br>Net %{y:+,.0f} bps<extra></extra>")
         fig.update_layout(barmode="relative", bargap=.55)
         fig.update_yaxes(showticklabels=False)
-        fig.update_xaxes(tickfont=dict(family=T.SERIF_PLOT, size=14, color=INK),
+        fig.update_xaxes(tickfont=dict(family=T.PLOT_FONT, size=14, color=INK),
                          tickvals=list(ft["FM"]), ticktext=[m.split()[0] for m in ft["FM"]])
         T.zero_line(T.polish(fig, height=520), "y")
         fig.update_layout(legend=dict(orientation="h", y=-0.18, x=0.5, xanchor="center"))
@@ -2294,21 +2296,21 @@ def market_map(funds, key, who):
                              + gfmt(cg) + (f"<br>{ASK_TAG.get(a, '')}" if ASK_TAG.get(a) else ""))
         if by_ask:
             cmin, cmax = -1, 1
-            scale = [[0, "#E8857F"], [0.2, "#F4C2BC"], [0.5, "#F1F3F7"], [0.8, "#B4DDC6"], [1, "#5DBB8A"]]
+            scale = [[0, "#94504A"], [0.2, "#6B403D"], [0.5, "#212831"], [0.8, "#305547"], [1, "#3A7459"]]
         elif by_gap:
             cmin, cmax = -glim, glim
-            scale = [[0, "#E8857F"], [0.5, "#F1F3F7"], [1, "#5DBB8A"]]
+            scale = [[0, "#94504A"], [0.5, "#212831"], [1, "#3A7459"]]          # dark enough for white words on the tiles
         else:
             cmin, cmax = -lim, lim
-            scale = [[0, "#E8857F"], [0.5, "#F1F3F7"], [1, "#5DBB8A"]]
+            scale = [[0, "#94504A"], [0.5, "#212831"], [1, "#3A7459"]]          # dark enough for white words on the tiles
         fig = pgo.Figure(pgo.Treemap(
             ids=ids, labels=labels, parents=parents, values=values, branchvalues="total", customdata=cdata,
             text=texts, maxdepth=3, tiling=dict(pad=3),
             marker=dict(colors=colors, cmid=0, cmin=cmin, cmax=cmax, colorscale=scale,
-                        line=dict(color="#FFFFFF", width=2), pad=dict(t=26, l=4, r=4, b=4)),
+                        line=dict(color="#10141A", width=2), pad=dict(t=26, l=4, r=4, b=4)),
             texttemplate="<b>%{label}</b><br>%{text}",
-            textfont=dict(family="Plus Jakarta Sans, Segoe UI, sans-serif", color=INK, size=13),
-            hovertemplate="<b>%{label}</b><br>Weight %{customdata[7]} · %{customdata[6]}<br>Net buying %{IN(customdata[2]):+,.1f} bps"
+            textfont=dict(family=T.PLOT_FONT, color=INK, size=13),
+            hovertemplate="<b>%{label}</b><br>Weight %{customdata[7]} · %{customdata[6]}<br>Net buying %{customdata[2]:+,.1f} bps"
                           "<br>Rating: %{customdata[4]}<br>Ask: %{customdata[3]} · %{customdata[5]}<extra></extra>",
             pathbar=dict(visible=False), root=dict(color="rgba(0,0,0,0)")))
         T.polish(fig, height=600 if not ss[fkey] else 520, legend=False)
@@ -2493,7 +2495,7 @@ def _portfolio_table(scope, view, key, ask, rat, covered=False):
             sty = sty.map(_sty_signed, subset=[col])
         elif col in ("Rating", "Ask"):
             sty = sty.map(_sty_call, subset=[col])
-    rupee.dataframe(sty, key=tk, on_select=_cb, selection_mode="single-cell", hide_index=True,
+    rupee.dataframe(sty, first=(), key=tk, on_select=_cb, selection_mode="single-cell", hide_index=True,
                  height=min(620, 38 + 35 * len(out)), width="stretch")
 
 
@@ -2525,7 +2527,7 @@ def _stock_panel(co, scope, key, ask, pos, rat, who):
     a = ask.get(co, "")
     sector = core["sector_all"].get(co, "")
     html(f'<div class="glass" style="margin-top:14px"><div class="co-head">{W.logo_html(co, BB.get(co), size=44)}'
-         f'<div><div style="font-family:Playfair Display;font-size:1.5rem">{C.esc(short(co))}</div>'
+         f'<div><div style="font-size:1.5rem">{C.esc(short(co))}</div>'
          f'<div class="note" style="margin:2px 0 0 0">{C.esc(sector)} · {C.esc(who)} · '
          f'{C.rating_badge(v["rating"] if v is not None else None)} '
          + (f'<span class="ask {ASK_STYLE.get(a, ASK_STYLE[""])[0]}">{ASK_STYLE.get(a, ASK_STYLE[""])[1]}</span>' if a else "")
@@ -2552,7 +2554,7 @@ def _stock_panel(co, scope, key, ask, pos, rat, who):
         gg["shares"] = gg["shares"].where(gg["fund_wt"] > 0, 0.0)
         gg = gg.sort_values("fund_wt")
         fig = pgo.Figure()
-        fig.add_bar(y=gg.index, x=gg["bench_wt"], orientation="h", name="Index", marker_color="rgba(91,101,119,.45)",
+        fig.add_bar(y=gg.index, x=gg["bench_wt"], orientation="h", name="Index", marker_color="rgba(152,161,170,.45)",
                     hovertemplate="%{y}: index %{x:.2f}%<extra></extra>")
         fig.add_bar(y=gg.index, x=gg["fund_wt"], orientation="h", name="Fund", marker_color=GOLD,
                     customdata=[n_words(*x) for x in zip(gg["shares"], gg["fund_wt"], gg["via_etf"])],
@@ -2590,7 +2592,7 @@ def _sector_panel(sector, scope, key, who):
     if n > 1:
         per = per.sort_values("fund_wt")
         fig = pgo.Figure()
-        fig.add_bar(y=per.index, x=per["bench_wt"], orientation="h", name="Index", marker_color="rgba(91,101,119,.45)")
+        fig.add_bar(y=per.index, x=per["bench_wt"], orientation="h", name="Index", marker_color="rgba(152,161,170,.45)")
         cnt = g[g["fund_wt"] > 0].groupby("Fund")["Company"].nunique().reindex(per.index).fillna(0).astype(int)
         fig.add_bar(y=per.index, x=per["fund_wt"], orientation="h", name="Fund", marker_color=GOLD, customdata=cnt,
                     hovertemplate="%{y}: %{x:.2f}% · %{customdata} stocks<extra></extra>")
@@ -2610,7 +2612,7 @@ ASK_STYLE = {"TRIM": ("b-ask-red", "Ask them to TRIM"), "BUY": ("b-ask-buy", "As
              "SELL": ("b-ask-sell", "Ask them to SELL"), "AVOID": ("b-ask-avoid", "AVOID · agrees"),
              "MANDATE": ("b-ask-avoid", "Outside mandate"), "DRIFT": ("b-ask-avoid", "Drift · review"),
              "RESTRICTED": ("b-ask-avoid", "Related party"), "": ("b-ask-avoid", "—")}
-ASK_INK = {"BUY": GREEN, "ACCUMULATE": "#2E9E6E", "HOLD": GOLD, "REDUCE": "#C46A1C", "SELL": RED, "AVOID": MUTED,
+ASK_INK = {"BUY": GREEN, "ACCUMULATE": "#74B896", "HOLD": GOLD, "REDUCE": "#C9A08A", "SELL": RED, "AVOID": MUTED,
            "RESTRICTED": NAVY}
 
 
@@ -2883,7 +2885,7 @@ def call_sheet_ui(funds, key, who, sector=None, stock=None, default_scope=False)
     for a, sub in [("BUY", "Buy · they are under or out"), ("ACCUMULATE", "Accumulate · they are under or out"),
                    ("HOLD", "Hold, or they are already over"), ("REDUCE", "Reduce · they still hold"),
                    ("SELL", "Sell · they still hold")]:
-        cards.append(f'<div class="glass kpi" style="border-top:3px solid {ASK_INK[a]}"><div class="l">{a}</div>'
+        cards.append(f'<div class="glass kpi"><div class="l">{a}</div>'
                      f'<div class="v" style="color:{ASK_INK[a]}">{int(counts.get(a, 0))}</div>'
                      f'<div class="s">{sub}</div></div>')
     html(C.kpi_row(cards))
@@ -2953,13 +2955,13 @@ def sector_bars(funds, key, who):
         return
     s = secs[(secs["fund_wt"] > 0.3) | (secs["bench_wt"] > 0.3)].sort_values("fund_wt").tail(14)
     fig = pgo.Figure()
-    fig.add_bar(y=s.index, x=s["bench_wt"], orientation="h", name="Index", marker_color="rgba(91,101,119,.45)",
+    fig.add_bar(y=s.index, x=s["bench_wt"], orientation="h", name="Index", marker_color="rgba(152,161,170,.45)",
                 hovertemplate="%{y}: index %{x:.1f}%<extra></extra>")
     fig.add_bar(y=s.index, x=s["fund_wt"], orientation="h", name=who, marker_color=GOLD, customdata=s["stocks"],
                 hovertemplate="%{y}: " + who.replace("%", "") + " %{x:.1f}% · %{customdata} stocks<extra></extra>")
     fig.update_layout(barmode="group", bargap=.35, bargroupgap=.08)
     fig.update_xaxes(ticksuffix="%")
-    fig.update_yaxes(tickfont=dict(size=12, color="#4A5465"))
+    fig.update_yaxes(tickfont=dict(size=12, color="#BCC3CA"))
     T.polish(fig, height=max(340, 30 * len(s)))
     fig.update_layout(legend=dict(orientation="h", y=1.06, x=0, xanchor="left"))
 
@@ -3098,8 +3100,8 @@ def _x_table(level, df, names, height):
     sel = ss.get(f"x_{level}")
     if sel in list(names):
         i = list(names).index(sel)
-        sty = sty.apply(lambda r: ["background-color:rgba(168,123,7,.18)" if r.name == i else "" for _ in r], axis=1)
-    rupee.dataframe(sty, key=key, on_select=_cb, selection_mode="single-cell", hide_index=True,
+        sty = sty.apply(lambda r: ["background-color:rgba(188,195,202,.18)" if r.name == i else "" for _ in r], axis=1)
+    rupee.dataframe(sty, first=(), key=key, on_select=_cb, selection_mode="single-cell", hide_index=True,
                  height=height, width="stretch")
 
 
@@ -3225,7 +3227,7 @@ def _x_verdict(t):
         if not CALLS.empty:
             top = CALLS.iloc[0]
             html(f'<div class="glass"><div class="kpi"><div class="l">Start here</div></div>'
-                 f'<div style="font-family:Playfair Display;font-size:1.3rem;margin-top:6px">Today\'s most urgent call is '
+                 f'<div style="font-size:1.3rem;margin-top:6px">Today\'s most urgent call is '
                  f'<span class="gd">{C.esc(top.FM)}</span>. Click them in the Manager table, or any fund, sector or stock: '
                  'the other three tables narrow to what is connected.</div></div>')
         return
@@ -3273,13 +3275,13 @@ def _x_verdict(t):
         html(f'<p class="whyline">{sentence}</p>')
     if lines:
         fig = pgo.Figure()
-        pal = [GOLD, "rgba(15,27,45,.75)", BLUE]
+        pal = [GOLD, "rgba(236,238,240,.75)", BLUE]
         for i, (lab, s) in enumerate(lines.items()):
             fig.add_scatter(x=dates, y=s, name=lab, mode="lines",
                             line=dict(shape="spline", color=pal[min(i, 2)], width=3.5 if i == 0 else 2,
                                       dash=None if i < 2 else "dot"),
                             hovertemplate="₹%{y:.1f}<extra>" + str(lab) + "</extra>")
-        fig.add_hline(y=100, line=dict(color="rgba(15,27,45,.12)", width=1))
+        fig.add_hline(y=100, line=dict(color="rgba(236,238,240,.12)", width=1))
         fig.update_yaxes(tickprefix="₹")
         T.polish(fig, height=340)
         fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=-0.22, x=0.5, xanchor="center"))
@@ -3339,7 +3341,7 @@ def page_explorer():
     html(C.section("Pick", "click a row · click it again to clear"))
     html('<p class="note" style="margin:-6px 0 6px 0"><span class="up">▲ green = buying / beating / rating Buy</span>'
          ' &nbsp;·&nbsp; <span class="dn">▼ red = selling / lagging / rating Sell</span>'
-         ' &nbsp;·&nbsp; <span class="gd">gold = hold / middle</span> &nbsp;·&nbsp; selected row in gold</p>')
+         ' &nbsp;·&nbsp; <span class="gd">grey = hold / middle</span> &nbsp;·&nbsp; selected row shaded</p>')
     a, b = st.columns(2, gap="medium")
     with a:
         html('<p class="pill-k">1 · Managers</p>')
@@ -3369,7 +3371,7 @@ def _default_fund(fm):
     return max(fs, key=lambda f: (D.fund_aum(f) or 0, f)) if fs else None
 
 
-DIVERGE = [[0, "#C2413B"], [0.35, "#F2C4BE"], [0.5, "#F6F3EC"], [0.65, "#BFE0CC"], [1, "#0E7C5B"]]
+DIVERGE = [[0, "#DB8A82"], [0.35, "#7E4A47"], [0.5, "#212831"], [0.65, "#3F6B59"], [1, "#74B896"]]
 
 
 def _heat(z, x, y, title, unit="bps", height=None, fmt=",.0f", hi=()):
@@ -3379,7 +3381,7 @@ def _heat(z, x, y, title, unit="bps", height=None, fmt=",.0f", hi=()):
     fig = pgo.Figure(pgo.Heatmap(
         z=z.values, x=x, y=y, colorscale=DIVERGE, zmid=0, zmin=-lim, zmax=lim, xgap=2, ygap=2,
         text=[[("" if not np.isfinite(v) else format(v, fmt)) for v in row] for row in z.values],
-        texttemplate="%{text}", textfont=dict(size=10, family="IBM Plex Mono"),
+        texttemplate="%{text}", textfont=dict(size=10, family=T.PLOT_FONT),
         hovertemplate="<b>%{y}</b> · %{x}<br>%{z:" + fmt + "} " + unit + "<extra></extra>",
         colorbar=dict(title=unit, thickness=10, len=.7)))
     h_ = height or max(320, 26 * len(y) + 120)
@@ -3394,7 +3396,7 @@ def _heat(z, x, y, title, unit="bps", height=None, fmt=",.0f", hi=()):
         for i, v in enumerate(y):
             if v not in hi:
                 fig.add_shape(type="rect", xref="paper", x0=0, x1=1, yref="y", y0=i - .5, y1=i + .5,
-                              fillcolor="rgba(246,243,236,.78)", line_width=0, layer="above")
+                              fillcolor="rgba(16,20,26,.78)", line_width=0, layer="above")
         fig.update_yaxes(tickmode="array", tickvals=list(y),
                          ticktext=[f"<b>▶ {v}</b>" if v in hi else str(v) for v in y])
     return fig
@@ -3445,8 +3447,8 @@ def _growth_chart(fm, pick, bench, psec, pstk, d_from, d_to, plabel):
     line(f"{bench} (benchmark)", [fmn["bench_ret"].get((a, b)) for a, b in per], color=BLUE, width=2, dash="dot")
     if len(mgr) > 1:
         line(f"{fm.split()[0]}'s {len(mgr)} funds, average",
-             [np.nanmean([m.get((a, b), np.nan) for m in mgr]) for a, b in per], color="#8A8F98", width=2, dash="dashdot")
-    fig.add_hline(y=100, line=dict(color="rgba(15,27,45,.35)", width=1))
+             [np.nanmean([m.get((a, b), np.nan) for m in mgr]) for a, b in per], color="#98A1AA", width=2, dash="dashdot")
+    fig.add_hline(y=100, line=dict(color="rgba(236,238,240,.35)", width=1))
     fig.update_yaxes(tickprefix="₹")
     T.polish(fig, height=460, title=f"How it did over time: ₹100 at the start of {plabel}")
     fig.update_layout(hovermode="x unified")
@@ -3587,8 +3589,8 @@ def _lines(series, title, key, ytitle="bps", height=380, total=None):
         fig.add_scatter(x=[f"{d:%b %y}" for d in s_.index], y=s_.values, name=n,
                         mode="lines" if many else "lines+markers",
                         line=dict(width=1.4 if many else 2.4, color=T.SERIES[i % len(T.SERIES)]), connectgaps=True,
-                        hovertemplate="%{IN(y):+,.1f} " + ytitle + "<extra>" + n + "</extra>")
-    fig.add_hline(y=0, line=dict(color="rgba(15,27,45,.35)", width=1))
+                        hovertemplate="%{y:+,.1f} " + ytitle + "<extra>" + n + "</extra>")
+    fig.add_hline(y=0, line=dict(color="rgba(236,238,240,.35)", width=1))
     fig.update_yaxes(title=ytitle, tickformat="+,.0f")
     T.polish(fig, height=max(height, 560) if many else height, title=title)
     if many:
@@ -3625,18 +3627,18 @@ def bets_scatter(df, label_col, title, key, n_labels=12, paths=None, picked=()):
                     marker=dict(size=[15 if x in pk else 9 for x in d[label_col]],
                                 color=[GREEN if v > 0 else RED for v in d["added"]],
                                 opacity=[1 if (not pk or x in pk) else .25 for x in d[label_col]],
-                                line=dict(color=[INK if x in pk else "#FFFFFF" for x in d[label_col]], width=1.5)),
+                                line=dict(color=[INK if x in pk else "#10141A" for x in d[label_col]], width=1.5)),
                     customdata=np.stack([d[label_col].map(short), d["rel"].round(1), d["Verdict"]], axis=-1),
-                    hovertemplate="<b>%{customdata[0]}</b><br>gap %{IN(x):+,.0f} bps · profit / loss %{IN(y):+,.1f} bps"
+                    hovertemplate="<b>%{customdata[0]}</b><br>gap %{x:+,.0f} bps · profit / loss %{y:+,.1f} bps"
                                   "<br>relative return %{customdata[1]}%<br>%{customdata[2]}<extra></extra>")
     for i, (n, p_) in enumerate((paths or {}).items()):
         fig.add_scatter(x=p_["gap"], y=p_["cum"], mode="lines+markers", name=f"{short(n)}, month by month",
                         line=dict(color=T.SERIES[i % len(T.SERIES)], width=2), marker=dict(size=6),
                         text=[f"{m:%b %y}" for m in p_.index],
-                        hovertemplate="<b>" + short(n) + "</b> · %{text}<br>gap %{IN(x):+,.0f} bps<br>"
-                                      "running profit / loss %{IN(y):+,.1f} bps<extra></extra>")
-    fig.add_hline(y=0, line=dict(color="rgba(15,27,45,.35)", width=1))
-    fig.add_vline(x=0, line=dict(color="rgba(15,27,45,.35)", width=1))
+                        hovertemplate="<b>" + short(n) + "</b> · %{text}<br>gap %{x:+,.0f} bps<br>"
+                                      "running profit / loss %{y:+,.1f} bps<extra></extra>")
+    fig.add_hline(y=0, line=dict(color="rgba(236,238,240,.35)", width=1))
+    fig.add_vline(x=0, line=dict(color="rgba(236,238,240,.35)", width=1))
     for x_, y_, t_, c_ in [(.99, .99, "OVERWEIGHT · PROFIT", GREEN), (.01, .99, "UNDERWEIGHT · PROFIT", GREEN),
                            (.99, .01, "OVERWEIGHT · LOSS", RED), (.01, .01, "UNDERWEIGHT · LOSS", RED)]:
         fig.add_annotation(xref="paper", yref="paper", x=x_, y=y_, text=t_, showarrow=False,
@@ -3746,8 +3748,8 @@ def _focus_lines(funds, series_of, title, key):
             continue
         fig.add_scatter(x=_mon_cols(s_.index), y=s_.values, name=f, mode="lines+markers",
                         line=dict(width=2.4, shape="spline", color=T.SERIES[i % len(T.SERIES)]),
-                        hovertemplate="%{IN(y):+,.0f} bps<extra>" + f + "</extra>")
-    fig.add_hline(y=0, line=dict(color="rgba(15,27,45,.35)", width=1))
+                        hovertemplate="%{y:+,.0f} bps<extra>" + f + "</extra>")
+    fig.add_hline(y=0, line=dict(color="rgba(236,238,240,.35)", width=1))
     fig.update_yaxes(ticksuffix=" bps", tickformat="+,.0f")
     T.polish(fig, height=340, title=title)
     fig.update_layout(hovermode="x unified")
@@ -3891,7 +3893,7 @@ def factsheet_block(fund):
         lab = [f"{v:.1f}%" + (f"  ({IN((v - last[n]) * 100):+,.0f} bps)" if n in last.index else "  (new)" if len(last) else "")
                for n, v in zip(g["Sector_NIC"], g["Pct"])]
         fig = pgo.Figure(pgo.Bar(y=g["Sector_NIC"], x=g["Pct"], orientation="h", opacity=.85,
-                                 marker_color=["rgba(123,114,102,.45)" if o else T.GOLD_FILL for o in g["o"]],
+                                 marker_color=["rgba(152,161,170,.45)" if o else T.GOLD_FILL for o in g["o"]],
                                  text=lab, textposition="outside", cliponaxis=False,
                                  hovertemplate="%{y}: %{x:.2f}%<extra></extra>"))
         fig.update_xaxes(showticklabels=False, range=[0, g["Pct"].max() * 1.45])
@@ -4051,7 +4053,7 @@ def _ot_tab(tab, pick, bench, h, hp, pdates, d_from, d_to, plabel, psec, pstk):
             fig.add_bar(x=list(m), y=fmn["excess_bps"], name="Beat benchmark by", showlegend=False, row=2, col=1,
                         marker_color=[GREEN if v > 0 else RED for v in fmn["excess_bps"]],
                         text=[f"{IN(v):+,.0f}" for v in fmn["excess_bps"]], textposition="outside", cliponaxis=False,
-                        hovertemplate="%{IN(y):+,.0f} bps<extra>vs benchmark</extra>")
+                        hovertemplate="%{y:+,.0f} bps<extra>vs benchmark</extra>")
             fig.update_yaxes(tickprefix="₹", row=1, col=1)
             fig.update_yaxes(tickformat="+,.0f", ticksuffix=" bps", row=2, col=1)
             T.polish(fig, height=600, title=f"{pick} vs {bench} · {plabel} (holdings-based, before fees)")
@@ -4258,7 +4260,7 @@ def page_manager():
             text=[C.pp(a) for a in t["active_pp"]], textposition="outside", textfont=dict(size=11, color=MUTED),
             cliponaxis=False))
         fig.update_xaxes(showticklabels=False, range=_padded(fig))
-        fig.update_yaxes(tickfont=dict(size=12, color="#4A5465"))
+        fig.update_yaxes(tickfont=dict(size=12, color="#BCC3CA"))
         T.zero_line(T.polish(fig, height=max(400, 28 * len(t)), legend=False))
 
         def _on_tilt():
@@ -4277,7 +4279,7 @@ def page_manager():
         d = cs["down_pp"] if cs else 0
         badge = "↓ ROTATING DOWN THE CAP CURVE" if d > 1 else "↑ ROTATING UP THE CAP CURVE" if d < -1 else "STABLE CAP MIX"
         fig = T.cap_donut(mix)                       # shared: fixed order, colours by bucket, no rotation
-        fig.add_annotation(text=f"<span style='font-family:Playfair Display;font-size:28px'>{C.pp(d, 1)}</span>"
+        fig.add_annotation(text=f"<span style='font-size:28px'>{C.pp(d, 1)}</span>"
                                 f"<br><span style='font-size:9px;letter-spacing:2px;color:{GOLD}'>{badge}</span>"
                                 f"<br><span style='font-size:10px;color:{MUTED}'>Mid + Small since {C.mon(cs['then']) if cs else '—'}</span>",
                            showarrow=False, font=dict(color=INK))
@@ -4309,7 +4311,7 @@ def page_manager():
         fig.add_scatter(x=v100["Date"], y=v100["Fund"], name=fund, mode="lines+markers",
                         line=dict(color=GOLD, width=3, shape="spline"),
                         marker=dict(size=6, color=GOLD, line=dict(color=T.BG, width=2)),
-                        fill="tonexty", fillcolor="rgba(168,123,7,.06)",
+                        fill="tonexty", fillcolor="rgba(188,195,202,.06)",
                         hovertemplate="₹%{y:.1f}<extra>" + fund + "</extra>")
         fig.update_yaxes(tickprefix="₹")
         T.polish(fig, height=380)
@@ -4430,7 +4432,7 @@ def stock_view():
         fig = pgo.Figure()
         style = {cb: dict(color=BLUE, width=2, dash="dot")}
         if sec_idx and sec_idx in lines:
-            style[sec_idx] = dict(color="rgba(15,27,45,.75)", width=2)
+            style[sec_idx] = dict(color="rgba(236,238,240,.75)", width=2)
         for name, ln in style.items():
             fig.add_scatter(x=lines["Date"], y=lines[name], name=name, mode="lines",
                             line=dict(shape="spline", **ln), hovertemplate="%{y:.1f}<extra>" + name + "</extra>")
@@ -4445,8 +4447,8 @@ def stock_view():
                             marker=dict(symbol=["triangle-up" if m[2] > 0 else "triangle-down" for m in mk],
                                         color=[GREEN if m[2] > 0 else RED for m in mk],
                                         size=[10 + min(14, abs(m[2]) * 3) for m in mk], line=dict(color=T.BG, width=1.5)),
-                            customdata=[m[2] * 100 for m in mk], hovertemplate="Net trade %{IN(customdata):+,.0f} bps<extra>funds</extra>")
-        fig.add_hline(y=100, line=dict(color="rgba(15,27,45,.12)", width=1))
+                            customdata=[m[2] * 100 for m in mk], hovertemplate="Net trade %{customdata:+,.0f} bps<extra>funds</extra>")
+        fig.add_hline(y=100, line=dict(color="rgba(236,238,240,.12)", width=1))
         T.polish(fig, height=440)
         fig.update_layout(hovermode="x unified")
         chart(fig)
@@ -4467,7 +4469,7 @@ def stock_view():
     if len(o):
         fig = pgo.Figure(pgo.Bar(
             y=o["Fund"], x=o["active"] * 100, orientation="h", customdata=[["fund", f] for f in o["Fund"]],
-            marker=dict(color=[GOLD if a > 0 else "rgba(200,55,61,.85)" for a in o["active"]], line_width=0),
+            marker=dict(color=[GOLD if a > 0 else "rgba(219,138,130,.85)" for a in o["active"]], line_width=0),
             hovertext=[f"<b>{r.Fund}</b><br>Gap {IN((r.active) * 100):+,.0f} bps<br>Fund {r.fund_wt:.2f}% (via ETF {r.via:.2f}%)<br>{n_words(r.shares, r.fund_wt, r.via).removeprefix(' · ')}"
                        f"<br>{r.bench} {r.bench_wt:.2f}%" for r in o.itertuples(index=False)], hoverinfo="text",
             text=[C.pp(a) for a in o["active"]], textposition="outside", textfont=dict(size=11, color=MUTED),
@@ -4553,7 +4555,7 @@ def who_to_call_on_stock(co, v):
     if not rating:
         html('<p class="note">No rating on this stock, so there is nothing to ask.</p>')
     counts = df["ask"].value_counts()
-    html(C.kpi_row([f'<div class="glass kpi" style="border-top:3px solid {ASK_INK.get(a, MUTED)}"><div class="l">{a}</div>'
+    html(C.kpi_row([f'<div class="glass kpi"><div class="l">{a}</div>'
                     f'<div class="v" style="color:{ASK_INK.get(a, MUTED)}">{int(counts.get(a, 0))}</div>'
                     f'<div class="s">funds</div></div>' for a in ["BUY", "ACCUMULATE", "HOLD", "REDUCE", "SELL", "AVOID"]
                     if counts.get(a, 0) or a in ("BUY", "HOLD", "SELL")]))
@@ -4610,12 +4612,12 @@ def sector_view():
     if len(lines) > 1:
         fig = pgo.Figure()
         for name, ln in [(D.DEFAULT_BENCH, dict(color=BLUE, width=2, dash="dot")),
-                         (idx, dict(color="rgba(15,27,45,.75)", width=2)),
+                         (idx, dict(color="rgba(236,238,240,.75)", width=2)),
                          (f"{HOUSE} holdings", dict(color=GOLD, width=3.5))]:
             if name and name in lines:
                 fig.add_scatter(x=lines["Date"], y=lines[name], name=name, mode="lines",
                                 line=dict(shape="spline", **ln), hovertemplate="%{y:.1f}<extra>" + name + "</extra>")
-        fig.add_hline(y=100, line=dict(color="rgba(15,27,45,.12)", width=1))
+        fig.add_hline(y=100, line=dict(color="rgba(236,238,240,.12)", width=1))
         T.polish(fig, height=400)
         fig.update_layout(hovermode="x unified")
         chart(fig)
@@ -4625,7 +4627,7 @@ def sector_view():
         o = own.sort_values("active")
         fig = pgo.Figure(pgo.Bar(
             y=o["Fund"], x=o["active"] * 100, orientation="h",
-            marker=dict(color=[GOLD if a > 0 else "rgba(200,55,61,.85)" for a in o["active"]], line_width=0),
+            marker=dict(color=[GOLD if a > 0 else "rgba(219,138,130,.85)" for a in o["active"]], line_width=0),
             hovertext=[f"<b>{r.Fund}</b> · {r.FM}<br>Fund {r.fund_wt:.2f}% in {r.stocks} stocks · {r.bench} {r.bench_wt:.2f}%"
                        f"<br>Gap {IN((r.active) * 100):+,.0f} bps" for r in o.itertuples(index=False)], hoverinfo="text",
             text=[C.pp(a) for a in o["active"]], textposition="outside", textfont=dict(size=11, color=MUTED),
@@ -4758,13 +4760,13 @@ def page_compare():
     for col, (name, dates, lines, _) in zip(cols, sides):
         with col:
             fig = pgo.Figure()
-            pal = [GOLD, "rgba(15,27,45,.75)", BLUE]
+            pal = [GOLD, "rgba(236,238,240,.75)", BLUE]
             for i, (lab, v) in enumerate(lines.items()):
                 fig.add_scatter(x=dates, y=v, name=str(lab), mode="lines",
                                 line=dict(shape="spline", color=pal[min(i, 2)], width=3.2 if i == 0 else 2,
                                           dash=None if i < 2 else "dot"),
                                 hovertemplate="₹%{y:.1f}<extra>" + str(lab) + "</extra>")
-            fig.add_hline(y=100, line=dict(color="rgba(15,27,45,.12)", width=1))
+            fig.add_hline(y=100, line=dict(color="rgba(236,238,240,.12)", width=1))
             fig.update_yaxes(range=[lo - pad, hi + pad], tickprefix="₹")
             T.polish(fig, height=380)
             fig.update_layout(hovermode="x unified", legend=dict(orientation="h", y=-0.22, x=0.5, xanchor="center"))
@@ -4775,7 +4777,7 @@ def page_compare():
              'Part of the gap is the mandate, not the manager.</div>')
     if C.nz(pa) and C.nz(pb):
         lead, lag = (na, nb) if pa >= pb else (nb, na)
-        html(f'<div class="glass" style="text-align:center;margin-top:8px"><span class="gd" style="font-family:Playfair Display;'
+        html(f'<div class="glass" style="text-align:center;margin-top:8px"><span class="gd" style="'
              f'font-size:1.2rem">{C.esc(fmt(lead))}</span> beat {C.esc(fmt(lag))} by <b>{IN((abs(pa - pb)) * 100):,.0f} bps</b> '
              f'({max(pa, pb):+.1f}% vs {min(pa, pb):+.1f}%) over {C.mon(start)} – {C.mon(end)}</div>')
     level = CMP_LEVEL[mode]
@@ -4828,12 +4830,12 @@ def rtg_years_block(co):
     pe = [r.get(f"pe_{y}") for y in yrs]
     fig = pgo.Figure()
     fig.add_bar(x=tags, y=eps, name="EPS (₹)", marker_color=[T.GOLD_FILL if t_.endswith("E") else NAVY for t_ in tags],
-                opacity=.85, hovertemplate="%{x}: EPS ₹%{IN(y):,.1f}<extra></extra>")
+                opacity=.85, hovertemplate="%{x}: EPS ₹%{y:,.1f}<extra></extra>")
     fig.add_scatter(x=tags, y=pe, name="P/E (x)", yaxis="y2", mode="lines+markers+text",
                     text=[f"{v:.1f}x" if pd.notna(v) and v > 0 else "" for v in pe], textposition="top center",
                     line=dict(color=INK, width=2.5, shape="spline"), hovertemplate="%{x}: P/E %{y:.1f}x<extra></extra>")
     fig.update_layout(yaxis=dict(tickprefix="₹"), yaxis2=dict(overlaying="y", side="right", ticksuffix="x", showgrid=False))
-    T.polish(fig, height=330, title="EPS (navy = reported, bronze = estimate) and the P/E it implies at today's price")
+    T.polish(fig, height=330, title="EPS (blue = reported, teal = estimate) and the P/E it implies at today's price")
     chart(fig, key=f"plyrs_{bb}", table=t)
     perf = [(lab, r.get(c)) for lab, c in [("1M", "abs_1m"), ("3M", "abs_3m"), ("6M", "abs_6m"), ("12M", "abs_12m")]]
     rel = [(lab, r.get(c)) for lab, c in [("1M", "rel_1m"), ("3M", "rel_3m"), ("6M", "rel_6m"), ("12M", "rel_12m")]]
@@ -4937,19 +4939,19 @@ def bse500_universe():
                     for k in [f"{HS} holds · rated", f"{HS} holds · no rating", f"Rated · {HS} does not hold",
                               "Neither"]]))
     col = {f"{HS} holds · rated": T.GOLD_FILL, f"{HS} holds · no rating": NAVY,
-           f"Rated · {HS} does not hold": "#0E9384", "Neither": "#C9C1B4"}
+           f"Rated · {HS} does not hold": "#6DB7B3", "Neither": "#5C6772"}
     secs = u.groupby("Sector")["Weight"].sum()
     fig = pgo.Figure(pgo.Treemap(
         labels=list(secs.index) + [short(c) for c in u["Company"]],
         ids=list(secs.index) + list(u["Company"]),
         parents=[""] * len(secs) + list(u["Sector"]),
         values=list(secs.values) + list(u["Weight"]), branchvalues="total",
-        marker=dict(colors=["#EDE7DC"] * len(secs) + [col[s_] for s_ in u["Status"]], line=dict(width=1, color="#FBF8F2")),
+        marker=dict(colors=["#212831"] * len(secs) + [col[s_] for s_ in u["Status"]], line=dict(width=1, color="#171C23")),
         customdata=[[""] * 3] * len(secs) + u[["Status", "Rating", "Funds holding"]].astype(str).values.tolist(),
         hovertemplate="<b>%{label}</b><br>BSE 500 weight %{value:.2f}%<br>%{customdata[0]}<br>Rating: %{customdata[1]}"
                       " · funds holding: %{customdata[2]}<extra></extra>",
         texttemplate="%{label}", textfont=dict(size=11)))
-    T.polish(fig, height=620, title="Every BSE 500 name, sized by index weight · bronze = held & covered, navy = held only, "
+    T.polish(fig, height=620, title="Every BSE 500 name, sized by index weight · teal = held and covered, blue = held only, "
                                     "teal = rated only, grey = neither", legend=False)
     fig.update_layout(margin=dict(l=4, r=4, t=48, b=4))
     pick = st.segmented_control("Show", ["All 500", "Neither", f"Rated · {HS} does not hold", f"{HS} holds · no rating"],
@@ -5561,7 +5563,7 @@ def peer_valuation(co, v):
     peers["me"] = peers["BB code"] == bb
     peers = pd.concat([peers[peers["me"]], peers[~peers["me"]].sort_values("mcap_bn", ascending=False).head(5)])
     f1 = lambda x, suf="x": f"{x:.1f}{suf}" if C.nz(x) else "—"
-    body = "".join(f'<tr style="{"background:rgba(168,123,7,.08)" if r.me else ""}"><td><div class="cs-co">{C.esc(short(r.Company))}</div></td>'
+    body = "".join(f'<tr style="{"background:rgba(188,195,202,.08)" if r.me else ""}"><td><div class="cs-co">{C.esc(short(r.Company))}</div></td>'
                    f'<td>{C.esc(str(r.rating).upper()) if C.nz(r.rating) else "—"}</td><td class="num">{f1(r.pe_trailing)}</td>'
                    f'<td class="num">{f1(r.pb)}</td><td class="num">{f1(r.roe_forward, "%")}</td>'
                    f'<td class="num {C.sign_cls(r.upside) if C.nz(r.upside) else ""}">{f1(r.upside, "%")}</td></tr>'

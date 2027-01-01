@@ -1,23 +1,30 @@
-# Institutional Sales — theme
+# India Equity Desk: theme
 # Streamlit themes its own widgets and dataframes from this file, so the
 # palette lives here as well as in the app's CSS (ui/theme.py).
 
 [theme]
-base                      = "light"
-primaryColor              = "#0b1f3a"
-backgroundColor           = "#f6f3ec"
-secondaryBackgroundColor  = "#efe9df"
-textColor                 = "#1f1b16"
-linkColor                 = "#0b1f3a"
-borderColor               = "#e2dccf"
+base                      = "dark"
+primaryColor              = "#dfe3e7"
+backgroundColor           = "#10141a"
+secondaryBackgroundColor  = "#171c23"
+textColor                 = "#eceef0"
+linkColor                 = "#a9c6e3"
+borderColor               = "#2b333d"
+dataframeBorderColor      = "#222933"
+dataframeHeaderBackgroundColor = "#171c23"
 showWidgetBorder          = true
-baseRadius                = "small"
-font                      = "sans-serif"
+baseRadius                = "8px"
+font                      = "Archivo, sans-serif"
+
+[[theme.fontFaces]]
+family = "Archivo"
+url    = "app/static/archivo-latin.woff2"
+weight = "100 900"
 
 [theme.sidebar]
-backgroundColor           = "#fdfbf7"
-secondaryBackgroundColor  = "#efe9df"
-borderColor               = "#e2dccf"
+backgroundColor           = "#10141a"
+secondaryBackgroundColor  = "#212831"
+borderColor               = "#2b333d"
 
 [server]
 headless = true

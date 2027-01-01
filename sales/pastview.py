@@ -137,6 +137,7 @@ def page():
         H.html('<p class="mu">No old months on file yet.</p>')
         return
     of = _on_file(stamp)
+    H.lead(f"{len(stamp)} houses on file, month by month back to {when(of.index[0])}. Look up a stock to see who owned it when, or a fund to see what it held.")
     H.stat([("Oldest month", when(of.index[0]), H.many(int(of.iloc[0].notna().sum()), "house"), ""), ("Months", f"{len(of)}", f"to {when(of.index[-1])}", ""), ("Houses", f"{len(stamp)}", "life insurers and pension funds too", "")])
     st.write("")
     (a_fund if st.segmented_control("Look up", ["A stock", "A fund"], default="A stock", key="ph_kind", label_visibility="collapsed") == "A fund" else a_stock)(stamp)

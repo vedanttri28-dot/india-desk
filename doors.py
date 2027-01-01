@@ -14,10 +14,15 @@ HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top">
 <div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>
 <div class="hero"><button class="door" data-to="equities"><b>Equities</b><em>Research and valuation for fund managers</em></button>
 <button class="door" data-to="sales"><b>Sales</b><em>Fund holdings and call lists for institutional desks</em></button>
-<div class="say" aria-live="polite"><button class="back" hidden></button><h1></h1><p class="sub"></p><div class="acts"></div></div></div>
+<div class="say" aria-live="polite"><button class="back" hidden></button><h1 class="hd"></h1><p class="sub"></p><div class="acts"></div></div></div>
 <p class="key"><span><i></i>bought</span><span><i class="o"></i>sold</span><span class="when"></span></p>
 <div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section>
 <footer>Research only, not investment advice. Source: monthly portfolio disclosures of the fund houses, and AMFI.</footer></main>"""
+INSIDE = """<section class="pg in" aria-label="Money between fund houses and stocks"><canvas aria-hidden="true"></canvas>
+<div class="bar"><p class="key"><span><i></i>bought</span><span><i class="o"></i>sold</span><span class="when"></span></p>
+<div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house in the picture" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>
+<div class="say" aria-live="polite"><button class="back" hidden></button><h2 class="hd"></h2><p class="sub"></p><div class="acts"></div></div>
+<div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section></section>"""
 CSS = """<style>@font-face{font-family:Archivo;src:url(app/static/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 html,body,.stApp{background:#0c0c0c!important;color-scheme:dark}
 header[data-testid="stHeader"],footer,[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stStatusWidget"]{display:none!important}
@@ -61,8 +66,20 @@ def where(go):
     return to, {"provider": "home", "view": "houses"} if to == "sales" else {}
 
 
+def inside():
+    """The front page's picture within Sales, on What changed: the same trades, without the doors or the way to the research."""
+    draw = st.components.v2.component("money_map_in", html=INSIDE, css=(HERE / "front/map.css").read_text(encoding="utf-8"), js=(HERE / "front/map.js").read_text(encoding="utf-8"))
+    go = draw(key="map_in", data={**data(), "inside": True}, on_go_change=lambda: None).go
+    if isinstance(go, dict):
+        _, q = where({**go, "to": "sales"})
+        if "provider" in q:
+            st.session_state["provider"] = q["provider"]
+        st.query_params.from_dict(q)
+        st.rerun()
+
+
 def page(equities, sales):
-    st.set_page_config(page_title="India Equity Desk", layout="wide", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title="India Equity Desk", page_icon=str(HERE / "static/icon.png"), layout="wide", initial_sidebar_state="collapsed")
     st.html(CSS)
     draw = st.components.v2.component("money_map", html=HTML, css=(HERE / "front/map.css").read_text(encoding="utf-8"), js=(HERE / "front/map.js").read_text(encoding="utf-8"))
     ready_sales()

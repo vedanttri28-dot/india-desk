@@ -69,6 +69,7 @@ def page():
         H.html('<p class="mu">' + ("No headline of the last three days is about anything these stocks are tied to." if items else "Headlines are still loading. Open this again in a few seconds.") + "</p>")
         return
     ks = sorted(by, key=lambda k: -len(by[k]))
+    H.lead(f"{R.S[ks[0]][1]} leads the news of the last three days, with {H.many(len(by[ks[0]]), 'headline')}. {H.many(len(ks), 'subject')} in all touch stocks these funds own.")
     k = st.pills("Subject", ks, default=ks[0], key="im_k", format_func=lambda k: f"{R.S[k][1]} ({len(by.get(k, ()))})", label_visibility="collapsed") or ks[0]
     said = by[k][0][1]                                       # the newest headline speaks, even when it gives no direction
     H.html('<div class="nw">' + "".join(

@@ -57,7 +57,7 @@ class Gate(unittest.TestCase):
     def test_landing(self):
         at = run()
         self.assertFalse(at.exception, at.exception)
-        self.assertIn("Who do you want to reach today?", text(at))
+        self.assertIn('<h1 class="lp-h">Fund houses</h1>', text(at))
         keys = {b.key for b in at.button}
         self.assertLessEqual({"lp_go_icici", "lp_go_sbi"}, keys)
         for h in ("icici", "sbi", "nippon"):                              # every house: fetch and add a sheet
@@ -107,7 +107,11 @@ class Gate(unittest.TestCase):
         at.segmented_control(key="lp_which").set_value(f"No data yet ({len(wait)})").run()
         self.assertFalse(at.exception, at.exception)
         keys = {b.key for b in at.button}
-        self.assertLessEqual({f"dk_{k}_add" for k in wait}, keys)                 # every one of them can still be given a file
+        pick = at.selectbox(key="lp_wait_pick")                                 # every one of them can still be given a file: pick it, and its buttons are there
+        self.assertEqual(set(pick.options), {AMCS[k]["name"] for k in wait})
+        self.assertIn(f"dk_{pick.value}_add", keys)
+        pick.set_value(wait[-1]).run()
+        self.assertIn(f"dk_{wait[-1]}_add", {b.key for b in at.button})
         self.assertNotIn("dk_sbi_add", keys)
         self.assertEqual([k for k in PC.PROVIDERS if L.house_stats(k, L._mtime(k))["aum_cr"] == 0], [])
 

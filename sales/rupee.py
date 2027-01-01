@@ -38,8 +38,41 @@ def _cell(fmt):
     return show
 
 
-def dataframe(data, **k):
-    """st.dataframe, with every column whose format asks for commas (₹%,.0f cr) shown the Indian way. Sorting still goes by the number."""
+FIRST = 8                                                  # columns a table opens with; the rest are one press away
+
+
+def phone():
+    try:
+        return "Mobi" in (st.context.headers.get("User-Agent") or "")
+    except Exception:                                      # no visitor: a test or a script
+        return False
+
+
+def _lay(data, k, first=None):
+    """The first column stays in view when a table slides sideways (on a phone, or with every column shown), and a wide table opens with its first eight columns and a
+    switch for the rest. first: the columns to open with, when the first eight are not the ones that matter; () opens with all.
+    Returns the switch to draw under the table, or None. Nothing is ever taken out of the data."""
+    d = getattr(data, "data", data)                        # a styled table carries its figures in .data
+    if not isinstance(d, pd.DataFrame) or not d.columns.is_unique or k.get("column_order") is not None:
+        return None
+    cfg = dict(k.get("column_config") or {})
+    shown = [c for c in d.columns if c not in cfg or cfg[c] is not None]
+    sw = f"{k.get('key')}_all"
+    if k.get("hide_index") and len(shown) > 4 and (st.session_state.get(sw) or phone()) and all(isinstance(c, str) for c in shown):
+        c, v = shown[0], cfg.get(shown[0])
+        if v is None or isinstance(v, dict) and v.get("pinned") is None:
+            k["column_config"] = {**cfg, c: {**(v or {}), "pinned": True}}
+    if first == () or not k.get("key") or len(shown) <= FIRST + 1:        # hiding a single column would save nothing
+        return None
+    open_ = [c for c in first or shown[:FIRST] if c in shown]
+    if not st.session_state.get(sw):
+        k["column_order"] = open_
+    return sw, f"Show all {len(shown)} columns", "Also: " + ", ".join(str(c) for c in shown if c not in open_)
+
+
+def dataframe(data, first=None, **k):
+    """st.dataframe, laid out by _lay, with every column whose format asks for commas (₹%,.0f cr) shown the Indian way. Sorting still goes by the number."""
+    more = _lay(data, k, first)
     cfg, fns = dict(k.get("column_config") or {}), {}
     if isinstance(data, pd.DataFrame) and data.columns.is_unique and data.index.is_unique:
         for c, v in cfg.items():
@@ -49,4 +82,7 @@ def dataframe(data, **k):
                 cfg[c] = {**v, "type_config": {**t, "format": None}}
     if fns:
         k["column_config"], data = cfg, data.style.format(fns)
-    return st.dataframe(data, **k)
+    out = st.dataframe(data, **k)
+    if more:
+        st.toggle(more[1], key=more[0], help=more[2])
+    return out

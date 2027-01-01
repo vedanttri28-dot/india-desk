@@ -157,8 +157,8 @@ def open_calls(co=None):
     st.rerun()
 
 
-CARD = """<style>.st-key-rs_today { position:fixed; right:18px; bottom:18px; width:330px; max-width:calc(100vw - 36px); z-index:9990; background:#fff; border:1px solid #D9D2C5;
-border-left:4px solid #0B1F3A; border-radius:10px; padding:12px 14px 14px; box-shadow:0 6px 24px rgba(11,31,58,.16); gap:.45rem; }
+CARD = """<style>.st-key-rs_today { position:fixed; right:18px; bottom:18px; width:330px; max-width:calc(100vw - 36px); z-index:9990; background:#171C23; border:1px solid #2B333D;
+border-left:4px solid #7FAAD0; border-radius:10px; padding:12px 14px 14px; box-shadow:0 6px 24px rgba(127,170,208,.16); gap:.45rem; }
 .st-key-rs_today button { justify-content:flex-start; text-align:left; }
 .st-key-rs_today_x button { justify-content:center; padding:0; min-width:32px; }</style>"""
 
@@ -200,10 +200,10 @@ DAY = st.column_config.DateColumn(format="ddd D MMM")
 
 def _pick(d, key, cols, fmt):
     """A table whose clicked row is returned, to open its detail below."""
-    ev = rupee.dataframe(d[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-row",
+    ev = rupee.dataframe(d[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-cell",
                       height=min(520, 38 + 35 * max(len(d), 1)), column_config=fmt)
-    r = ev["selection"]["rows"]
-    return d.iloc[r[0]] if r and r[0] < len(d) else None
+    hit = ev["selection"]["cells"]                          # any cell of a row picks it, so no tick boxes
+    return d.iloc[hit[0][0]] if hit and hit[0][0] < len(d) else None
 
 
 @st.fragment(run_every="3s")
@@ -229,7 +229,7 @@ def weeks(ev):
     for sure, col, nm in ((True, T.NAVY, "Announced by the company"), (False, T.GOLD_FILL, "Expected")):
         n = w[w["sure"] == sure].groupby("week")["Company"].agg(["size", lambda s: ", ".join(map(short, s.head(6)))])
         n.columns = ["n", "names"]
-        fig.add_bar(x=n.index, y=n["n"], name=nm, marker=dict(color=col, line=dict(color="#fff", width=1)), customdata=n["names"],
+        fig.add_bar(x=n.index, y=n["n"], name=nm, marker=dict(color=col, line=dict(color=T.BG, width=1)), customdata=n["names"],
                     hovertemplate="<b>Week of %{x|%d %b}</b><br>%{y} names: %{customdata}…<extra>" + nm + "</extra>")
     T.polish(fig, height=250)
     fig.update_layout(barmode="stack", bargap=.35, legend=dict(orientation="h", y=1.14, x=0))
@@ -269,6 +269,7 @@ def season(order=tuple):
         wk = ev["Date"].dt.to_period("W-SUN").dt.start_time.value_counts()
         rtg = p[p["rating"].isin(H.BUY + H.SELL)]
         most = g.sort_values("pct").dropna(subset=["pct"])
+        H.lead(f"{len(p)} companies that these funds own report {'on the dates on file' if days > 365 else f'in the next {days} days'}. The busiest week starts {wk.index[0]:%d %b}, with {wk.iloc[0]} of them.")
         H.stat([("Reporting, every date on file" if days > 365 else f"Reporting in {days} days", f"{len(p)} companies", f"{int(p['sure'].sum())} announced, " + (f"{int((~p['sure']).sum())} expected" if full else "expected dates still loading"), ""),
                 ("Money riding on them", f"₹{IN(p['held_cr'].sum() / 1e5):,.1f} lakh cr", f"{p['held_cr'].sum() / total * 100:.0f}% of these funds" if total else "", ""),
                 ("Busiest week", f"{wk.index[0]:%d %b}", f"{wk.iloc[0]} held names report", ""),

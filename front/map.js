@@ -117,7 +117,7 @@ export default function (c) {
   const when = `${month(before(D.month))} to ${month(D.month)} portfolios, active funds only`;
   $(".when").textContent = when;
   function words() {
-    const h1 = $("h1"), sub = $(".sub"), acts = $(".acts"), back = $(".back"); acts.replaceChildren(); sub.replaceChildren(); back.hidden = !pick;
+    const h1 = $(".hd"), sub = $(".sub"), acts = $(".acts"), back = $(".back"); acts.replaceChildren(); sub.replaceChildren(); back.hidden = !pick;
     const act = (label, what, main) => { const b = el("button", main ? "main" : "", label); b.onclick = () => what(); acts.append(b); };
     if (!pick) {
       const o = sums[1].reduce((a, v, i) => v[4] > sums[1][a][4] ? i : a, 0);
@@ -131,12 +131,12 @@ export default function (c) {
       const [isin, title] = D.stocks[pick.i];
       any ? h1.replaceChildren(`${few(nu, "house")} bought ${title}, ${nd} sold`, ...tail) : h1.replaceChildren(`No house traded ${title}`);
       sub.append(any ? `${cr(up)} bought and ${cr(dn)} sold in all.` : "No trade between the last two portfolios.");
-      act("See who to call", () => root.go({to: "sales", stock: isin}), true); act("Read the research", () => root.go({to: "equities", stock: isin}), true);
+      act("See who to call", () => root.go({to: "sales", stock: isin}), true); if (!D.inside) act("Read the research", () => root.go({to: "equities", stock: isin}), true);
     } else {
       const [k, title, since] = D.houses[pick.i];
       any ? h1.replaceChildren(`${title} bought ${few(nu, "stock")} and sold ${nd}`, ...tail) : h1.replaceChildren(`${title} has no trades to show yet`);
       sub.append(any ? `${cr(up)} bought and ${cr(dn)} sold` + (since ? `. A month was not published, so some of this goes back to ${month(since)}.` : ` between its last two portfolios.`) : "It needs two published portfolios in a row.");
-      act("Open this house in Sales", () => root.go({to: "sales", house: k}), true);
+      act(D.inside ? "Open this house" : "Open this house in Sales", () => root.go({to: "sales", house: k}), true);
     }
     act("Show the whole market", () => show(null));
   }

@@ -74,6 +74,22 @@ class Together(unittest.TestCase):
             names = [d[("houses", "stocks")[side]][i][at] for i in top]
             self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
 
+    def test_page_styles_do_not_share_a_name(self):
+        """Every stylesheet of Equities is loaded on every page: a name laid out in two of them breaks one of the two pages."""
+        import re
+        from pathlib import Path
+        seen = {}
+        for f in ("assume", "buyers", "chain", "dcf", "deeds", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
+            p = Path(__file__).resolve().parents[1] / f"equities/web/assets/{f}.css"
+            css = re.sub(r"/\*.*?\*/", "", p.read_text(encoding="utf-8"), flags=re.S) if p.exists() else ""
+            for names, rules in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+                if re.search(r"display:\s*(grid|flex)|grid-template|list-style", rules):
+                    for n in names.split(","):
+                        if re.fullmatch(r"\.[a-z][\w-]*", n.strip()):
+                            seen.setdefault(n.strip(), set()).add(f)
+        self.assertGreater(len(seen), 20)
+        self.assertEqual({n: sorted(w) for n, w in seen.items() if len(w) > 1}, {})
+
     def test_every_house_and_stock_is_listed_under_the_picture(self):
         import doors
         d = doors.data()

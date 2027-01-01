@@ -101,7 +101,7 @@ document.addEventListener("alpine:init", () => Alpine.data("picker", (src, onpic
 window.deskPart = get => ({
   groups: [["My day", [["today", "My day"], ["results", "Results season"], ["moved", "What moved"], ["alerts", "Alerts"]]],
     ["Timeline", [["times", "Hits and misses"], ["mirror", "Blind spots"]]],
-    ["My fund", [["fund", "Portfolio"], ["marks", "My trades"], ["book", "Draft portfolio"]]],
+    ["My fund", [["fund", "Portfolio"], ["chain", "How it connects"], ["marks", "My trades"], ["book", "Draft portfolio"]]],
     ["Decide", [["hedging", "Hedging"], ["winners", "Past winners"], ["read", "Buy, wait or sell"], ["trade", "Check a trade"], ["dcf", "DCF cases"], ["assume", "What if sales move"], ["ideas", "Ideas with proof"], ["gaps", "Gaps and stories"], ["next", "What next"], ["lab", "Chart lab"]]],
     ["Companies", [["file", "Company page"], ["quant", "Quant"], ["calls", "Earnings calls"], ["deeds", "Promoters"], ["checks", "Accounts check"], ["ipo", "New listings (IPO)"], ["charts", "Chart scan"], ["screen", "Find companies"], ["stocks", "All stocks"]]],
     ["Rivals", [["sides", "Side by side"], ["ranks", "Rankings and NAV"], ["rivals", "Month by month"], ["buyers", "Who is buying what"], ["habits", "How managers pick"], ["houses", "Fund houses"], ["money", "Smart money"], ["boat", "Same boat"]]],

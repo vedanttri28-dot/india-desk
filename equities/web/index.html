@@ -241,6 +241,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <link rel="stylesheet" href="assets/deeds.css">
 <link rel="stylesheet" href="assets/sides.css">
 <link rel="stylesheet" href="assets/marks.css">
+<link rel="stylesheet" href="assets/chain.css">
 <link rel="stylesheet" href="assets/phone.css" media="(max-width:620px)">
 </head>
 <body x-data="app" x-effect="tint(hmSec)" :data-sec="hmSec" :class="[hue && 'wash', !rail && 'slim']" :style="hue ? `--house:${hue[0]}` : ''" @hashchange.window="route()" @keydown.window="keys($event)">
@@ -441,6 +442,10 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <div x-ins="insO('sales')"></div>
 </div></template></div>
 
+<div class="page" x-cloak x-show="tab === 'chain'"><template x-if="tab === 'chain'"><div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1>How it all connects</h1><p class="hsub">Each holding as a chain, from the world outside to its weight in your fund, and where the links do not agree.</p></div></header>
+  <div x-ins="insO('chain', [])"></div>
+</div></template></div>
 <div class="page" x-cloak x-show="tab === 'marks'"><template x-if="tab === 'marks'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1>Are my trades better or worse?</h1><p class="hsub">Every purchase and sale marked against the benchmark, against luck and against your rivals.</p></div></header>
   <div x-ins="insO('marks', [])"></div>
@@ -1264,8 +1269,9 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <template x-if="arg"><div>
     <header class="hh" :style="hero1"><p class="hk" x-text="[pg.tech ? pg.tech.sector : '', mine1 ? (mine1.w ? dk.name + ' holds ' + p2(mine1.w) + ' (' + wl0 + (mine1.est ? '; ' + p2(mine1.est) + ' estimated today, after price moves' : '') + ')' + (mine1.n ? ', ' + shn(mine1.n) : '') : 'Not in ' + dk.name) + (mine1.b ? ', benchmark ' + p2(mine1.b) : '') : ''].filter(Boolean).join('. ')"></p><div class="hrw"><div><h1 x-text="pg.tech?.name || pg.bro?.name || pg.fac?.name || nameOf(arg) || 'Stock file'"></h1><p class="hpl"><span x-text="symOf(arg) || pg.tech?.symbol"></span><span x-show="pg.tech" x-text="pg.tech ? '₹' + inr(pg.tech.price) + ' on ' + pg.tech.on : ''"></span></p></div>
       <div class="fha"><button class="act hot" x-show="fv !== 'assume'" @click="to('file', arg, 'assume')">What if sales move?</button><button class="act" @click="setTr({isin: arg, side: 'buy'})">Check a buy</button><button class="act" @click="setTr({isin: arg, side: 'sell'})">Check a sale</button><button class="act" @click="setVs(vs.a && vs.a !== arg ? {b: arg} : {a: arg}); to('trade', 'versus')">Compare</button><button class="act" @click="go('stock', arg)">Full record</button><span class="pk nar" x-data="picker('stocks', function(id) { this.fileGo(id) })"><input type="search" class="mini" x-model="w" @input="shown = true; i = 0" @focus="shown = true" @blur.debounce.150ms="shown = false" @keydown="key($event)" placeholder="Another company" aria-label="Open another company" role="combobox" :aria-expanded="shown && hits.length > 0" :aria-controls="uid"><ul x-show="shown && hits.length" :id="uid" role="listbox"><template x-for="(h, n) in hits" :key="h.id"><li role="option" :aria-selected="n === i" @mousedown.prevent="take(h)"><b x-text="h.t"></b><span x-text="h.s"></span></li></template></ul></span></div></div>
-      <div class="htb" role="group" aria-label="View"><template x-for="k in [['why', 'What happened'], ['proof', 'The proof'], ['buyers', 'Who is buying'], ['deeds', 'Promoters and payouts'], ['dcf', 'What is it worth'], ['assume', 'What if sales move'], ['quant', 'Quant'], ['chart', 'Chart'], ['numbers', 'Business'], ['books', 'Statements'], ['factors', 'What moves it'], ['owners', 'Owners, brokers'], ['papers', 'Calls, reports'], ['screener', 'Other sites']].filter(k => !(dks?.hide || []).includes('screener') || !['numbers', 'screener'].includes(k[0]))" :key="k[0]"><button :aria-pressed="fv === k[0]" @click="to('file', arg, k[0] === 'why' ? '' : k[0])" x-text="k[1]"></button></template></div></header>
+      <div class="htb" role="group" aria-label="View"><template x-for="k in [['chain', 'How it connects'], ['why', 'What happened'], ['proof', 'The proof'], ['buyers', 'Who is buying'], ['deeds', 'Promoters and payouts'], ['dcf', 'What is it worth'], ['assume', 'What if sales move'], ['quant', 'Quant'], ['chart', 'Chart'], ['numbers', 'Business'], ['books', 'Statements'], ['factors', 'What moves it'], ['owners', 'Owners, brokers'], ['papers', 'Calls, reports'], ['screener', 'Other sites']].filter(k => !(dks?.hide || []).includes('screener') || !['numbers', 'screener'].includes(k[0]))" :key="k[0]"><button :aria-pressed="fv === k[0]" @click="to('file', arg, k[0] === 'chain' ? '' : k[0])" x-text="k[1]"></button></template></div></header>
 
+    <template x-if="fv === 'chain'"><div style="margin-top:18px" x-ins="insO('chain1', [arg])"></div></template>
     <template x-if="fv === 'why'"><div style="margin-top:18px" x-ins="insO('why', [arg])"></div></template>
     <template x-if="fv === 'proof'"><div style="margin-top:18px" x-ins="insO('proof', [arg])"></div></template>
     <template x-if="fv === 'quant'"><div style="margin-top:18px" x-ins="insO('quant', [arg])"></div></template>
@@ -1810,6 +1816,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/deeds.js"></script>
 <script src="assets/sides.js"></script>
 <script src="assets/marks.js"></script>
+<script src="assets/chain.js"></script>
 <script src="assets/reveal.js"></script>
 <script src="assets/ipo.js"></script>
 <script src="assets/ranks.js"></script>

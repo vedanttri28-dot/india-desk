@@ -240,6 +240,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <link rel="stylesheet" href="assets/winners.css">
 <link rel="stylesheet" href="assets/deeds.css">
 <link rel="stylesheet" href="assets/sides.css">
+<link rel="stylesheet" href="assets/marks.css">
 <link rel="stylesheet" href="assets/phone.css" media="(max-width:620px)">
 </head>
 <body x-data="app" x-effect="tint(hmSec)" :data-sec="hmSec" :class="[hue && 'wash', !rail && 'slim']" :style="hue ? `--house:${hue[0]}` : ''" @hashchange.window="route()" @keydown.window="keys($event)">
@@ -440,6 +441,10 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <div x-ins="insO('sales')"></div>
 </div></template></div>
 
+<div class="page" x-cloak x-show="tab === 'marks'"><template x-if="tab === 'marks'"><div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1>Are my trades better or worse?</h1><p class="hsub">Every purchase and sale marked against the benchmark, against luck and against your rivals.</p></div></header>
+  <div x-ins="insO('marks', [])"></div>
+</div></template></div>
 <div class="page" x-cloak x-show="tab === 'sides'"><template x-if="tab === 'sides'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1>Side by side</h1><p class="hsub">Every rival of your segment, or any companies you like, as many as you want, on the same measures.</p></div></header>
   <div x-ins="insO('sides', [])"></div>
@@ -1804,6 +1809,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/winners.js"></script>
 <script src="assets/deeds.js"></script>
 <script src="assets/sides.js"></script>
+<script src="assets/marks.js"></script>
 <script src="assets/reveal.js"></script>
 <script src="assets/ipo.js"></script>
 <script src="assets/ranks.js"></script>

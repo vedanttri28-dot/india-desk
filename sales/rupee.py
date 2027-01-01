@@ -38,6 +38,15 @@ def _cell(fmt):
     return show
 
 
+PEOPLE = ("Manager", "Managers", "Who to call", "Who to call first")
+
+
+def team(v, fits=30):
+    """Ankit Pande & Sanjeev Sharma & Lokesh Garg is "Ankit Pande +2" when the whole list would be cut off."""
+    names = [x for x in re.split(r"\s+&\s+", v) if x] if isinstance(v, str) else []
+    return f"{names[0]} +{len(names) - 1}" if len(names) > 1 and len(v) > fits else "" if v is None or v is pd.NA or v != v else v
+
+
 FIRST = 8                                                  # columns a table opens with; the rest are one press away
 
 
@@ -80,6 +89,9 @@ def dataframe(data, first=None, **k):
             if c in data and re.fullmatch(r".*?%\+?,\.\df.*", str(t.get("format") or "")) and pd.api.types.is_numeric_dtype(data[c]):
                 fns[c] = _cell(t["format"])
                 cfg[c] = {**v, "type_config": {**t, "format": None}}
+        # only where the whole list stays one press away: the row opens the fund, or the switch for every column is there and not yet on
+        if (more or k.get("on_select")) and data.size < 200_000 and not (more and st.session_state.get(more[0])):
+            fns.update({c: team for c in PEOPLE if c in data})
     if fns:
         k["column_config"], data = cfg, data.style.format(fns)
     out = st.dataframe(data, **k)

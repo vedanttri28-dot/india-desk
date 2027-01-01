@@ -16,6 +16,7 @@ import streamlit as st
 
 import desk as DK
 import editor as ED
+import market as MK
 import provider_ctx as PC
 import ratings as RT
 import webdata as W
@@ -684,7 +685,7 @@ def _render():
                 st.button(VIEWS[k], key=f"lpv_{k}", type="primary" if k == v else "secondary", on_click=_view, args=(k,), width="stretch")
     with st.container(key="top_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
         html('<span class="dk-side" role="button" tabindex="0">Menu</span>')
-        html(f'<div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span>, <span class="dk-clock">{now:%H:%M}</span> IST</div>')
+        html(f'<div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span>, <span class="dk-clock">{now:%H:%M}</span> IST{MK.asof()}</div>')
         html('<span class="dk-fold-all">Minimise all</span>')
         with st.container(key="top_find"):
             import search as SR

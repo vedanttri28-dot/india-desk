@@ -142,7 +142,7 @@ def box(key, placeholder=None, scope=None):
     st.rerun()
 
 
-HOLDER = "🔍  Search any stock, sector, fund, manager or house"
+HOLDER = "Search any stock, sector, fund, manager or house"
 
 
 @RT.cached(max_entries=3)

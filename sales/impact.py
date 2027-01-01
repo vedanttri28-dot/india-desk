@@ -81,8 +81,8 @@ def page():
     n = (t["effect"] == "Helped").sum()
     H.head(f"{pick}: {n} rated {'stock' if n == 1 else 'stocks'} helped, {len(t) - n} hurt", ("the newest headline says so" if said else "the newest headline gives no direction, so choose one") + " · click a stock for every fund's position")
     r = S._pick(t.assign(Stock=t["Company"].map(short)), f"im_t_{k}_{pick}",
-                {"Stock": "Stock", "effect": "Effect", "rating": "House rating", "tp": "House target", "upside": "Upside", "why": "Why", "rests": "Rests on", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "url": "Filing"},
-                {"House target": H.num(format="₹%,.0f"), "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Why": st.column_config.Column(width=280), "Biggest holders": st.column_config.Column(width=300),
+                {"Stock": "Stock", "effect": "Effect", "rating": "Rating", "tp": "Target", "upside": "Upside", "why": "Why", "rests": "Rests on", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "url": "Filing"},
+                {"Target": H.num(format="₹%,.0f"), "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Why": st.column_config.Column(width=280), "Biggest holders": st.column_config.Column(width=300),
                  "Filing": st.column_config.LinkColumn(display_text="Open")})
     H.html('<p class="mu wh-n">The effect is the usual direction, not a forecast, and says nothing about size. "Filed figure" comes from the company\'s own report; "Rule of thumb" is how its sector normally reacts and has not been tested. '
            "A headline is sorted by fixed words. Ratings and targets are the house's own and do not change with the news.</p>")

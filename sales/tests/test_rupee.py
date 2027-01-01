@@ -38,6 +38,24 @@ class Tooltips(unittest.TestCase):
             self.assertNotIn("%{" + "IN(", p.read_text(encoding="utf-8"), p.name)
 
 
+class Headings(unittest.TestCase):
+    def test_a_long_note_keeps_every_part(self):
+        from ui import components as C
+        line, how = C.caption("their ten biggest positions · weight, number of shares and gap to the index · click to open")
+        self.assertEqual(line, "their ten biggest positions · click to open")
+        self.assertIn("<p>Weight, number of shares and gap to the index.</p>", how)
+        self.assertEqual(C.caption("short · and clear"), ("short · and clear", ""))
+
+
+class Teams(unittest.TestCase):
+    def test_a_long_list_of_managers_is_counted(self):
+        from rupee import team
+        self.assertEqual(team("Ankit Pande & Sanjeev Sharma & Lokesh Garg"), "Ankit Pande +2")
+        self.assertEqual(team("R Jain & S Shah"), "R Jain & S Shah")
+        self.assertEqual(team("A Very Long Name Of One Single Manager"), "A Very Long Name Of One Single Manager")
+        self.assertEqual([team(None), team(float("nan"))], ["", ""])
+
+
 class WideTables(unittest.TestCase):
     def test_first_column_is_pinned_and_the_rest_is_one_press_away(self):
         import pandas as pd

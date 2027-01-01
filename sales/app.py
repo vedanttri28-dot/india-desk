@@ -1089,7 +1089,7 @@ def _chart_find(fig, key):
     if len(uniq) < 6:
         return
     picks = st.multiselect("Find on this chart", uniq, key=f"cf_{key}", label_visibility="collapsed",
-                           placeholder=f"🔍  Find on this chart: type any of the {len(uniq)} names, pick several")
+                           placeholder=f"Find on this chart: type any of the {len(uniq)} names, pick several")
     if not picks:
         return
     P = set(picks)
@@ -2359,7 +2359,7 @@ def market_map(funds, key, who):
             ss[skey] = v
 
     st.selectbox(f"Find any of the {len(allv)} companies on this map", list(allv.index), index=None, key=pk,
-                 on_change=_on_pick_any, placeholder="🔍  Type a name or symbol…",
+                 on_change=_on_pick_any, placeholder="Type a name or symbol…",
                  format_func=lambda c: (any_label(c) if c.startswith("NSE:") else stock_label(c))
                  + f" · {kind_w.get(allv.loc[c, 'kind'], '')}"
                  + (f" · {float(allv.loc[c, 'w']):.2f}%" if allv.loc[c, "w"] else "")
@@ -3557,7 +3557,7 @@ def _ot_search(h, key):
     picked = st.multiselect(
         "Find sectors or stocks", opts, key=f"{key}_find",
         format_func=lambda x: f"▦  {x[5:]}  ·  sector" if x.startswith("SEC::") else f"{short(x)}  ·  {sec_of.get(x, '')}",
-        placeholder=f"🔍  Type a sector or stock: {len(secs)} sectors and {len(cos)} stocks · pick several to compare")
+        placeholder=f"Type a sector or stock: {len(secs)} sectors and {len(cos)} stocks · pick several to compare")
     return [x[5:] for x in picked if x.startswith("SEC::")], [x for x in picked if not x.startswith("SEC::")]
 
 
@@ -3727,7 +3727,7 @@ def portfolio_search(fm, funds):
                 for c, r in co_g.iterrows()})
     k = f"pf_search_{fm}"
     st.selectbox(f"Find any sector or stock in {fm}'s portfolio", opts, index=None, key=k,
-                 format_func=lambda x: lab.get(x, x), placeholder=f"🔍  Search {len(sec_g)} sectors and {len(co_g)} stocks "
+                 format_func=lambda x: lab.get(x, x), placeholder=f"Search {len(sec_g)} sectors and {len(co_g)} stocks "
                  f"in {fm.split()[0]}'s {n} fund{'s' if n > 1 else ''} (held or in their benchmarks)…")
     pick = ss.get(k)
     if not pick:

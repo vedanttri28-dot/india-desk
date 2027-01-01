@@ -24,6 +24,7 @@ import provider_ctx as PC
 import ratings as RT
 import shares as SH
 from signals import short
+from ui import components as C
 from ui import theme as T
 import rupee
 from rupee import IN
@@ -45,7 +46,8 @@ def lead(text):
 
 
 def head(title, note=""):
-    html(f'<div class="lp-sec"><h3>{_esc(title)}</h3><span class="m">{_esc(note)}</span></div>')
+    line, how = C.caption(note)
+    html(f'<div class="lp-sec"><h3>{_esc(title)}</h3><span class="m">{_esc(line)}</span></div>{how}')
 
 
 def _esc(s):
@@ -165,6 +167,14 @@ def last_move(r):
     if r.action == "Exit":
         return "sold out"
     return f"{r.trade * 100:+.0f} bps" if r.trade == r.trade else "no change"
+
+
+DOT = (6, 44)                                              # smallest and largest dot, in pixels
+
+
+def dot(cr_):
+    """Width of a fund's dot: its area goes by its assets."""
+    return cr_ ** .5 / 6
 
 
 def stat(items):
@@ -287,7 +297,7 @@ def lookup(key):
 
 def best_today():
     x = best_calls(books(), calls()) if len(books()) else pd.DataFrame()
-    head("The call to make at each house today", "Rating x how far the fund is from its benchmark, in rupees x upside · only stocks the fund's mandate allows")
+    head("The call to make at each house today", "one per house, strongest first · strength is the rating, times how far the fund is from its benchmark in rupees, times the upside · only stocks the fund's mandate allows")
     if x.empty:
         html('<p class="mu">No Buy or Sell where a fund is on the other side of it.</p>')
         return
@@ -452,18 +462,24 @@ def managers():
         for s, col, nm in ((True, GREEN, "Ahead of its benchmark"), (False, RED, "Behind it")):
             p = x[(x["g"] > 0) == s]
             fig.add_scatter(x=p["Active_share"], y=p["g"], mode="markers", name=nm, customdata=p[["house", "Fund"]].values,
-                            marker=dict(color=col, opacity=.72, line=dict(color="#fff", width=1), size=(p["aum_cr"].fillna(100).clip(lower=100) ** .5 / 6).clip(6, 44)),
+                            marker=dict(color=col, opacity=.72, line=dict(color=T.BG, width=1), size=dot(p["aum_cr"].fillna(100).clip(lower=100)).clip(*DOT)),
                             hovertext=[f"<b>{_esc(r.Fund)}</b> · {_esc(r.House)}<br>{_esc(r.FM)}<br>{r.g:+.1f} pp vs {_esc(r.benchmark)}<br>active share {r.Active_share:.0f}%"
                                        for r in p.itertuples()], hoverinfo="text")
         fig.update_xaxes(title="Active share: how different the book is from its benchmark", ticksuffix="%")
         fig.update_yaxes(title=f"Gap to its benchmark over {y}Y (pp{' a year' if y > 1 else ''})")
-        T.zero_line(T.polish(fig, height=460), "y")
+        T.zero_line(T.polish(fig, height=480), "y")
         fig.update_layout(legend=dict(orientation="h", y=1.08, x=0))
+        mid = float(x["Active_share"].median())
+        fig.add_vline(x=mid, line=dict(color=T.HAIR, width=1, dash="dot"))
+        for ax, ay, t in ((0, 1, "Close to the index,<br>and ahead"), (1, 1, "Different,<br>and ahead"), (0, 0, "Close to the index,<br>and behind"), (1, 0, "Different,<br>and behind")):
+            fig.add_annotation(xref="paper", yref="paper", x=ax, y=ay, text=t, showarrow=False, align="right" if ax else "left", xanchor="right" if ax else "left", yanchor="top" if ay else "bottom", font=dict(size=12.5, color=T.MUTED))
         ev = st.plotly_chart(fig, width="stretch", key=f"wm_dots_{md}_{y}", on_select="rerun", selection_mode="points", config={"displayModeBar": False})
         pts = ev["selection"]["points"]
         if pts and pts[0].get("customdata"):
             open_fund(*pts[0]["customdata"][:2])
-        html('<p class="mu wh-n">One dot per fund, sized by AUM. Click a dot to open it. Bottom right (different, and behind) is where a new idea is wanted most.</p>')
+        key = "".join(f'<span style="display:inline-flex;align-items:center;gap:7px;margin-right:16px"><i style="width:{s:.0f}px;height:{s:.0f}px;border-radius:50%;border:1.5px solid var(--muted)"></i>₹{IN(v):,.0f} cr</span>' for v in (1000, 10000, 50000) for s in [min(max(dot(v), DOT[0]), DOT[1])])
+        html(f'<p class="mu wh-n" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 0">Size of the fund:&nbsp;&nbsp;{key}</p>'
+             f'<p class="mu wh-n">One dot is one fund. Click it to open the fund. The dotted line is the middle fund, {mid:.0f}% different from its index. Bottom right, different and behind, is where a new idea is wanted most.</p>')
     head("Managers, by type of fund", "by fund size; a mid-cap and a pharma record are never blended")
     each = st.segmented_control("One line per", ["Team", "Manager"], default="Team", key="wm_each", help="Team: a fund run by three people is one line, so the sizes add up. Manager: it is on the line of each of the three.") == "Manager"
     people = d.assign(p=d["FM"].str.split(r"\s+&\s+") if each else [" & ".join(sorted(re.split(r"\s+&\s+", str(m)))) for m in d["FM"]]).explode("p")
@@ -492,7 +508,7 @@ def changes():
         st.info("No trades on file yet.")
         return
     m = d.groupby("house")["Month"].max().value_counts()
-    head("What the houses bought and sold", f"real trades in each house's latest month ({pd.Timestamp(m.index[0] + '-01'):%b %Y} for {m.iloc[0]} of {m.sum()}), active funds only, price moves removed, in rupees")
+    head("What the houses bought and sold", f"real trades, in rupees · from each house's latest month ({pd.Timestamp(m.index[0] + '-01'):%b %Y} for {m.iloc[0]} of {m.sum()}), active funds only, with price moves taken out")
     x = d.dropna(subset=["Since"]).drop_duplicates("house")
     x = x[(pd.PeriodIndex(x["Month"], freq="M") - 1).strftime("%Y-%m") != x["Since"]]
     if len(x):

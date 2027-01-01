@@ -11,6 +11,7 @@ Units are enforced here and nowhere else:
 from __future__ import annotations
 
 import html as _html
+import re
 
 import numpy as np
 import pandas as pd
@@ -79,11 +80,25 @@ def _one(s):
 SEC_N = [0]          # reset at the start of every page render (app.py)
 
 
-def section(title, caption="", shut=False):
+def caption(note, limit=85):
+    """(the short line beside a heading, the rest as html under "How this works"). A note is parts joined by " · ": the first says what
+    the section shows; a part that says what to click stays beside it, the others explain and can wait."""
+    parts = [x.strip() for x in str(note).split(" · ") if x.strip()]
+    if len(str(note)) <= limit or len(parts) < 2:
+        return str(note), ""
+    todo = [x for x in parts[1:] if re.match(r"click|tap|sort by", x, re.I)]
+    rest = [x for x in parts[1:] if x not in todo]
+    if not rest:
+        return str(note), ""
+    return " · ".join([parts[0], *todo]), ('<details class="how"><summary>How this works</summary>' + "".join(f"<p>{esc(x[0].upper() + x[1:])}{'' if x[-1] in '.?!' else '.'}</p>" for x in rest) + "</details>")
+
+
+def section(title, caption_="", shut=False):
     """A numbered section head: 01, 02 ... in mono, then the title. ui/fold.js folds what follows it; shut=True starts folded."""
     SEC_N[0] += 1
-    cap = f'<span class="cap">{esc(caption)}</span>' if caption else ""
-    return f'<div class="sec{" shut0" if shut else ""}"><span class="no">{SEC_N[0]:02d}</span><h2>{esc(title)}</h2>{cap}</div>'
+    short_, how = caption(caption_)
+    cap = f'<span class="cap">{esc(short_)}</span>' if short_ else ""
+    return f'<div class="sec{" shut0" if shut else ""}"><span class="no">{SEC_N[0]:02d}</span><h2>{esc(title)}</h2>{cap}</div>{how}'
 
 
 def page_header(title, accent, sub):

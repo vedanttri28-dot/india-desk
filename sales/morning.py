@@ -148,7 +148,7 @@ def panel():
     t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{IN(abs(v)):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
     f = t.iloc[0]
     H.lead(f"{H.many(len(t), 'call')} for today. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
-    H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: new broker ratings, results due, price moves, block deals")
+    H.head("Ten calls for today", "the best call at each house · a call moves up when something happened: a new broker rating, results due, a price move or a block deal")
     H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},
             {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})

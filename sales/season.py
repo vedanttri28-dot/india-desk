@@ -225,13 +225,17 @@ def brief(src):
 def weeks(ev):
     """Held names reporting in each of the next weeks."""
     w = ev.assign(week=ev["Date"].dt.to_period("W-SUN").dt.start_time)
-    fig = go.Figure()
-    for sure, col, nm in ((True, T.NAVY, "Announced by the company"), (False, T.GOLD_FILL, "Expected")):
+    fig, room = go.Figure(), .09 * w.groupby("week").size().max()          # a count is written inside a bar only when it fits
+    for sure, col, nm in ((True, T.NAVY, "Announced by the company"), (False, "#3E5872", "Expected")):                # one colour, lighter once it is certain
         n = w[w["sure"] == sure].groupby("week")["Company"].agg(["size", lambda s: ", ".join(map(short, s.head(6)))])
         n.columns = ["n", "names"]
         fig.add_bar(x=n.index, y=n["n"], name=nm, marker=dict(color=col, line=dict(color=T.BG, width=1)), customdata=n["names"],
+                    text=[v if v > room else "" for v in n["n"]], textposition="inside", insidetextanchor="middle", textangle=0, textfont=dict(size=12, color=T.BG if sure else T.INK),
                     hovertemplate="<b>Week of %{x|%d %b}</b><br>%{y} names: %{customdata}…<extra>" + nm + "</extra>")
-    T.polish(fig, height=250)
+    T.polish(fig, height=270)
+    for k, v in w.groupby("week").size().items():
+        fig.add_annotation(x=k, y=v, text=f"<b>{v}</b>", showarrow=False, yshift=11, font=dict(size=13, color=T.INK))
+    fig.update_yaxes(visible=False, range=[0, 1.14 * w.groupby("week").size().max()])
     fig.update_layout(barmode="stack", bargap=.35, legend=dict(orientation="h", y=1.14, x=0))
     fig.update_xaxes(tickformat="%d %b", tickvals=sorted(w["week"].unique()))
     st.plotly_chart(fig, width="stretch", key="rs_weeks", config={"displayModeBar": False})
@@ -245,7 +249,7 @@ def season(order=tuple):
     today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
     stamp = (H._stamp("ratings_book.csv.gz"), len(c), float(c["upside"].sum()))
     sym, ask, more = _held(stamp)
-    H.head("Result season, every fund house", "who holds what is about to report, and who to call before it does · announced dates come from NSE; expected ones from Yahoo or from last year, and can move")
+    H.head("Result season, every fund house", "who holds what is about to report, and who to call before it · announced dates come from NSE; expected ones from Yahoo or from last year, and can move")
     ss = st.session_state
     if ss.get("rs_open"):                                            # came here from the card of today's results, or from a stock
         a, b = st.columns([5, 1], vertical_alignment="center")
@@ -359,8 +363,8 @@ def diary(d, c, ev, sym, today, days):
     rated = st.toggle("Only stocks with a house rating", key="rs_rated") if t["rating"].ne("—").any() else False
     t = t[t["rating"] != "—"] if rated else t
     rupee.dataframe(t.assign(Stock=t["Company"].map(short), note=MK.notes(t)).rename(columns={
-        "Date": "Day", "what": "What", "rating": "House rating", "upside": "Upside", "note": "Note", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})
-        [["Day", "Stock", "What", "House rating", "Upside", "Note", "Funds holding", "Held", "Biggest holders", "From", "Notice"]], hide_index=True, width="stretch", key="rs_diary",
+        "Date": "Day", "what": "What", "rating": "Rating", "upside": "Upside", "note": "Note", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})
+        [["Day", "Stock", "What", "Rating", "Upside", "Note", "Funds holding", "Held", "Biggest holders", "From", "Notice"]], hide_index=True, width="stretch", key="rs_diary",
         height=min(620, 38 + 35 * max(len(t), 1)), column_config={"Day": DAY, "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Biggest holders": st.column_config.Column(width=330),
                                                                   "Notice": st.column_config.LinkColumn(display_text="Open")})
     H.html('<p class="mu wh-n">A call has a day here only when the company\'s notice says it in words. Many notices keep the date inside the attached letter: those are at the end, with a link to it. '

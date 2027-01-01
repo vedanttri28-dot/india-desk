@@ -59,6 +59,12 @@ def notes(d):
     return [STALE if odd(r, u) else "" for r, u in zip(d["rating"], d["upside"])]
 
 
+def asof():
+    """For the top of a page: which day's prices it uses."""
+    d = read()["day"]
+    return f" · prices as of {pd.Timestamp(d).day} {pd.Timestamp(d):%b %Y}" if d else ""
+
+
 def said():
     """The line under a table with an upside."""
     d = read()["day"]

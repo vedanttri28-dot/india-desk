@@ -384,7 +384,7 @@ def table():
     s, t = source(), E.load_coverage()
     word = {STREET: "Street consensus", MINE: "Your ratings"}[s]
     r = t["rating"].astype(str).str.title()
-    st.markdown(f'<div class="lp-sec"><h3>{word}</h3><span class="m">{about()}</span></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="lp-sec"><h3>{word}</h3><span class="m">one row per company · press a heading to sort</span></div>', unsafe_allow_html=True)
     if t.empty:
         return st.info("No ratings are loaded. Use the button above to add your own.")
     import who

@@ -98,7 +98,7 @@ def label(client):
 def panel(d, c):
     g, live = read(d)
     a = since(d)
-    H.head("Since the last portfolios: block and bulk deals", f"NSE's own list from {a.day} {a:%b}, name by name · a first look at this month, before holdings come out")
+    H.head("Since the last portfolios: block and bulk deals", f"NSE's own list from {a.day} {a:%b}, name by name · a first look at this month, before the houses publish their holdings")
     if g.empty:
         H.html('<p class="mu wh-n">NSE has not answered yet; this fills in by itself in a moment.</p>' if not live else '<p class="mu wh-n">No block or bulk deals yet this month.</p>')
         return

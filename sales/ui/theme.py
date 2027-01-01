@@ -181,7 +181,7 @@ section[data-testid="stSidebar"] > div {{ background: transparent !important; }}
 .stApp div.st-key-top_head > div:has(.st-key-top_find) {{ flex: 1 0 100% !important; width: 100% !important; order: 9; }}
 .stApp div.st-key-top_find, .stApp div.st-key-top_find > div, .stApp div.st-key-top_find [data-testid="stSelectbox"] {{ width: 100% !important; }}
 .stApp div.st-key-top_find {{ padding: 0 0 10px 0; }}
-.st-key-top_find [data-baseweb="select"] > div {{ background: #171C23 !important; }}
+.stApp .st-key-top_find .react-aria-ComboBox > div {{ background: #171C23 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2398A1AA' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='m10.6 10.6 3.4 3.4'/%3E%3C/svg%3E") no-repeat 12px center !important; padding-left: 28px !important; }}
 /* Streamlit pins block width to 100%, which undid the -32px bleed on the right: min-width wins over width */
 .st-key-top_head {{ min-width: calc(100% + 64px) !important; max-width: none !important; box-sizing: border-box !important; }}
 /* the brand's wrapper was 9px tall, so the text hung below the tab labels' centre line */
@@ -782,6 +782,11 @@ a {{ color: #A9C6E3 !important; text-decoration-color: rgba(169,198,227,.4); }}
 .mt-major {{ color: #10141A; }}
 /* blocks that hold only a script or a style take no room at the top of the page */
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > :is(:has(> .st-key-way), :has(> .st-key-top_keep_place), :has(> .st-key-top_fx), :has(.lp-top)) {{ position: absolute !important; }}
+/* what a section leaves out of its heading */
+.how {{ margin: -4px 0 14px; color: var(--muted); font-size: .84rem; line-height: 1.5; max-width: 78ch; }}
+.how summary {{ display: inline-flex; align-items: center; min-height: 24px; cursor: pointer; color: var(--dim); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 4px; list-style: none; }}
+.how summary::-webkit-details-marker {{ display: none; }} .how summary:hover, .how[open] summary {{ color: var(--ink); }}
+.how p {{ margin: 4px 0 0 !important; }} .dk-shut + .how {{ display: none; }}
 /* the product name heads the menu; who is signed in goes to its foot */
 [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> .st-key-signed), [data-testid="stSidebarUserContent"] .st-key-signed {{ order: 99; margin-top: 22px; }}
 .st-key-side_nav p.dk-brand {{ display: block !important; font-size: 1.08rem; padding-left: 12px; }} .st-key-side_nav .dk-brand .sep {{ margin: 0 7px; }}

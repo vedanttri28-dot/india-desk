@@ -109,7 +109,7 @@ def flows(con):
 
 def parts(con, key, i, S):
     """The eight parts. v: 1 points up, -1 points down, 0 neither, None not known."""
-    r, u, name = S["res"].get(i), S["uni"].get(i) or {}, S["fact"][i]["name"]
+    r, u, name = S["res"].get(i), S["uni"].get(i) or {}, N.person(i, con)
     out = {}
     put = lambda k, v, big, line, tab: out.__setitem__(k, {"k": k, "name": PART[k], "v": v, "big": big, "line": line, "tab": tab})
     # the world outside
@@ -262,7 +262,7 @@ def whole(con, key, S):
         L = links(p, fo, S["res"].get(i))
         know = [p[k]["v"] for k in ("firm", "words", "inside", "funds", "share", "need") if p[k]["v"] is not None]
         bad = [l for l in L if l["v"] < 0]
-        rows.append({"isin": i, "name": S["fact"][i]["name"], "w": p["you"]["w"], "b": p["you"]["b"], "v": {k: p[k]["v"] for k in PART}, "big": {k: p[k]["big"] for k in PART}, "up": sum(v > 0 for v in know), "down": sum(v < 0 for v in know), "of": len(know), "clash": len(bad), "say": [l["say"] for l in bad]})
+        rows.append({"isin": i, "name": N.person(i, con), "w": p["you"]["w"], "b": p["you"]["b"], "v": {k: p[k]["v"] for k in PART}, "big": {k: p[k]["big"] for k in PART}, "up": sum(v > 0 for v in know), "down": sum(v < 0 for v in know), "of": len(know), "clash": len(bad), "say": [l["say"] for l in bad]})
     rows.sort(key=lambda r: -max(r["w"], r["b"]))
     big = [r for r in rows if r["w"] >= 1]
     agst = [r for r in rows if r["w"] - r["b"] >= .5 and r["down"] - r["up"] >= 2]
@@ -282,7 +282,7 @@ def one(con, key, i, S):
     p, fo = parts(con, key, i, S)
     r = S["res"].get(i)
     L = links(p, fo, r)
-    name = S["fact"][i]["name"]
+    name = N.person(i, con)
     know = {k: p[k]["v"] for k in ("firm", "words", "inside", "funds", "share", "need") if p[k]["v"] is not None}
     u, d = [PART[k] for k, v in know.items() if v > 0], [PART[k] for k, v in know.items() if v < 0]
     one_ = lambda x: "s" if len(x) == 1 and x[0] not in (PART["funds"], PART["inside"]) else ""

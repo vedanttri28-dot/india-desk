@@ -12,7 +12,7 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
   ov: null, ovf: false, ovq: "", on: 0, ovs: "",                                                                        // overlap of paper picks
   past_q: JSON.parse(localStorage.getItem("searches") || "[]"),
   q: "", asof: "", list: [], found: null, busy: false, n: 0,
-  init() {
+  init() { get("nicks").then(r => this.nick = r).catch(() => {});
     this.load();
     setInterval(() => document.hidden || this.load(), 60000);
     document.addEventListener("visibilitychange", () => document.hidden || this.load());
@@ -122,6 +122,7 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
     const rank = {good: 3, bad: 3, mixed: 2, none: 1}, by = {proj: t => rank[t.tone] * 100 + Math.abs(t.proj?.move || 0), move: t => t.move ?? -99, size: t => t.size}[this.ssort];
     return this.sx.tiles.filter(t => (!this.sconf || (this.sconf === "H" ? ["HIGH"] : ["HIGH", "MEDIUM"]).includes(t.weight.band)) && (!this.sdir || t.tone === this.sdir)).sort((a, b) => by(b) - by(a) || b.size - a.size);
   },
+  nick: {}, coName(s) { return this.nick[s] || s; },
   async names() { if (!this.list.length) try { this.list = await get("names"); } catch { this.say("The stock list did not load."); } },
   kind(isin) { const c = this.d?.cards.find(c => c.isin === isin); return c ? c.badge : this.d?.avoid.some(a => a.isin === isin) ? "Avoid" : ""; },
   get rows() {

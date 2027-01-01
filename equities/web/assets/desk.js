@@ -144,7 +144,7 @@ window.deskPart = get => ({
   sortBy(id, k) { const c = this.so[id]; this.so[id] = c && c[0] === k ? [k, -c[1]] : [k, -1]; },
   sorted(id, rows) { const c = this.so[id]; if (!c) return rows || []; const v = r => r[c[0]] ?? null; return [...rows].sort((a, b) => { const x = v(a), y = v(b); return x === null ? 1 : y === null ? -1 : (typeof x === "string" ? x.localeCompare(y) : x - y) * c[1]; }); },
   arrow(id, k) { const c = this.so[id]; return c && c[0] === k ? (c[1] < 0 ? "descending" : "ascending") : "none"; },
-  setTheme() { this.theme = this.theme === "light" ? "dark" : "light"; if (this.theme === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme; document.querySelector("meta[name=theme-color]").content = this.theme === "light" ? "#F6F3EC" : "#101416"; localStorage.setItem("look", this.theme); },
+  setTheme() { this.theme = this.theme === "light" ? "dark" : "light"; if (this.theme === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme; document.querySelector("meta[name=theme-color]").content = this.theme === "light" ? "#F4F5F7" : "#10141A"; localStorage.setItem("look2", this.theme); },
   get houses() { return this.boats.filter(b => b.type === "Fund house").sort((a, b) => (b.size || 0) - (a.size || 0)); },
   get hue() { if (this.onDesk && this.dkhouse) return HOUSE[this.dkhouse.name] || null; const e = this.tab === "money" && this.arg === "xray" && this.sub ? this.xr : this.tab === "boat" && this.arg !== "mix" ? this.bt : null; return (e && HOUSE[e.house || e.name]) || null; },
   paint: n => { const c = HOUSE[n] || ["#4F5663", "#4F5663", "#2B3140"]; return `background:linear-gradient(120deg,${c[1]},${c[2]})`; },

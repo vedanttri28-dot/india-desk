@@ -179,7 +179,7 @@ def whole(con, key):
     rows = []
     for r in every(con):
         a = after(con, r["isin"], r["on"][:7]) if r["k"] != "dividend" else {}
-        rows.append({**r, "name": F[r["isin"]]["name"], "w": r1(W.get(r["isin"], (0, 0))[0], 2), "b": r1(W.get(r["isin"], (0, 0))[1], 2), "a": r1(a.get(12)) if a else None, "next": r["on"] > day})
+        rows.append({**r, "name": N.person(r["isin"], con), "w": r1(W.get(r["isin"], (0, 0))[0], 2), "b": r1(W.get(r["isin"], (0, 0))[1], 2), "a": r1(a.get(12)) if a else None, "next": r["on"] > day})
     rows = [r for r in rows if r["k"] != "dividend" or r["w"] or r["b"] or r["to"] >= f"{int(day[:4]) - 1}{day[4:]}"]
     net = defaultdict(float); lo = E.prices(con).index[-7]
     for (i, m), v in market(con).items():
@@ -190,7 +190,7 @@ def whole(con, key):
         H = ((DC.tables(i) or {}).get("shareholding") or {}).get("Promoters") or {}
         q = [(c, H[c]) for c in H if c != "_"]
         if len(q) >= 5 and i in F:
-            who.append({"isin": i, "name": F[i]["name"], "sector": F[i]["sector"], "was": q[-5][1], "now": q[-1][1], "on": q[-1][0], "q": r1(q[-1][1] - q[-2][1], 2), "y": r1(q[-1][1] - q[-5][1], 2), "net": r1(net.get(i), 2), "w": r1(W.get(i, (0, 0))[0], 2), "b": r1(W.get(i, (0, 0))[1], 2)})
+            who.append({"isin": i, "name": N.person(i, con), "sector": F[i]["sector"], "was": q[-5][1], "now": q[-1][1], "on": q[-1][0], "q": r1(q[-1][1] - q[-2][1], 2), "y": r1(q[-1][1] - q[-5][1], 2), "net": r1(net.get(i), 2), "w": r1(W.get(i, (0, 0))[0], 2), "b": r1(W.get(i, (0, 0))[1], 2)})
     S = {r["k"]: r for r in study(con)}
     return {"found": True, "kinds": {k: list(v) for k, v in KIND.items()}, "rows": rows, "study": study(con), "knew": knew(con), "who": who, "say": lead(S, knew(con)), "day": T.day(day), "src": SRC}
 

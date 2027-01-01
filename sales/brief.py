@@ -140,7 +140,7 @@ def panel():
         f = facts(x, c, perf[perf["house"] == h] if len(perf) else perf, {r.Company: (r.Date, r.sure) for r in ev.itertuples()}, I.subjects(items or [], set(ln["subject"])), ln, sym)
         text, note, private = plain(f), "", DK._private(h)
         if G.key() and ED.name() and not private:
-            if st.button("Write it out with Gemini", key="br_go", help="Sends the facts below to Google: scheme names, weights, house ratings and targets. No manager's name and no contact."):
+            if st.button("Write it out with Gemini", key="br_go", help="Sends the facts below to Google: scheme names, weights, ratings and targets. No manager's name and no contact."):
                 st.session_state["br_for"] = (h, p)
             if st.session_state.get("br_for") == (h, p):
                 try:

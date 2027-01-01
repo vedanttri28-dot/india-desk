@@ -60,7 +60,7 @@ def page():
     d, c, ln = H.books(), H.calls(), links()
     H.head("What the news moves", "today's macro headlines, the rated stocks each one touches, and the funds holding them")
     if d.empty or c.empty or ln.empty:
-        H.html('<p class="mu">This page needs the house ratings, and none are loaded here.</p>')
+        H.html('<p class="mu">This page needs ratings, and none are loaded here.</p>')
         return
     items, _ = W.all_headlines(tuple(W.load_feeds()))
     by, sym = subjects(items or [], set(ln["subject"])), S.symbols()
@@ -85,7 +85,7 @@ def page():
                 {"Target": H.num(format="₹%,.0f"), "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Why": st.column_config.Column(width=280), "Biggest holders": st.column_config.Column(width=300),
                  "Filing": st.column_config.LinkColumn(display_text="Open")})
     H.html('<p class="mu wh-n">The effect is the usual direction, not a forecast, and says nothing about size. "Filed figure" comes from the company\'s own report; "Rule of thumb" is how its sector normally reacts and has not been tested. '
-           "A headline is sorted by fixed words. Ratings and targets are the house's own and do not change with the news.</p>")
+           "A headline is sorted by fixed words. Ratings and targets are the ones named at the top of this page and do not change with the news.</p>")
     if r is not None:
         H.head(f"{short(r['Company'])}, every fund's position")
         H.one_stock(d, c, r["Company"])

@@ -360,7 +360,7 @@ def diary(d, c, ev, sym, today, days):
     H.head("Results and calls, day by day", "result dates and the calls companies have told NSE about · who holds each stock")
     if calls is None:
         _calls_loading()
-    rated = st.toggle("Only stocks with a house rating", key="rs_rated") if t["rating"].ne("—").any() else False
+    rated = st.toggle("Only stocks with a rating", key="rs_rated") if t["rating"].ne("—").any() else False
     t = t[t["rating"] != "—"] if rated else t
     rupee.dataframe(t.assign(Stock=t["Company"].map(short), note=MK.notes(t)).rename(columns={
         "Date": "Day", "what": "What", "rating": "Rating", "upside": "Upside", "note": "Note", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})

@@ -385,7 +385,7 @@ def value(f, t, d, val, lst, of, sym):
         if s in F.index:
             r = F.loc[s]
             row = {"stock": short(co), "P/E, last 12 months": show(r, "pe_ttm", "x"), "P/E, next year": show(r, "pe_fwd", "x"), "P/B": show(r, "pb", "x"), "EV/EBITDA": show(r, "ev_ebitda", "x")}
-            lst(f"{VALUE} of {short(co)}: no house rating, so analysts' consensus from Yahoo, which has no FY29", [row])
+            lst(f"{VALUE} of {short(co)}: analysts' consensus from Yahoo, which has no FY29", [row])
     if f["stock"] or val is None or val.empty:
         return
     bbs = d[(d["w"] > 0) & (d["Sector"].isin(f["sector"]) if f["sector"] else True)].groupby("BB")["held_cr"].sum()
@@ -500,7 +500,7 @@ safe = lambda t: t.replace("$", "\\$").replace("~", "\\~")
 def show(tables):
     for title, rows in tables:
         st.markdown(f"**{safe(title)}**")
-        rupee.dataframe(pd.DataFrame(rows).rename(columns=lambda k: k[0].upper() + k[1:]).fillna(""), hide_index=True, width="stretch", height=min(460, 38 + 35 * len(rows)))
+        rupee.dataframe(pd.DataFrame(rows).rename(columns=lambda k: {"house rating": "Rating", "house target": "Target"}.get(k, k[0].upper() + k[1:])).fillna(""), hide_index=True, width="stretch", height=min(460, 38 + 35 * len(rows)))
 
 
 def links(f, n):
@@ -572,4 +572,4 @@ def page():
         st.rerun()
     H.html('<p class="mu wh-n">' + ("Gemini words the answers. It is sent your question and the tables shown, with fund managers' published names, never PMS or AIF holdings. With a free key, Google may read this. "
                                     "Each sentence is checked against the tables, but a true figure can still sit beside the wrong word, so look before you quote. " if ai else
-                                    "Tables about a stock or a sector list everybody, index funds aside; the others list the biggest rows. ") + "Ratings and targets are the house's.</p>")
+                                    "Tables about a stock or a sector list everybody, index funds aside; the others list the biggest rows. ") + "Ratings and targets are the ones named at the top of this page.</p>")

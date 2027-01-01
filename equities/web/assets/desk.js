@@ -104,7 +104,7 @@ window.deskPart = get => ({
     ["My fund", [["fund", "Portfolio"], ["book", "Draft portfolio"]]],
     ["Decide", [["hedging", "Hedging"], ["read", "Buy, wait or sell"], ["trade", "Check a trade"], ["dcf", "DCF cases"], ["assume", "What if sales move"], ["ideas", "Ideas with proof"], ["gaps", "Gaps and stories"], ["next", "What next"], ["lab", "Chart lab"]]],
     ["Companies", [["file", "Company page"], ["quant", "Quant"], ["calls", "Earnings calls"], ["checks", "Accounts check"], ["ipo", "New listings (IPO)"], ["charts", "Chart scan"], ["screen", "Find companies"], ["stocks", "All stocks"]]],
-    ["Rivals", [["ranks", "Rankings and NAV"], ["rivals", "Month by month"], ["houses", "Fund houses"], ["money", "Smart money"], ["boat", "Same boat"]]],
+    ["Rivals", [["ranks", "Rankings and NAV"], ["rivals", "Month by month"], ["buyers", "Who is buying what"], ["habits", "How managers pick"], ["houses", "Fund houses"], ["money", "Smart money"], ["boat", "Same boat"]]],
     ["Market", [["markets", "Markets"], ["sales", "Vehicle sales"], ["ahead", "What if oil moves"], ["drivers", "Outside forces"], ["sectors", "Sectors"], ["supply", "Supply chain"], ["links", "Transmission"], ["news", "News flow"]]],
     ["Look up", [["library", "Library"], ["sites", "Useful websites"], ["sources", "Sources"], ["excel", "Excel"]]],
     ...window.CLIENT ? [] : [["Records", [["score", "Scorecard"], ["method", "Methodology"], ["audit", "Audit"]]]]],

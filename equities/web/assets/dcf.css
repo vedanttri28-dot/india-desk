@@ -12,5 +12,4 @@ td.dch{background:var(--raise2);font-weight:600}.dct td{font-weight:600}td.dcc{o
 @media (max-width:620px){.asw.dcw li{grid-template-columns:104px minmax(0,1fr) 98px}.dcs li>*{grid-template-columns:104px minmax(0,1fr) 72px 44px;gap:8px;font-size:13px}.asr.dcl{grid-template-columns:minmax(96px,1.2fr) minmax(60px,1.2fr) 66px 44px}}
 @media (prefers-reduced-motion:reduce){.dcs .ct i{transition:none}}
 .itw table.t :is(td,th).dr{text-align:right}.itw table.t td.dr{font-family:var(--mono);letter-spacing:-.035em}.itw table.t :is(td,th).dr:not(:last-child){padding-right:14px}
-.hh .link{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
 .ins .link[hidden]{display:none}.hh .link+.link{margin-left:14px}

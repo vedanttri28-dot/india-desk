@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import assume
 import dcf
 import results
+import habits
+import buyers
 import boat as B
 import bonds
 import calls
@@ -42,7 +44,7 @@ from core import mechanical
 
 ROOT = Path(__file__).resolve().parents[1]
 OWN = N.mark(Path(__file__))
-NAMES = {"f_times", "f_mirror", "f_proof", "f_claims", "f_lab", "f_labs", "f_next", "f_screener", "f_bonds", "f_list", "f_sites", "f_sales", "f_quant", "f_edge", "f_team", "f_assume", "f_dcf", "f_results", "f_calls", "f_checks", "f_ipo", "f_ranks", "f_guide", "f_ask", "f_span", "f_trades"}
+NAMES = {"f_times", "f_mirror", "f_proof", "f_claims", "f_lab", "f_labs", "f_next", "f_screener", "f_bonds", "f_list", "f_sites", "f_sales", "f_quant", "f_edge", "f_team", "f_assume", "f_dcf", "f_results", "f_habits", "f_buyers", "f_calls", "f_checks", "f_ipo", "f_ranks", "f_guide", "f_ask", "f_span", "f_trades"}
 BOOK = ROOT / "data/screener.db"
 PARTS = [("analysis", "Pros, cons and growth"), ("peers", "Peers"), ("quarters", "Quarterly results"), ("profit-loss", "Profit and loss"), ("balance-sheet", "Balance sheet"), ("cash-flow", "Cash flow"), ("ratios", "Ratios"), ("shareholding", "Shareholding"), ("documents", "Documents"), ("chart", "Price chart")]
 
@@ -145,6 +147,10 @@ def route(con, name, key, one):
         return sites.page(con, i)
     if name == "f_list":
         return shortlist.page(con, key)
+    if name == "f_buyers":
+        return buyers.page(con, key, i if ok else None, int(one("n") or 3) if (one("n") or "3").isdigit() else 3)
+    if name == "f_habits":
+        return habits.page(con, key, one("who") or None)
     if name == "f_results":
         return results.page(con, key)
     if name in ("f_assume", "f_dcf", "f_calls", "f_checks"):
@@ -190,6 +196,8 @@ def warm(con, key):
     assume.page(con, key)
     dcf.page(con, key)
     results.page(con, key)
+    habits.page(con, key)
+    buyers.page(con, key)
     calls.page(con, key)
     checks.page(con, key)
     ipo.page(con, key)

@@ -99,7 +99,7 @@ document.addEventListener("alpine:init", () => Alpine.data("picker", (src, onpic
 })));
 
 window.deskPart = get => ({
-  groups: [["My day", [["today", "My day"], ["moved", "What moved"], ["alerts", "Alerts"]]],
+  groups: [["My day", [["today", "My day"], ["results", "Results season"], ["moved", "What moved"], ["alerts", "Alerts"]]],
     ["Timeline", [["times", "Hits and misses"], ["mirror", "Blind spots"]]],
     ["My fund", [["fund", "Portfolio"], ["book", "Draft portfolio"]]],
     ["Decide", [["hedging", "Hedging"], ["read", "Buy, wait or sell"], ["trade", "Check a trade"], ["dcf", "DCF cases"], ["assume", "What if sales move"], ["ideas", "Ideas with proof"], ["gaps", "Gaps and stories"], ["next", "What next"], ["lab", "Chart lab"]]],

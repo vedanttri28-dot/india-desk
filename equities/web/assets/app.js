@@ -17,7 +17,7 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
     setInterval(() => document.hidden || this.load(), 60000);
     document.addEventListener("visibilitychange", () => document.hidden || this.load());
     this.startIns(); this.gdKeep(); this.route(); this.startTerm(); this.startOwn(); this.startKeep();
-    setTimeout(() => this.loadDesks().then(() => this.loadAlerts()), 400); setInterval(() => document.hidden || this.loadAlerts(), 600000); if (this.bp) this.loadBook();
+    setTimeout(() => this.loadDesks().then(() => { this.loadAlerts(); setTimeout(() => window.resPop?.(this.insF), 900); }), 400); setInterval(() => document.hidden || this.loadAlerts(), 600000); if (this.bp) this.loadBook();
     get("overlap").then(r => { this.ovs = r.level === "High" ? r.short : ""; }).catch(() => {});
     addEventListener("resize", () => { this.view?.type === "flow" && this.draws(); this.drawMap(); });
   },

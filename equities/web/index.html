@@ -234,6 +234,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <link rel="stylesheet" href="assets/trades.css">
 <link rel="stylesheet" href="assets/span.css">
 <link rel="stylesheet" href="assets/dcf.css">
+<link rel="stylesheet" href="assets/results.css">
 <link rel="stylesheet" href="assets/phone.css" media="(max-width:620px)">
 </head>
 <body x-data="app" x-effect="tint(hmSec)" :data-sec="hmSec" :class="[hue && 'wash', !rail && 'slim']" :style="hue ? `--house:${hue[0]}` : ''" @hashchange.window="route()" @keydown.window="keys($event)">
@@ -434,6 +435,10 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <div x-ins="insO('sales')"></div>
 </div></template></div>
 
+<div class="page" x-cloak x-show="tab === 'results'"><template x-if="tab === 'results'"><div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1>Results season</h1><p class="hsub">How each company your fund holds did in its latest quarter, what the share did next, and what that did to your fund.</p></div></header>
+  <div x-ins="insO('results', [])"></div>
+</div></template></div>
 <div class="page" x-cloak x-show="tab === 'dcf'"><template x-if="tab === 'dcf'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1 x-text="arg ? 'What is ' + (nameOf(arg) || 'this company') + ' worth?' : 'What is it worth?'"></h1><p class="hsub">A DCF, the cash a company should make in future counted in today's money. Switch the case or change any term, and see where each term comes from.</p></div><p x-show="arg"><button class="link" @click="to('dcf')">All companies</button> <button class="link" @click="to('file', arg)">Its company page</button></p></header>
   <div x-ins="insO(arg ? 'dcf' : 'dcfs', arg ? [arg] : [])"></div>
@@ -1766,6 +1771,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/desks.js"></script>
 <script src="assets/assume.js"></script>
 <script src="assets/dcf.js"></script>
+<script src="assets/results.js"></script>
 <script src="assets/reveal.js"></script>
 <script src="assets/ipo.js"></script>
 <script src="assets/ranks.js"></script>

@@ -104,6 +104,8 @@ def tables(i):
     f = lambda x: float(m[0].replace(",", "")) if (m := re.search(r"-?[\d,]*\.?\d+", x or "")) else None
     out = {}
     for k, t in (json.loads(zlib.decompress(r[0]))["tables"] if r else {}).items():
+        if not t:
+            continue
         out[k] = {x[0].split(" Share of")[0]: {c: f(v) for c, v in zip(t["cols"], x[1:]) if f(v) is not None} for x in t["rows"]}
         out[k]["_"] = t["cols"]
     return out

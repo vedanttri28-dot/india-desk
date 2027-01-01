@@ -265,7 +265,7 @@ def finish(C, i, sym, w, tg, rate="w"):
     for n in published()[0]["notes"]:
         if n["symbol"] == sym and n["broker"] not in seen:
             seen.add(n["broker"])
-            C.append([f"b{len(seen)}", f"{n['broker']}'s rates", f"Its own past, with the rates {n['broker']} printed in its valuation of {T.day(n['on'])}.", {rate: n["rate"], "tg": n["grow"]}, {rate: f"{n['broker']}, {T.day(n['on'])}, page {n['page']}", "tg": "The same page"}])
+            C.append([f"b{len(seen)}", f"{n['broker']}'s rates", f"Its own past, with the rates {n['broker']} printed in its valuation of {T.day(n['on'])}" + (f", which used them for {n['part']}." if n.get("part") else "."), {rate: n["rate"], "tg": n["grow"]}, {rate: f"{n['broker']}, {T.day(n['on'])}, page {n['page']}", "tg": "The same page"}])
     return [dict(zip(("id", "name", "say", "set", "why"), c)) for c in C]
 
 

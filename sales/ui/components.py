@@ -17,6 +17,7 @@ import pandas as pd
 
 import shares as SH
 from ui.theme import GOLD, GREEN, RED
+from rupee import IN
 
 POSITIVE = {"BUY", "ACCUMULATE"}
 NEGATIVE = {"REDUCE", "SELL"}
@@ -43,7 +44,7 @@ def pct(x, d=2):
 
 def pp(x, d=2):
     """A percentage-point difference shown in basis points (1pp = 100 bps). d is kept for old callers."""
-    return f"{x * 100:+,.0f} bps" if nz(x) else "—"
+    return f"{IN(x * 100):+,.0f} bps" if nz(x) else "—"
 
 
 def mult(x, d=1):
@@ -51,7 +52,7 @@ def mult(x, d=1):
 
 
 def cr(x):
-    return f"₹{x:,.0f} cr" if nz(x) else "—"
+    return f"₹{IN(x):,.0f} cr" if nz(x) else "—"
 
 
 def bps(x):
@@ -59,7 +60,7 @@ def bps(x):
 
 
 def rupee(x):
-    return f"₹{x:,.0f}" if nz(x) else "—"
+    return f"₹{IN(x):,.0f}" if nz(x) else "—"
 
 
 def mon(d):

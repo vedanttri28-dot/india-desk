@@ -16,6 +16,7 @@ import ratings as RT
 import webdata as W
 import who as H
 from signals import short
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 N, LOOK = 10, 120              # calls shown; the best calls considered for them
@@ -29,7 +30,7 @@ def broker_news(today):
     back, out = {i: bb for bb, i in MK.codes().items()}, {}
     for i, said in MK.read()["views"].items():
         for b, v in said.items():
-            for when, what in ((v.get("rating_on"), f"{b} says {str(v['rating']).title()}" if v["rating"] else ""), (v.get("target_on"), f"{b} set a target of ₹{v['target']:,.0f}" if v["target"] else "")):
+            for when, what in ((v.get("rating_on"), f"{b} says {str(v['rating']).title()}" if v["rating"] else ""), (v.get("target_on"), f"{b} set a target of ₹{IN(v['target']):,.0f}" if v["target"] else "")):
                 d = pd.to_datetime(when, errors="coerce")
                 if what and pd.notna(d) and today - pd.Timedelta(days=FRESH) <= d <= today and i in back:
                     best = out.get(back[i])
@@ -53,7 +54,7 @@ def reasons(r, news, due, quotes, big, today):
     others = [b for b in big.get(r.Company, []) if b["house"] != r.house and (b["cr"] > 0) == buy]
     if others:
         b = max(others, key=lambda b: abs(b["cr"]))
-        out.append((2, f"{b['who']} {'bought' if b['cr'] > 0 else 'sold'} ₹{abs(b['cr']):,.0f} cr on {b['date'].day} {b['date']:%b}"))
+        out.append((2, f"{b['who']} {'bought' if b['cr'] > 0 else 'sold'} ₹{IN(abs(b['cr'])):,.0f} cr on {b['date'].day} {b['date']:%b}"))
     if r.trade == r.trade and abs(r.trade) >= .1 and (r.trade > 0) != buy:
         out.append((1, f"they {'sold' if r.trade < 0 else 'added'} {abs(r.trade) * 100:.0f} bps last month"))
     return sorted(out, reverse=True, key=lambda t: t[0])
@@ -144,7 +145,7 @@ def panel():
     if t.empty:
         return
     t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
-    t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{abs(v):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
+    t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{IN(abs(v)):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
     H.head("Ten calls for today", "The best calls, one per house, moved up by what happened: new broker ratings, results due, price moves, block deals")
     H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},

@@ -27,6 +27,8 @@ TAG = {"icici": "ICICI Prudential Life · insurer", "sbi": "SBI Life Insurance �
        "invesco": "Invesco Mutual Fund · AMC"}
 WHAT = {"icici": "Equity ULIP funds", "sbi": "Equity ULIP funds", "invesco": "Equity schemes"}
 from providers.amc_registry import AMCS as _AMCS  # noqa: E402  AMCs onboarded through the standard adapter
+import rupee
+from rupee import IN
 for _id, _c in _AMCS.items():
     ACCENT.setdefault(_id, (_c["accent"][0], _c["accent"][1], _c["accent"][1]))
     TAG.setdefault(_id, f"{_c['house']} · {_c.get('kind', 'AMC')}")
@@ -107,8 +109,8 @@ def _fmt(lab, q):
     if lab == "USD/INR":
         return f"₹{p:.2f}"
     if lab in ("BRENT", "GOLD", "SILVER"):
-        return f"${p:,.2f}"
-    return f"{p:,.0f}" if p >= 1000 else f"{p:,.2f}"
+        return f"${IN(p):,.2f}"
+    return f"{IN(p):,.0f}" if p >= 1000 else f"{IN(p):,.2f}"
 
 
 CSS = """<style>
@@ -202,7 +204,7 @@ def _house_card(key):
     s = house_stats(key, _mtime(key))
     v = lambda x, f="{:,}": "—" if x is None else f.format(x)
     span = (f"{s['first']:%b %Y} → {s['last']:%b %Y}" if s["first"] is not None and pd.notna(s["first"]) else "no data on file")
-    aum = "—" if s["aum_cr"] is None else (f"₹{s['aum_cr'] / 1e5:,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{s['aum_cr']:,.0f} cr")
+    aum = "—" if s["aum_cr"] is None else (f"₹{IN(s['aum_cr'] / 1e5):,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{IN(s['aum_cr']):,.0f} cr")
     if s["aum_cr"] is None and s["funds"]:                  # some insurers print weights and no rupee values: there is nothing to add up
         aum = "Top holdings only" if _AMCS.get(key, {}).get("partial") else "Weights only"
     aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else "fund size not in its files" if s["aum_cr"] is None else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
@@ -482,7 +484,7 @@ def reports_panel():
         return
     for rep in reps[:12]:
         title = rep.get("headline") or rep["file"]
-        meta = " · ".join(x for x in [rep.get("company"), rep.get("rating"), (f"TP ₹{rep['tp']:,.0f}" if rep.get("tp") else ""),
+        meta = " · ".join(x for x in [rep.get("company"), rep.get("rating"), (f"TP ₹{IN(rep['tp']):,.0f}" if rep.get("tp") else ""),
                                       f"added {rep['added']}"] if x)
         with st.expander(f"{title}  ·  {meta}"):
             html(f'<p class="mu" style="font-size:12.5px">5 points · {_esc(rep.get("how", ""))} · {_esc(rep["file"])}</p>')
@@ -540,7 +542,7 @@ def updates_panel():
              f'<b>{_esc(r.kind)}</b> {_esc(r.what)} <span class="mu">{_esc(r.detail)}</span></div>')
     with st.expander("Months on file, every house"):
         t = [(PC.PROVIDERS[k]["name"], s["last"], s["months"], s["funds"], _due(s["last"])) for k in by_size() for s in [house_stats(k, _mtime(k))]]
-        st.dataframe(pd.DataFrame(t, columns=["House", "Latest month", "Months", "Funds", "Status"]), hide_index=True, width="stretch",
+        rupee.dataframe(pd.DataFrame(t, columns=["House", "Latest month", "Months", "Funds", "Status"]), hide_index=True, width="stretch",
                      column_config={"Latest month": st.column_config.DateColumn(format="MMM YYYY")})
 
 
@@ -578,7 +580,7 @@ def month_log(key):
         st.caption("Not on file in between: " + ", ".join(gaps))
     old = ms["Last updated"] == "before the log"
     t = ms.assign(Month=pd.to_datetime("01 " + ms["Month"]), **{"Last updated": ms["Last updated"].mask(old, "before 22 Dec 2026"), "How": ms["How"].mask(old, "loaded before the log began")})
-    st.dataframe(t, hide_index=True, width="stretch", height=min(560, 38 + 35 * len(t)), key=f"ml_{key}",
+    rupee.dataframe(t, hide_index=True, width="stretch", height=min(560, 38 + 35 * len(t)), key=f"ml_{key}",
                  column_config={"Month": st.column_config.DateColumn(format="MMM YYYY"), "Rows": st.column_config.NumberColumn(format="localized", help="holdings lines read that month"),
                                 "How": st.column_config.Column("Where it came from", width=260)})
     ED.download("Download", ms.to_csv(index=False).encode("utf-8-sig"), f"{key}_months.csv", key=f"ml_dl_{key}")

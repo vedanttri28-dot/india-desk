@@ -22,6 +22,7 @@ import threading
 from datetime import datetime
 
 import pandas as pd
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORTS = os.path.join(HERE, "assets", "desk_reports.json")
@@ -873,7 +874,7 @@ def sbi_fetch(start=None, end=None):
             keep_added("sbi")
             prices(log)
             added = sorted(mon() - before, key=lambda m: pd.Timestamp("01 " + m))
-            log(f"sbi_data.csv rebuilt: {len(out):,} rows" + (f", new months: {', '.join(added)}" if added else ""))
+            log(f"sbi_data.csv rebuilt: {IN(len(out)):,} rows" + (f", new months: {', '.join(added)}" if added else ""))
             if n["ok"] or added:
                 # keep GitHub in step (when a token is configured), so a Cloud copy shows the same months
                 for rel in ("sbi_data.csv", "sbi_hybrid.csv", "data/sbi/fund_factsheet.csv", "data/sbi/fund_top_sectors.csv",

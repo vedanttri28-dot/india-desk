@@ -18,6 +18,8 @@ import webdata as W
 import who as H
 from signals import short
 from ui import theme as T
+import rupee
+from rupee import IN
 
 WINDOWS = (7, 14, 30, 45, 366)
 BIGGEST = 400                # the names Yahoo is asked about, by money held; every stock rated is asked about too
@@ -101,7 +103,7 @@ def plan(d, c, ev):
     top = k[k["gap"] > H.NEAR].sort_values("gap_cr", na_position="first").drop_duplicates("Company", keep="last").set_index("Company")[who_]
     top = top[~top.index.isin(best.index)]
     p = p.join(pd.concat([q for q in (best, top) if len(q)]) if len(best) or len(top) else best).reindex(columns=[*p.columns, *who_, "ask_cr"])    # no ratings on file: no ask column to join
-    p["call"] = [("Buy " if v > 0 else "Trim ") + f"₹{abs(v):,.0f} cr" if v == v else "biggest overweight" if isinstance(f, str) else "nobody is overweight"
+    p["call"] = [("Buy " if v > 0 else "Trim ") + f"₹{IN(abs(v)):,.0f} cr" if v == v else "biggest overweight" if isinstance(f, str) else "nobody is overweight"
                  for v, f in zip(p["ask_cr"].astype(float), p["Fund"])]
     p["rating"], p["upside"] = p["BB"].map(c["rating"]).fillna("—"), p["BB"].map(c["upside"])
     p = p.reset_index().merge(ev[["Company", "Date", "src", "sure"]], on="Company")
@@ -120,7 +122,7 @@ def by_house(d, c, ev):
     g["big"] = g["house"].map(big.set_index("house")["Company"])
     b = H.best_calls(d[d["Company"].isin(ev["Company"].dropna())], c)
     b = b.drop_duplicates("house").set_index("house") if len(b) else pd.DataFrame(columns=["Company", "ask_cr", "FM"])
-    g["call"] = [f"{'Buy' if b.at[h, 'ask_cr'] > 0 else 'Trim'} {short(b.at[h, 'Company'])}, ₹{abs(b.at[h, 'ask_cr']):,.0f} cr" if h in b.index else "—" for h in g["house"]]
+    g["call"] = [f"{'Buy' if b.at[h, 'ask_cr'] > 0 else 'Trim'} {short(b.at[h, 'Company'])}, ₹{IN(abs(b.at[h, 'ask_cr'])):,.0f} cr" if h in b.index else "—" for h in g["house"]]
     g["FM"] = g["house"].map(b["FM"]).fillna("")
     return g
 
@@ -198,7 +200,7 @@ DAY = st.column_config.DateColumn(format="ddd D MMM")
 
 def _pick(d, key, cols, fmt):
     """A table whose clicked row is returned, to open its detail below."""
-    ev = st.dataframe(d[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-row",
+    ev = rupee.dataframe(d[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key=key, on_select="rerun", selection_mode="single-row",
                       height=min(520, 38 + 35 * max(len(d), 1)), column_config=fmt)
     r = ev["selection"]["rows"]
     return d.iloc[r[0]] if r and r[0] < len(d) else None
@@ -268,7 +270,7 @@ def season(order=tuple):
         rtg = p[p["rating"].isin(H.BUY + H.SELL)]
         most = g.sort_values("pct").dropna(subset=["pct"])
         H.stat([("Reporting, every date on file" if days > 365 else f"Reporting in {days} days", f"{len(p)} companies", f"{int(p['sure'].sum())} announced, " + (f"{int((~p['sure']).sum())} expected" if full else "expected dates still loading"), ""),
-                ("Money riding on them", f"₹{p['held_cr'].sum() / 1e5:,.1f} lakh cr", f"{p['held_cr'].sum() / total * 100:.0f}% of these funds" if total else "", ""),
+                ("Money riding on them", f"₹{IN(p['held_cr'].sum() / 1e5):,.1f} lakh cr", f"{p['held_cr'].sum() / total * 100:.0f}% of these funds" if total else "", ""),
                 ("Busiest week", f"{wk.index[0]:%d %b}", f"{wk.iloc[0]} held names report", ""),
                 ("Rating on", f"{len(rtg)} of them", f"{rtg['rating'].isin(H.BUY).sum()} buys, {rtg['rating'].isin(H.SELL).sum()} sells", ""),
                 ("Next rating to report", H._esc(short(rtg["Company"].iloc[0])) if len(rtg) else "—", f"{rtg['Date'].iloc[0]:%a %d %b}, Rated {rtg['rating'].iloc[0]}" if len(rtg) else "", ""),
@@ -355,7 +357,7 @@ def diary(d, c, ev, sym, today, days):
         _calls_loading()
     rated = st.toggle("Only stocks with a house rating", key="rs_rated") if t["rating"].ne("—").any() else False
     t = t[t["rating"] != "—"] if rated else t
-    st.dataframe(t.assign(Stock=t["Company"].map(short), note=MK.notes(t)).rename(columns={
+    rupee.dataframe(t.assign(Stock=t["Company"].map(short), note=MK.notes(t)).rename(columns={
         "Date": "Day", "what": "What", "rating": "House rating", "upside": "Upside", "note": "Note", "funds": "Funds holding", "cr": "Held", "who": "Biggest holders", "src": "From", "link": "Notice"})
         [["Day", "Stock", "What", "House rating", "Upside", "Note", "Funds holding", "Held", "Biggest holders", "From", "Notice"]], hide_index=True, width="stretch", key="rs_diary",
         height=min(620, 38 + 35 * max(len(t), 1)), column_config={"Day": DAY, "Upside": H.num(format="%+.0f%%"), "Held": H.CR, "Biggest holders": st.column_config.Column(width=330),
@@ -398,6 +400,6 @@ def own(d, c, every, sym):
         rows.append(dict(house=(PC.PROVIDERS.get(h) or AMCS.get(h) or {}).get("name", h), co=short(n), how="the house itself" if itself else "owns it, or part of it", Date=e["Date"] if e is not None else pd.NaT, day=f"{e['Date']:%a %d %b %Y}" if e is not None else "not known yet",
                          src=e["src"] if e is not None else "", houses=held["houses"].get(n, 0), rating=c["rating"].get(bb, "—") if isinstance(bb, str) else "—"))
     t = pd.DataFrame(rows).sort_values(["Date", "house"], na_position="last")
-    st.dataframe(t.rename(columns={"house": "Fund house", "co": "Reporting company", "how": "Relation", "day": "Reports", "src": "Date from", "houses": "Houses holding it", "rating": "Rating"})
+    rupee.dataframe(t.rename(columns={"house": "Fund house", "co": "Reporting company", "how": "Relation", "day": "Reports", "src": "Date from", "houses": "Houses holding it", "rating": "Rating"})
                  [["Reports", "Fund house", "Reporting company", "Relation", "Rating", "Houses holding it", "Date from"]],
                  hide_index=True, width="stretch", key="rs_own", height=min(620, 38 + 35 * len(t)))

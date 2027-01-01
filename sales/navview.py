@@ -17,6 +17,8 @@ import provider_ctx as PC
 
 import who as H
 from ui import theme as T
+import rupee
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PQ, NAMES = os.path.join(HERE, "assets", "nav.pq"), os.path.join(HERE, "assets", "nav_schemes.csv")
@@ -128,7 +130,7 @@ def race(d, w, me, rivals, months):
             xs += [*t, None]
             ys += [*g[c], None]
         fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(31,27,22,.13)", width=1), hoverinfo="skip", name=f"{len(rest)} other funds of this type")
-    fig.add_scatter(x=t, y=g.median(axis=1), mode="lines", name="The middle fund", line=dict(color=T.DIM, width=2, dash="dot"), hovertemplate="The middle fund  ₹%{y:,.0f}<extra></extra>")
+    fig.add_scatter(x=t, y=g.median(axis=1), mode="lines", name="The middle fund", line=dict(color=T.DIM, width=2, dash="dot"), hovertemplate="The middle fund  ₹%{IN(y):,.0f}<extra></extra>")
     for c in [r for r in rivals if r in ok] + [me]:
         mine = c == me
         fig.add_scatter(x=t, y=g[c], mode="lines", name=label(d, c), line=dict(color=T.NAVY if mine else RIVALS[rivals.index(c)], width=3.6 if mine else 2),
@@ -137,7 +139,7 @@ def race(d, w, me, rivals, months):
     fig.update_layout(hovermode="x unified", margin=dict(r=12, t=20), legend=dict(y=-.12, yanchor="top", x=0))
     fig.update_yaxes(title="₹100 became", tickprefix="₹")
     end = g[me].iloc[-1]
-    fig.add_annotation(x=t[-1], y=end, text=f"<b>₹{end:,.0f}</b>", showarrow=False, xanchor="right", yshift=14, font=dict(color=T.INK, size=13))
+    fig.add_annotation(x=t[-1], y=end, text=f"<b>₹{IN(end):,.0f}</b>", showarrow=False, xanchor="right", yshift=14, font=dict(color=T.INK, size=13))
     return fig
 
 
@@ -240,7 +242,7 @@ def every(d, w):
     x = x[(x["FM"] + " " + x["House"] + " " + x["Fund"]).str.lower().str.contains(find, regex=False)] if find else x
     x = x.sort_values("aum_cr", ascending=False)
     pct = st.column_config.NumberColumn(format="%+.1f%%")
-    st.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "rtg", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
+    rupee.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "rtg", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
         columns={"FM": "Manager", "type": "Type", "line": "Last 2 years", "rtg": "Place, 1Y", "nav": "NAV", "aum_cr": "AUM"}), hide_index=True, width="stretch", height=520, key="nv_all",
         column_config={**{k: pct for k in ("1M", "3M", "6M", "1Y", "3Y", "5Y", "10Y")}, "Last 2 years": st.column_config.LineChartColumn(), "NAV": st.column_config.NumberColumn(format="₹%.2f"),
                        "AUM": H.CR})

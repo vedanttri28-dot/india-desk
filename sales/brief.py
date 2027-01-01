@@ -19,6 +19,7 @@ import season as S
 import webdata as W
 import who as H
 from signals import short
+from rupee import IN
 
 RULES = """You write a one-page brief that a broker reads before phoning a fund manager in India. You get FACTS as JSON. Use nothing else: no knowledge of your own about any company, fund or person.
 
@@ -49,7 +50,7 @@ def facts(x, c, perf, due, by, ln, sym):
     aum = x.drop_duplicates("Fund").set_index("Fund")["aum"]
     out = {"funds": [], "stocks": {}, "news": []}
     for f, a in aum.sort_values(ascending=False, na_position="last").items():
-        r = {"scheme": f, **({"size": f"₹{a:,.0f} cr"} if a == a else {})}
+        r = {"scheme": f, **({"size": f"₹{IN(a):,.0f} cr"} if a == a else {})}
         p = perf[perf["Fund"] == f] if len(perf) else perf
         if len(p) and p["gap1"].iloc[0] == p["gap1"].iloc[0]:
             r["1 year against its benchmark"] = f"{p['gap1'].iloc[0]:+.1f} pp"
@@ -61,19 +62,19 @@ def facts(x, c, perf, due, by, ln, sym):
         if bb in c.index and "house rating" not in s:
             q = c.loc[bb]
             s["house rating"] = str(q["rating"])
-            s.update({"house target": f"₹{q['tp']:,.0f}", "upside to the house target": f"{q['upside']:+.0f}%"} if q["tp"] == q["tp"] and q["upside"] == q["upside"] else {})
+            s.update({"house target": f"₹{IN(q['tp']):,.0f}", "upside to the house target": f"{q['upside']:+.0f}%"} if q["tp"] == q["tp"] and q["upside"] == q["upside"] else {})
         if co in due:
             s["results"] = f"{due[co][0]:%d %b %Y}" + ("" if due[co][1] else ", expected, not announced")
         s.update(more)
     best = H.best_calls(x, c)
     for r in (best.drop_duplicates("Company").head(5) if len(best) else best).itertuples():
-        add(r.Company, r.BB, **{"the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about ₹{abs(r.ask_cr):,.0f} cr in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%"})
+        add(r.Company, r.BB, **{"the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about ₹{IN(abs(r.ask_cr)):,.0f} cr in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%"})
     t = x.dropna(subset=["trade_cr"])
     for r in t.loc[t["trade_cr"].abs().sort_values(ascending=False).index].drop_duplicates("Company").head(4).itertuples():
-        add(r.Company, r.BB, **{"last month": f"{'bought' if r.trade_cr > 0 else 'sold'} about ₹{abs(r.trade_cr):,.0f} cr in {r.Fund}"})
+        add(r.Company, r.BB, **{"last month": f"{'bought' if r.trade_cr > 0 else 'sold'} about ₹{IN(abs(r.trade_cr)):,.0f} cr in {r.Fund}"})
     top = x[x["w"] > 0].sort_values("held_cr", ascending=False).drop_duplicates("Company")
     for r in top.head(4).itertuples():
-        add(r.Company, r.BB, **{"held": f"₹{r.held_cr:,.0f} cr, {r.w:.2f}% of {r.Fund}"} if r.held_cr == r.held_cr else {})
+        add(r.Company, r.BB, **{"held": f"₹{IN(r.held_cr):,.0f} cr, {r.w:.2f}% of {r.Fund}"} if r.held_cr == r.held_cr else {})
     mine = {S.norm(sym[n]): n for n in top["Company"] if n in sym}
     for k, L in by.items():
         it, w = next(((a, b) for a, b in L if b), (None, 0))

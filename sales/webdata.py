@@ -76,6 +76,7 @@ def http_get(url, timeout=TIMEOUT):
 #  Live data never blocks a page: serve the last value, refresh behind it
 # ─────────────────────────────────────────────────────────────────────────────
 import threading
+from rupee import IN
 
 _STORE = {}            # key -> (fetched_at, value); one per server process, shared by every session
 _JOBS = {}             # key -> threading.Event of the fetch running now
@@ -506,7 +507,7 @@ def corp_events(symbol, years=3):
         out = []
         for d in (ev.get("dividends") or {}).values():
             out.append(dict(date=datetime.fromtimestamp(int(d["date"]), IST), kind="Dividend",
-                            text=f"₹{float(d['amount']):,.2f} a share"))
+                            text=f"₹{IN(float(d['amount'])):,.2f} a share"))
         for d in (ev.get("splits") or {}).values():
             num, den = d.get("numerator"), d.get("denominator")
             ratio = d.get("splitRatio") or f"{num:g}:{den:g}"

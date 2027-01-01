@@ -19,6 +19,8 @@ from providers import PROVIDERS
 from providers import sbi_life as SL
 from ui import components as C
 from ui import theme as T
+import rupee
+from rupee import IN
 
 ss = st.session_state
 SBI_BLUE, SBI_RED, ICICI_RED, ICICI_BLUE = "#003DA5", "#CC0000", "#B02A2F", "#004A80"
@@ -367,7 +369,7 @@ def picture(d, fm_all, fm, rt, month):
             g = h[h["sfin"] == sfin].sort_values("when")
             if len(g):
                 fig.add_trace(pgo.Scatter(x=g["when"], y=g["aum_cr"], mode="lines", name=g["fund_name"].iloc[-1],
-                                          hovertemplate="%{x|%b %Y}: ₹%{y:,.0f} cr<extra>%{fullData.name}</extra>"))
+                                          hovertemplate="%{x|%b %Y}: ₹%{IN(y):,.0f} cr<extra>%{fullData.name}</extra>"))
         fig.update_yaxes(title="₹ crore")
         T.polish(fig, height=420, title=f"Assets over time · the {len(top)} largest funds in view")
         st.plotly_chart(fig, width="stretch", config=T.PLOT_CONFIG, key="sbi_pic_aum")
@@ -386,7 +388,7 @@ def universe(d, fm, rt, month):
                      "Top-10 equity %": r.top10_equity_pct, "Managers": r.managers, "Benchmark": r.benchmark,
                      "Launched": r.launch_date, "SFIN": r.sfin})
     df = pd.DataFrame(rows)
-    st.dataframe(df, hide_index=True, width="stretch", height=min(38 * (len(df) + 1), 520),
+    rupee.dataframe(df, hide_index=True, width="stretch", height=min(38 * (len(df) + 1), 520),
                  column_config={
                      "AUM ₹ cr": st.column_config.NumberColumn(format="%,.0f"),
                      "NAV": st.column_config.NumberColumn(format="%.4f"),
@@ -642,7 +644,7 @@ def product_matrix(d, month):
     names = d["fund_month"][d["fund_month"]["month"] == month].set_index("sfin")["fund_name"]
     p = p.dropna(subset=["sfin"]).assign(fund=lambda x: x["sfin"].map(names), col=lambda x: x["product"].str.replace(r"^SBI Life\s*[-–]\s*", "", regex=True) + " · " + x["uin"])
     grid = pd.crosstab(p["fund"], p["col"]).astype(bool).replace({True: "✓", False: ""})
-    st.dataframe(grid, width="stretch", height=min(36 * (len(grid) + 1), 640))
+    rupee.dataframe(grid, width="stretch", height=min(36 * (len(grid) + 1), 640))
     closed = sorted(set(names) - set(p["fund"]))
     if closed:
         html(f'<p class="defn">In no open product this month (existing policies only): {C.esc(", ".join(closed))}</p>')
@@ -656,7 +658,7 @@ def data_tab(d, month):
     with st.expander("Newsletters found on sbilife.co.in"):
         s = sources(_db_stamp())
         if len(s):
-            st.dataframe(s[["month", "kind", "file", "fy", "confidence", "url"]], hide_index=True, width="stretch",
+            rupee.dataframe(s[["month", "kind", "file", "fy", "confidence", "url"]], hide_index=True, width="stretch",
                          column_config={"url": st.column_config.LinkColumn("url")})
     with st.expander("Fund classification rules"):
         st.write(SL.CLASS_RULES)

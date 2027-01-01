@@ -14,6 +14,8 @@ import webdata as W
 import who as H
 from houses import house_of
 from signals import short
+import rupee
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, "assets", "big_deals.csv")            # the last fetch kept with the app, for a server NSE does not answer
@@ -84,8 +86,8 @@ def meaning(r, held, sized=None):
     if had < .5:
         return "was not in their last portfolio"
     if r.cr > 0:
-        return f"adds to ₹{had:,.0f} cr"
-    return f"sold {min(100, 100 * -r.cr / had):.0f}% of ₹{had:,.0f} cr" if -r.cr < .95 * had else "sold out, or nearly"
+        return f"adds to ₹{IN(had):,.0f} cr"
+    return f"sold {min(100, 100 * -r.cr / had):.0f}% of ₹{IN(had):,.0f} cr" if -r.cr < .95 * had else "sold out, or nearly"
 
 
 def label(client):
@@ -112,15 +114,15 @@ def panel(d, c):
     x = x.assign(who=[(PC.PROVIDERS[h].get("short") or PC.PROVIDERS[h]["name"]) if h in PC.PROVIDERS else label(k) for h, k in zip(x["house"], x["client"])],
                  means=[meaning(r, held, sized) for r in x.itertuples()])
     b, s = x.loc[x["cr"] > 0, "cr"].sum(), -x.loc[x["cr"] < 0, "cr"].sum()
-    H.html(f'<p class="mu wh-n">{H.many(len(x), "deal")} by {H.many(x["who"].nunique(), "Indian institution")}: ₹{b:,.0f} cr bought, ₹{s:,.0f} cr sold.</p>')
+    H.html(f'<p class="mu wh-n">{H.many(len(x), "deal")} by {H.many(x["who"].nunique(), "Indian institution")}: ₹{IN(b):,.0f} cr bought, ₹{IN(s):,.0f} cr sold.</p>')
     cfg = {"Date": st.column_config.DateColumn(format="D MMM"), "Size": H.CR, "Price": H.num(format="₹%,.1f")}
     cols = {"date": "Date", "who": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "rtg": "Rating", "means": "Against their last portfolio"}
-    st.dataframe(x[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_inst", height=min(460, 38 + 35 * max(len(x), 1)),
+    rupee.dataframe(x[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_inst", height=min(460, 38 + 35 * max(len(x), 1)),
                  column_config={**cfg, "Against their last portfolio": st.column_config.Column(width=230)})
     o = g[~g["inst"] & g["rtg"].ne("—")].sort_values(["date", "size"], ascending=False)
     with st.expander(f"Everyone else, in stocks with a rating ({len(o)})"):
         cols = {"date": "Date", "client": "Who", "did": "Did", "Stock": "Stock", "size": "Size", "price": "Price", "rtg": "Rating"}
-        st.dataframe(o.assign(client=o["client"].map(label))[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_rest", height=min(460, 38 + 35 * max(len(o), 1)), column_config=cfg)
+        rupee.dataframe(o.assign(client=o["client"].map(label))[list(cols)].rename(columns=cols), hide_index=True, width="stretch", key="bd_rest", height=min(460, 38 + 35 * max(len(o), 1)), column_config=cfg)
     H.html('<p class="mu wh-n">Only deals above 0.5% of a company, or done in the block window, on NSE. A house buying quietly in the market does not show here, so no line is not proof of no trade. '
            f'Deals under ₹{SMALL} cr and same-day in-and-out trading are left out.</p>')
 

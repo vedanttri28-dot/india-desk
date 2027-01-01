@@ -16,6 +16,8 @@ import pandas as pd
 import streamlit as st
 
 import market as MK
+import rupee
+from rupee import IN
 
 ss = st.session_state
 STREET, MINE = "Consensus", "My ratings"
@@ -154,7 +156,7 @@ def check(d, first=2):
     if missing:
         return None, [f"Column not found: {', '.join(missing)}. The file has {', '.join(map(str, d.columns[:12]))}."]
     if len(d) > MAX_ROWS:
-        return None, [f"The file has {len(d):,} rows. The most this page takes is {MAX_ROWS:,}."]
+        return None, [f"The file has {IN(len(d)):,} rows. The most this page takes is {IN(MAX_ROWS):,}."]
     name, find, plain = _book()
     rows, bad = [], []
     for n, r in enumerate(d.to_dict("records"), first):
@@ -393,7 +395,7 @@ def table():
             "tp_median": "Median target", "tp_high": "Highest", "tp_low": "Lowest", "upside": "Upside", "rated_on": "As of", "newest": "Newest broker call", "analyst": "Analyst", "link": "Report", "note": "Note"}
     cols = {k: v for k, v in cols.items() if k in t and (t[k].notna() & (t[k].astype(str) != "")).any()}
     rs = st.column_config.NumberColumn(format="₹%,.0f")
-    st.dataframe(t.sort_values("upside", ascending=False)[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
+    rupee.dataframe(t.sort_values("upside", ascending=False)[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
                  column_config={"Company": st.column_config.Column(pinned=True), **{c: rs for c in ("CMP", "Target", "Median target", "Highest", "Lowest")},
                                 "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "As of": st.column_config.DateColumn(format="D MMM YYYY"), "Newest broker call": st.column_config.DateColumn(format="D MMM YYYY"), "Report": st.column_config.LinkColumn(display_text="Open")})
     st.markdown(f'<p class="mu wh-n">{MK.said()}' + ("The rating is Buy or Sell when more than half of the analysts say so, and Hold otherwise. The target is their average." if s == STREET else "") + "</p>", unsafe_allow_html=True)
@@ -406,7 +408,7 @@ def brokers(bb, name):
         return
     now = (MK.read()["close"].get(MK.codes().get(bb)) or [None])[0]
     st.markdown(f'<div class="lp-sec"><h3>What each broker last said on {name}</h3><span class="m">read from public headlines of the last year, not checked against the reports</span></div>', unsafe_allow_html=True)
-    st.dataframe(pd.DataFrame([{"Broker": x["broker"], "Rating": x["rating"] or "", "Target": x["target"], "Upside": (x["target"] / now - 1) * 100 if x["target"] and now else None, "Date": pd.Timestamp(x["on"]),
+    rupee.dataframe(pd.DataFrame([{"Broker": x["broker"], "Rating": x["rating"] or "", "Target": x["target"], "Upside": (x["target"] / now - 1) * 100 if x["target"] and now else None, "Date": pd.Timestamp(x["on"]),
                                 "Headline": x["url"]} for x in v]), hide_index=True, width="stretch", key="rt_named",
                  column_config={"Target": st.column_config.NumberColumn(format="₹%,.0f"), "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "Date": st.column_config.DateColumn(format="D MMM YYYY"),
                                 "Headline": st.column_config.LinkColumn(display_text="Read")})

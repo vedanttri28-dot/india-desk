@@ -7,6 +7,7 @@ import past
 import providers as PC
 import who as H
 from ui import theme as T
+import rupee
 
 num = st.column_config.NumberColumn
 WEIGHT = num(format="%.2f%%")
@@ -77,7 +78,7 @@ def a_stock(stamp):
     ends = {(h, f): m for h in d["house"].unique() for f, m in past.spans(h)["last"].items()}
     still = [ends.get((h, f)) == m for h, f, m in zip(t["house"], t["Fund"], t["last"])]
     t = t.assign(House=t["house"].map(house), since=t["first"].map(when), to=["still held" if s else when(m) for s, m in zip(still, t["last"])], _s=still).sort_values(["_s", "now"], ascending=False).reset_index(drop=True)
-    st.dataframe(t[["House", "Fund", "since", "to", "months", "peak", "now", "shares"]].rename(columns={
+    rupee.dataframe(t[["House", "Fund", "since", "to", "months", "peak", "now", "shares"]].rename(columns={
         "since": "First on file", "to": "Last held", "months": "Months held", "peak": "Highest weight", "now": "Latest weight", "shares": "Latest shares"}),
         hide_index=True, width="stretch", height=min(520, 38 + 35 * len(t)), column_config={"Highest weight": WEIGHT, "Latest weight": WEIGHT, "Latest shares": H.QTY})
     ks = list(zip(t["house"], t["Fund"]))
@@ -111,12 +112,12 @@ def a_fund(stamp):
         new, out = x[x["What"] == "New"], x[x["What"] == "Exited"]
         H.html(f'<p class="mu wh-n">Between {when(c)} and {when(m)}: {len(new)} stocks came in, {len(out)} went out, {len(x) - len(new) - len(out)} were in both.</p>')
         x = x.assign(Change=(x["Weight_now"] - x["Weight_then"]) * 100).sort_values("Weight_now", ascending=False)
-        st.dataframe(x[["Company", "What", "Weight_now", "Weight_then", "Change", "Shares_now", "Shares_then"]].rename(columns={
+        rupee.dataframe(x[["Company", "What", "Weight_now", "Weight_then", "Change", "Shares_now", "Shares_then"]].rename(columns={
             "Weight_now": when(m), "Weight_then": when(c), "Change": "Change in weight", "Shares_now": f"Shares, {when(m)}", "Shares_then": f"Shares, {when(c)}"}),
             hide_index=True, width="stretch", height=460, column_config={when(m): WEIGHT, when(c): WEIGHT, "Change in weight": H.BPS, f"Shares, {when(m)}": H.QTY, f"Shares, {when(c)}": H.QTY})
         H.html('<p class="mu wh-n">Weights move with prices too, and share counts are as filed: a bonus issue or a split raises them without a purchase.</p>')
     else:
-        st.dataframe(now.sort_values("Weight", ascending=False)[["Company", "Weight", "Shares"]], hide_index=True, width="stretch", height=460, column_config={"Weight": WEIGHT, "Shares": H.QTY})
+        rupee.dataframe(now.sort_values("Weight", ascending=False)[["Company", "Weight", "Shares"]], hide_index=True, width="stretch", height=460, column_config={"Weight": WEIGHT, "Shares": H.QTY})
     top = list(now.sort_values("Weight", ascending=False)["Company"])
     names = top + sorted(set(d["Company"]) - set(top))
     show = st.multiselect("Draw these stocks", names, default=names[:5], key=f"ph_s_{h}_{f}", max_selections=8)

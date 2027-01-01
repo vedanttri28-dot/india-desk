@@ -47,6 +47,7 @@ from collections import Counter
 
 import numpy as np
 import pandas as pd
+from rupee import IN
 
 # ── ANCHOR: NIFTY 50 MONTHLY TOTAL CHANGE (%) ────────────────────────────────
 # Source: chartmine.ai/seasonality/nifty-50 (close-to-close monthly % change)
@@ -2844,7 +2845,7 @@ def ingest_month(new, existing=None):
         return df, notes
 
     notes.append(
-        f"Ready to add {len(df):,} rows covering " +
+        f"Ready to add {IN(len(df)):,} rows covering " +
         ", ".join(pd.Timestamp(d).strftime("%b %Y")
                   for d in sorted(df["Date"].unique())[:8]) +
         f" across {df['Fund'].nunique()} funds and indices.")
@@ -3268,13 +3269,13 @@ def repitch(df, score, signals_df, stk_rets, company, bench_name):
     grounds = []
     grounds.append(f"{holders} of the funds hold it at the latest snapshot.")
     if not fl.empty:
-        grounds.append(f"Net desk flow {flow:+,.0f} bps last month "
+        grounds.append(f"Net desk flow {IN(flow):+,.0f} bps last month "
                        f"({n_add} adding, {n_cut} cutting).")
     if rel == rel:
         grounds.append(f"Last month it moved {rel:+.1f}% against its index.")
     if cum:
         grounds.append(f"Across the whole window the desk's active position "
-                       f"in this name is worth {cum:+,.0f} bps of active "
+                       f"in this name is worth {IN(cum):+,.0f} bps of active "
                        f"return.")
     return {"verdict": verdict, "tone": tone, "action": action,
             "flow_bps": flow, "rel_pct": rel, "holders": holders,

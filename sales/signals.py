@@ -16,6 +16,7 @@ import data as D
 import mandates as M
 import provider_ctx as PC
 import shares as SH
+from rupee import IN
 
 POSITIVE = {"BUY", "ACCUMULATE"}
 NEGATIVE = {"REDUCE", "SELL"}
@@ -146,7 +147,7 @@ def pitch_ideas(core, val, funds, end, override=D.MANDATE):
 #  Call list
 # ─────────────────────────────────────────────────────────────────────────────
 def _pp(x):
-    return f"{(x) * 100:+,.0f} bps"
+    return f"{IN((x) * 100):+,.0f} bps"
 
 
 def pitch_sentence(sf, ideas):
@@ -265,11 +266,11 @@ def ask_for(rating, fw, bw):
         if fw <= 0.005:
             return r, "not held" + (f" · index has {bw:.1f}%" if bw >= 0.05 else "")
         if gap < -0.1:
-            return r, f"{(gap) * 100:+,.0f} bps under index"
-        return "HOLD", f"already {(gap) * 100:+,.0f} bps vs index"
+            return r, f"{IN((gap) * 100):+,.0f} bps under index"
+        return "HOLD", f"already {IN((gap) * 100):+,.0f} bps vs index"
     if r in RTG_NEG:
         if fw > 0.005:
-            return r, f"holds {fw:.1f}% · {(gap) * 100:+,.0f} bps vs index"
+            return r, f"holds {fw:.1f}% · {IN((gap) * 100):+,.0f} bps vs index"
         return "AVOID", "not held · already agrees with the rating"
     if r == "HOLD":
         return "HOLD", f"holds {fw:.1f}%" if fw > 0.005 else "not held"
@@ -382,10 +383,10 @@ def positioning_point(pos):
     if fw <= 0.005 and bw <= 0.005:
         return f"{who} {are} not holding it, and it is not in {bench}."
     if abs(gap) <= 0.1:
-        return f"{who} {are} in line with {bench} on this name ({(gap) * 100:+,.0f} bps)."
+        return f"{who} {are} in line with {bench} on this name ({IN((gap) * 100):+,.0f} bps)."
     side = "Overweight" if gap > 0 else "Underweight"
     tail = " (not held)" if fw <= 0.005 else ""
-    return f"{who} {are} {side} this name by {(abs(gap)) * 100:,.0f} bps vs {bench}{tail}."
+    return f"{who} {are} {side} this name by {IN((abs(gap)) * 100):,.0f} bps vs {bench}{tail}."
 
 
 FIN_SUBSECTORS = {"Banks", "Insurance", "Asset Management Companies", "NBFC", "NBFCs", "Housing Finance",
@@ -413,16 +414,16 @@ def talking_points(v, sector_med=None, pos=None, report=None, yrs=None, asof=Non
     when = f"company report of {r_date:%d %b %Y}" if pd.notna(r_date) else "latest company report"
     if report and r_rating and r_tp is not None:
         base = r_cmp or cmp_
-        bits = [f"Rated {r_rating}", f"TP ₹{r_tp:,.0f}"]
+        bits = [f"Rated {r_rating}", f"TP ₹{IN(r_tp):,.0f}"]
         if base:
             bits.append(f"{(r_tp / base - 1) * 100:+.1f}% {'upside' if r_tp >= base else 'downside'}")
-            bits.append(f"CMP ₹{base:,.0f}")
+            bits.append(f"CMP ₹{IN(base):,.0f}")
         out.append((" · ".join(bits) + f" (per the {when}).", True))
     elif rating and tp is not None:
-        bits = [f"Rated {rating}", f"TP ₹{tp:,.0f}"]
+        bits = [f"Rated {rating}", f"TP ₹{IN(tp):,.0f}"]
         if up is not None:
             bits.append(f"{up:+.1f}% {'upside' if up >= 0 else 'downside'}")
-        bits.append(f"CMP ₹{cmp_:,.0f}" if cmp_ else "CMP not in the ratings")
+        bits.append(f"CMP ₹{IN(cmp_):,.0f}" if cmp_ else "CMP not in the ratings")
         out.append((" · ".join(bits) + ".", True))
     elif rating:
         out.append((f"Rated {rating} · target price not in the ratings.", True))
@@ -482,16 +483,16 @@ def the_ask(first, stock, v, fw, bw, bench):
     if not rating:
         return "", f"No rating on {stock}, so there's no ask."
     ask, _ = ask_for(rating, fw, bw)
-    target = (f"given the {up:.1f}% upside to the ₹{tp:,.0f} target" if up is not None and tp is not None and up >= 0
+    target = (f"given the {up:.1f}% upside to the ₹{IN(tp):,.0f} target" if up is not None and tp is not None and up >= 0
               else f"given the rating of {rating}")
     if ask in RTG_POS:
         if fw <= 0.005:
             return ask, (f"Ask {first} to build a position in {stock} {target}. "
                          f"{first} does not hold it; {bench} has {bw:.1f}%.")
         return ask, (f"Ask {first} to increase allocation in {stock} {target}. "
-                     f"{first} is {(abs(gap)) * 100:,.0f} bps under {bench}.")
+                     f"{first} is {IN((abs(gap)) * 100):,.0f} bps under {bench}.")
     if ask == "HOLD" and rating in RTG_POS:
-        return "HOLD", (f"{first} is already {(gap) * 100:+,.0f} bps vs {bench} on {stock}, and the rating of {rating} backs that. "
+        return "HOLD", (f"{first} is already {IN((gap) * 100):+,.0f} bps vs {bench} on {stock}, and the rating of {rating} backs that. "
                         "No ask: reinforce.")
     if ask in RTG_NEG:
         move = (f"with {abs(up):.1f}% downside" if up is not None and up < 0

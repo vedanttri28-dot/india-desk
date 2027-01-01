@@ -10,6 +10,7 @@ import streamlit as st
 
 import season as S
 import who as H
+import rupee
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 SAY = {"Stopped giving a figure": "May have stopped giving a figure", "Moved a target": "Seems to have moved a target", "Changed how a target is measured": "May have changed how a target is measured",
@@ -42,7 +43,7 @@ def section(company):
             H.html('<p class="mu">No earnings call of this company has been read yet, so nothing can be said.</p>')
             return
         a = m.iloc[0]
-        st.dataframe(pd.DataFrame({"On the call": m["measure"], a["call"]: m["value"], "Its own usual": m["usual"].replace("", "too few calls"), "Unusual for it": m["odd"].map({"1": "yes", "0": ""})}), hide_index=True, width="stretch")
+        rupee.dataframe(pd.DataFrame({"On the call": m["measure"], a["call"]: m["value"], "Its own usual": m["usual"].replace("", "too few calls"), "Unusual for it": m["odd"].map({"1": "yes", "0": ""})}), hide_index=True, width="stretch")
         for r in f.itertuples():
             link = f' · <a href="{H._esc(r.url)}" target="_blank" rel="noopener">transcript</a>' if r.url.startswith("https://") else ""
             H.html(f'<p class="wh-n"><b>{H._esc(what(r.what))}</b> ({H._esc(r.before)} to {H._esc(r.now)}){link}<br><span class="mu">Before: “{H._esc(r.said_before)}”<br>Now: “{H._esc(r.said_now)}”</span></p>')

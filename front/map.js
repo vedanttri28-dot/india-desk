@@ -4,7 +4,7 @@ const el = (t, c, s) => { const e = document.createElement(t); if (c) e.classNam
 const cr = v => "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN") + " cr";
 const month = m => new Date(m + "-15").toLocaleDateString("en-IN", {month: "short", year: "numeric"}).replace("Sept", "Sep");
 const before = m => { const d = new Date(m + "-15"); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); };
-const NAMES = 8, LINES = 40, EACH = 12;                            // names on each side, ribbons drawn at once, trades drawn when a name is picked
+const EACH = 12;                                                   // trades drawn when a name is picked
 const few = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
 export default function (c) {
@@ -14,6 +14,7 @@ export default function (c) {
   root.ready = true;
   const D = c.data, sums = D.sums, net = [0, 1].map(s => ({get: i => sums[s][i][4]}));      // the same sums as What changed in Sales, small trades included
   const $ = q => root.querySelector(q), stage = $(".stage"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const wide = !D.inside && innerWidth > 760, NAMES = wide ? 14 : 8, LINES = wide ? 90 : 40;      // names on each side, ribbons drawn at once
   let pick = null, links = [], nodes = [], hot = null, W = 0, H = 0, X0 = 0, X1 = 0, S = null, cv = null, over = false, asked = false;
 
   const sum = (T, k) => { const m = new Map(); for (const t of T) { const o = m.get(t[k]) || {i: t[k], in: 0, out: 0}; t[2] > 0 ? o.in += t[2] : o.out -= t[2]; m.set(t[k], o); } return [...m.values()]; };
@@ -53,7 +54,7 @@ export default function (c) {
     W = stage.clientWidth; H = stage.clientHeight; if (!W) return;
     const phone = innerWidth <= 760; root.classList.toggle("phone", phone); if (phone) { S?.awake(false); return ranked(choose()); }
     if (stage.querySelector(".row")) { stage.replaceChildren(); H = stage.clientHeight; S?.awake(true); } if (!H) return;
-    const need = pick ? Math.max(300, 30 * choose().length) : 300; if (H < need || parseInt(stage.style.minHeight) > need) { stage.style.minHeight = need + "px"; H = stage.clientHeight; }
+    const need = pick ? Math.max(300, 30 * choose().length) : wide ? 32 * NAMES : 300; if (H < need || parseInt(stage.style.minHeight) > need) { stage.style.minHeight = need + "px"; H = stage.clientHeight; }
     if (!asked) depth();
     const lab = W < 700 ? W * .31 : Math.min(300, W * .235); X0 = lab + 14; X1 = W - lab - 14;
     const was = new Map(move ? links.map(l => [l.k, l]) : []);
@@ -141,6 +142,28 @@ export default function (c) {
     act("Show the whole market", () => show(null));
   }
   function show(p) { pick = p; hot = null; words(); layout(true); rest(); if (p && innerWidth <= 760) $(".say").scrollIntoView({block: "start", behavior: calm ? "auto" : "smooth"}); }
+
+  // below the picture: every house and every stock that was traded, a page at a time. Picking one draws it above
+  const book = c.parentElement.querySelector(".book");
+  if (book) {
+    const count = [D.houses.length, D.stocks.length], ORDER = [["Most traded", v => v[0] + v[1]], ["Most bought", v => v[4]], ["Most sold", v => -v[4]]]; let by = 0; const open = [20, 20];
+    const words_ = `All ${count[0]} fund houses and ${count[1].toLocaleString("en-IN")} stocks`, more = $(".more"); more.textContent = `See all ${count[0]} fund houses and ${count[1].toLocaleString("en-IN")} stocks`;
+    more.onclick = () => book.scrollIntoView({behavior: calm ? "auto" : "smooth"});
+    book.querySelector(".bt").textContent = words_; book.querySelector(".bh p").textContent = `What each bought and sold, ${when}. Pick one to draw its trades.`;
+    const list = side => {
+      const f = ORDER[by][1], V = sums[side], L = V.map((v, i) => i).filter(i => by ? f(V[i]) > 0 : true).sort((a, b) => f(V[b]) - f(V[a])), max = Math.max(...V.map(v => Math.max(v[0], v[1])), 1), box = book.querySelector(".cols").children[side];
+      const head = el("div", "bk head"); head.append(el("span", "", side ? "Stock" : "Fund house"), el("i", "", "Bought"), el("i", "", "Sold"), el("i", "", "Net, ₹ cr"));
+      const num = v => Math.abs(v).toLocaleString("en-IN"), rows = L.slice(0, open[side]).map(i => {
+        const [up, dn, , , n] = V[i], b = el("button", "bk"), bar = el("u"), g = el("s"), r = el("s", "o"); g.style.width = 50 * up / max + "%"; r.style.width = 50 * dn / max + "%"; bar.append(r, g);
+        b.append(el("span", "", name(side, i)), el("i", "", num(up)), el("i", "", num(dn)), el("i", n < 0 ? "o" : n > 0 ? "g" : "", (n < 0 ? "−" : n > 0 ? "+" : "") + num(n)), bar);
+        b.setAttribute("aria-label", `${name(side, i)}, bought ${cr(up)}, sold ${cr(dn)}, net ${n < 0 ? "sold" : "bought"} ${cr(n)}`);
+        b.onclick = () => { show({side, i}); if (innerWidth > 760) root.scrollIntoView({behavior: calm ? "auto" : "smooth"}); }; return b; });
+      box.replaceChildren(head, ...rows);
+      const left = L.length - open[side]; if (left > 0) { const b = el("button", "next", left > 50 ? `Show 50 more of ${L.length.toLocaleString("en-IN")}` : `Show the other ${left}`); b.onclick = () => { const at = open[side]; open[side] += 50; list(side); box.children[at + 1]?.focus({preventScroll: true}); }; box.append(b); }
+    };
+    const sort = book.querySelector(".sort"); ORDER.forEach(([t], k) => { const b = el("button", "", t); b.setAttribute("aria-pressed", !k); b.onclick = () => { by = k; open.fill(20); [...sort.children].forEach((x, j) => x.setAttribute("aria-pressed", j === k)); list(0); list(1); }; sort.append(b); });
+    list(0); list(1);
+  }
 
   // search
   const box = $("input"), list = $(".hits"), all = [...D.houses.map((h, i) => ({side: 0, i, n: h[1], q: h[1].toLowerCase()})), ...D.stocks.map((s, i) => ({side: 1, i, n: s[1], q: (s[1] + " " + s[2]).toLowerCase()}))];

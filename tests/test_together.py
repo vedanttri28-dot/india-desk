@@ -70,9 +70,16 @@ class Together(unittest.TestCase):
         d = doors.data()
         for k, side, at in (("house", 0, 0), ("Company", 1, 2)):
             full = b.groupby(k)["trade_cr"].sum()
-            top = sorted(range(len(d["sums"][side])), key=lambda i: -d["sums"][side][i][0] - d["sums"][side][i][1])[:8]
+            top = sorted(range(len(d["sums"][side])), key=lambda i: -d["sums"][side][i][0] - d["sums"][side][i][1])[:14]
             names = [d[("houses", "stocks")[side]][i][at] for i in top]
             self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
+
+    def test_every_house_and_stock_is_listed_under_the_picture(self):
+        import doors
+        d = doors.data()
+        self.assertEqual([len(x) for x in d["sums"]], [len(d["houses"]), len(d["stocks"])])             # a name without its sums would stop the list
+        self.assertIn('class="book"', doors.HTML)
+        self.assertNotIn('class="book"', doors.INSIDE)                                                 # within Sales the picture stands alone
 
     def test_the_sales_card_opens_fund_houses(self):
         import doors

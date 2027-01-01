@@ -16,8 +16,9 @@ HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top">
 <button class="door" data-to="sales"><b>Sales</b><em>Fund holdings and call lists for institutional desks</em></button>
 <div class="say" aria-live="polite"><button class="back" hidden></button><h1 class="hd"></h1><p class="sub"></p><div class="acts"></div></div></div>
 <p class="key"><span><i></i>bought</span><span><i class="o"></i>sold</span><span class="when"></span></p>
-<div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section>
-<footer>Research only, not investment advice. Source: monthly portfolio disclosures of the fund houses, and AMFI.</footer></main>"""
+<div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section><button class="more"></button></main>
+<section class="book" aria-label="Every fund house and stock"><div class="bh"><div><h2 class="bt"></h2><p></p></div><div class="sort" role="group" aria-label="Order"></div></div><div class="cols"><div></div><div></div></div>
+<footer>Research only, not investment advice. Source: monthly portfolio disclosures of the fund houses, and AMFI.</footer></section>"""
 INSIDE = """<section class="pg in" aria-label="Money between fund houses and stocks"><canvas aria-hidden="true"></canvas>
 <div class="bar"><p class="key"><span><i></i>bought</span><span><i class="o"></i>sold</span><span class="when"></span></p>
 <div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house in the picture" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>

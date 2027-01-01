@@ -29,6 +29,18 @@ footer{color:var(--mute);font-size:13.5px;text-align:center;position:relative;z-
 h1{margin:0 auto;font-weight:560;font-stretch:104%;font-size:clamp(22px,2.3vw,36px);line-height:1.16;letter-spacing:-.015em;max-width:34ch;text-wrap:balance}
 .sub{margin:8px auto 0;color:var(--mute);max-width:64ch;font-size:15px}
 .buy{color:var(--in)}.sell{color:var(--out)}
+.more{justify-self:center;min-height:44px;color:var(--mute);font-size:15px;position:relative;z-index:2;display:flex;align-items:center;gap:10px}.more::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.more:hover{color:var(--ink)}
+/* under the picture: every name */
+.book{--in:#74b896;--out:#db8a82;--ink:#eceef0;--mute:#a3a9b0;background:#10141a;color:var(--ink);font:400 16px/1.45 Archivo,system-ui,sans-serif;padding:44px clamp(18px,3.6vw,60px) 18px;border-top:1px solid #2b333d}
+.bh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 30px;flex-wrap:wrap;margin-bottom:22px}.bt{margin:0;font-weight:620;font-stretch:108%;font-size:clamp(20px,1.9vw,28px);line-height:1.2}.bh p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.sort{display:flex;border:1px solid #2b333d;border-radius:8px;overflow:hidden}.sort button{min-height:40px;padding:0 16px;color:var(--mute);font-size:14.5px;outline-offset:-3px}.sort button+button{border-left:1px solid #2b333d}.sort button[aria-pressed=true]{background:#212831;color:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(28px,4vw,72px);align-items:start}.cols>div{min-width:0}
+.bk{display:grid;grid-template-columns:minmax(0,1fr) 76px 76px 84px minmax(60px,22%);gap:0 12px;align-items:center;width:100%;min-height:40px;border-bottom:1px solid #1f262e;outline-offset:-2px}.bk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:540}
+.bk i{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:15px;color:#bcc3ca}.bk i.g{color:var(--in)}.bk i.o{color:var(--out)}.bk.head{color:var(--mute);font-size:14px;border-color:#3a424b}.bk.head span{font-weight:400}.bk.head i{font-size:14px;color:inherit}button.bk:hover{background:#171c23}
+.bk u{display:grid;grid-template-columns:1fr 1fr;height:8px;text-decoration:none;position:relative}.bk u::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#3a424b}.bk s{position:absolute;top:0;height:8px;left:50%;background:#4f9a75;border-radius:0 2px 2px 0}.bk s.o{left:auto;right:50%;background:#b5605a;border-radius:2px 0 0 2px}
+.next{min-height:44px;color:#a9c6e3;font-size:15px}.next:hover{text-decoration:underline;text-underline-offset:4px}.book footer{margin-top:34px}
+@media(max-width:1000px){.cols{grid-template-columns:1fr;gap:34px}}
+@media(max-width:760px){.book{padding:30px 16px 90px}.bk{grid-template-columns:minmax(0,1fr) 62px 62px 70px;gap:0 8px;min-height:44px}.bk u{display:none}.bk i{font-size:14px}.bk.head i{font-size:13px}.sort{width:100%}.sort button{flex:1;padding:0 6px;text-align:center}}
 /* inside Sales: a part of a page, not a page */
 .pg.in{display:block;min-height:0;padding:16px 18px 14px;border:1px solid #2b333d;border-radius:8px;background:radial-gradient(80% 90% at 50% 55%,#1a2028,#12171d 75%)}
 .in .bar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;position:relative;z-index:5}.in .key{justify-content:flex-start}.in .find input{height:38px;font-size:15px}.in .hits{top:38px}

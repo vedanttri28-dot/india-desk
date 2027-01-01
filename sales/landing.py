@@ -7,6 +7,7 @@ Every live call goes through webdata, which never raises; a failed feed shows a 
 from __future__ import annotations
 
 import functools
+import io
 import os
 import re
 
@@ -73,7 +74,8 @@ def house_stats(key, mtime):
         held = set(df["Fund"].unique()) if out["funds"] else set(fs["Fund"])
         m = pd.to_datetime(fs["Month"], format="%b %Y", errors="coerce")
         last = fs[(m == m.max()) & fs["Fund"].isin(held)]
-        out.update(aum_cr=float(last["AUM_mn"].sum()) / 10 or None if len(last) else None, aum_month=m.max())   # no value printed is not a value of nothing
+        size = pd.to_numeric(last["AUM_mn"], errors="coerce").sum(min_count=1)                  # a house that prints weights only has no size, not a size of 0
+        out.update(aum_cr=float(size) / 10 if size == size and size > 0 else None, aum_month=m.max())
     except Exception:
         pass
     return out
@@ -203,7 +205,7 @@ def _house_card(key):
     aum = "—" if s["aum_cr"] is None else (f"₹{s['aum_cr'] / 1e5:,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{s['aum_cr']:,.0f} cr")
     if s["aum_cr"] is None and s["funds"]:                  # some insurers print weights and no rupee values: there is nothing to add up
         aum = "Top holdings only" if _AMCS.get(key, {}).get("partial") else "Weights only"
-    aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
+    aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else "fund size not in its files" if s["aum_cr"] is None else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
     _card(key, PC.PROVIDERS[key]["name"], f"{WHAT[key]} · {'largest holdings only, as published' if _AMCS.get(key, {}).get('partial') else 'holdings month by month'} · {span}",
           [(v(s["funds"]), f"equity {PC.PROVIDERS[key]['unit']}s"),
            (v(s["managers"]), "fund managers" if s["managers"] else "fund managers · not read yet"),
@@ -224,20 +226,63 @@ def _due(last):
 
 
 def month_buttons(key):
-    """Fetch, add the file yourself, or open the month log: the same three under every house, for an editor."""
-    if not ED.name():
-        return
-    a, b, c = st.columns([5, 5, 2.4], gap="small")
+    """Fetch, add the files yourself, export, or open the month log: the same four under every house. Everybody sees them; each window asks
+    a visitor to sign in before anything happens (editor.door)."""
+    a, b = st.columns(2, gap="small")
+    c, d = st.columns(2, gap="small")
     if a.button("Fetch months", key=f"dk_{key}_fetch", width="stretch", disabled=DK.job(key)["running"],
                 help="Downloads the newest months from the house's own site and rebuilds its pages"):
-        ss.pop(f"up_seen_{key}", None)
-        DK.fetch(key)
-    if b.button("＋ Add Excel", key=f"dk_{key}_add", width="stretch", help="The monthly portfolio workbook as downloaded, or the sample table filled in"):
+        if ED.name():
+            ss.pop(f"up_seen_{key}", None)
+            DK.fetch(key)
+        else:
+            fetch_window(key)
+    if b.button("Upload files", key=f"dk_{key}_add", width="stretch", help="The monthly portfolio workbook as downloaded, or the sample table filled in"):
         add_sheet(key)
-    if c.button("Log", key=f"dk_{key}_log", width="stretch", help="Every month on file, and when it was added"):
+    if c.button("Export Excel", key=f"dk_{key}_export", width="stretch", disabled=key not in PC.PROVIDERS, help="Any month's holdings as an Excel file"):
+        export_sheet(key)
+    if d.button("Log", key=f"dk_{key}_log", width="stretch", help="Every month on file, and when it was added"):
         month_log(key)
     if DK.job(key)["running"] or DK.job(key)["done"]:
         job_status(key)
+
+
+@st.dialog("Fetch months")
+def fetch_window(key):
+    if ED.door("fetch new months"):
+        ss.pop(f"up_seen_{key}", None)
+        DK.fetch(key)
+        st.rerun()
+
+
+def month_book(key, month=None):
+    """(months on file, newest first; the workbook of one of them). Equity and hybrid funds together, as filed."""
+    base = PC.PROVIDERS[key]["data"]
+    got = [pd.read_csv(p, encoding="utf-8-sig", dtype=str) for p in dict.fromkeys((base, os.path.join(DK.HERE, f"{key}_hybrid.csv"))) if os.path.exists(p)]
+    d = pd.concat(got, ignore_index=True).drop_duplicates()
+    m = pd.to_datetime(d["Date"], format="mixed", dayfirst=True, errors="coerce").dt.to_period("M")
+    months = sorted(m.dropna().unique(), reverse=True)
+    if not months:
+        return [], b""
+    d = d[m == (month or months[0])]
+    d = d.assign(Weight=pd.to_numeric(d["Weight"].str.rstrip("%"), errors="coerce"))
+    d = d[["Fund", "FM", "Company", "Sector", "BB code", "Date", "Weight"]].rename(columns={"FM": "Manager", "Weight": "Weight %"})
+    out = io.BytesIO()
+    d.sort_values(["Fund", "Weight %"], ascending=[True, False]).to_excel(out, index=False, sheet_name="Holdings")
+    return months, out.getvalue()
+
+
+@st.dialog("Export Excel")
+def export_sheet(key):
+    st.markdown(f"**{PC.PROVIDERS[key]['name']}**")
+    if not ED.door("export"):
+        return
+    months, book = month_book(key, ss.get(f"ex_m_{key}"))
+    if not months:
+        st.info("No month on file yet.")
+        return
+    m = st.selectbox("Month", months, key=f"ex_m_{key}", format_func=lambda p: p.strftime("%b %Y"))
+    ED.download("Download Excel", book, f"{key}_{m}.xlsx", key=f"ex_dl_{key}", type="primary", width="stretch")
 
 
 def _heat(pct):
@@ -543,14 +588,14 @@ def month_log(key):
         st.code("\n".join(job["log"][-12:]), language=None)
 
 
-@st.dialog("Add Excel")
+@st.dialog("Upload files")
 def add_sheet(key):
     """Pick files, import them, see why not. One dialog for every house; a new house opens as soon as one month is in."""
     from providers import upload as U
     from providers.amc import conf, page_url
     c, job = conf(key), DK.job(key)
     st.markdown(f"**{c['name']}**")
-    if not ED.gate("add a month"):
+    if not ED.door("add a month"):
         return
     ups = st.file_uploader("Monthly holdings", type=["xlsx", "xls", "zip"], accept_multiple_files=True, key=f"up_f_{key}",
                            help="The monthly portfolio workbook as downloaded, or the sample table filled in.")
@@ -582,7 +627,7 @@ def job_status(key):
 
 
 @st.fragment
-def waiting_houses():
+def waiting_houses(every=False):
     """Houses with no holdings yet: the same card, and a way to add the sheet yourself."""
     from providers.amc_registry import AMCS
     wait = [k for k in AMCS if k not in PC.PROVIDERS]
@@ -594,9 +639,19 @@ def waiting_houses():
     for k in wait:
         groups.setdefault(KIND_GROUP[AMCS[k].get("kind", "AMC")], []).append(k)
     names = [g for g in dict.fromkeys(KIND_GROUP.values()) if g in groups]
+    if every:                                              # asked for from the top of the page: all of them, one kind after the other
+        for g in names:
+            html(f'<div class="lp-sec"><h3 style="font-size:17px">{_esc(g)}</h3><span class="m">{len(groups[g])}</span></div>')
+            _waiting_cards(groups[g])
+        return
     pick = st.segmented_control("Kind of house", names, default=names[0], key="lp_wait_kind", label_visibility="collapsed",
                                 format_func=lambda g: f"{g} ({len(groups[g])})") or names[0]
-    for row in _rows(groups[pick]):
+    _waiting_cards(groups[pick])
+
+
+def _waiting_cards(keys):
+    from providers.amc_registry import AMCS
+    for row in _rows(keys):
         for col, k in zip(st.columns(PER_ROW, gap="medium"), row):
             c = AMCS[k]
             p = os.path.join(DK.HERE, "data", k, "amfi_roster.csv")
@@ -651,11 +706,17 @@ def _render():
         SR.box("lp_search")
         if who.lookup("home"):
             return
-        for row in _rows(by_size()):                    # three cards a row, never squeezed into one line
-            for col, key in zip(st.columns(PER_ROW, gap="medium"), row):
-                with col:
-                    _house_card(key)
-        waiting_houses()
+        wait = len([k for k in _AMCS if k not in PC.PROVIDERS])
+        show = st.segmented_control("Houses", ["All", f"With data ({len(PC.PROVIDERS)})", f"No data yet ({wait})"], default="All", key="lp_which", label_visibility="collapsed") or "All"
+        if show.startswith("No data"):
+            waiting_houses(every=True)
+        else:
+            for row in _rows(by_size()):                    # three cards a row, never squeezed into one line
+                for col, key in zip(st.columns(PER_ROW, gap="medium"), row):
+                    with col:
+                        _house_card(key)
+            if show == "All":
+                waiting_houses()
     elif v == "call":
         if not who.lookup("call"):
             import morning

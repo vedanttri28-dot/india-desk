@@ -39,7 +39,7 @@ def _mtimes():
     return tuple(os.path.getmtime(v["data"]) if os.path.exists(v["data"]) else 0 for v in PC.PROVIDERS.values())
 
 
-@st.cache_data(show_spinner=False)
+@PC.shared(show_spinner=False)
 def _index(_mt):
     """[(label, kind, house, entity, id)] for every house, current manager and fund."""
     out = []
@@ -171,6 +171,8 @@ def _open(key):
     if kind == "who":                                       # a stock or a sector: who holds it, in every house
         ss.pop("provider", None)
         ss["wh_call"] = (house, ent)
+        if not house:
+            ss["last_stock"] = ent
         st.query_params.from_dict({"provider": "home", "view": "call"})
     elif kind in ("pending", "pfund", "pmanager"):
         st.toast(f"{ident} has no holdings here yet. Add its Excel sheet from its card on Fund houses.")

@@ -17,7 +17,7 @@ import streamlit as st
 import datastore as DS
 
 OWNER, SHORT, HERE = "Desk", 8, "this computer"
-KEEP = ("_editor", "rt_src", "rt_mine", "rt_no", "rt_bad")                                                            # session keys that outlive a switch of fund house
+KEEP = ("_editor", "rt_src", "rt_mine", "rt_no", "rt_bad", "_results_seen", "last_stock", "_val_q")                                                            # session keys that outlive a switch of fund house
 _LOCK, _WRONG, _SAVES = threading.Lock(), {}, {}
 TRIES, WAIT = 10, 300                                                          # wrong passwords for one name, in how many seconds
 NO = "That name and password do not match."
@@ -110,14 +110,35 @@ def sign_out(key):
         st.session_state.clear()
         st.rerun()
     if not n and people():
-        with st.popover("Make changes"), st.form(f"{key}_in", border=False):
-            who = st.text_input("Your name", key="door_name")
-            pw = st.text_input("Password", type="password", key="door_pw")
-            if st.form_submit_button("Sign in", type="primary", width="stretch"):
-                say = enter(who, pw) if who.strip() and pw else "Type your name and your password."
-                if not say:
-                    st.rerun()
-                st.error(say)
+        with st.popover("Make changes"):
+            _form(key, "door")
+
+
+def _form(key, field, scope="app"):
+    with st.form(f"{key}_in", border=False):
+        who = st.text_input("Your name", key=f"{field}_name")
+        pw = st.text_input("Password", type="password", key=f"{field}_pw")
+        if st.form_submit_button("Sign in", type="primary", width="stretch"):
+            say = enter(who, pw) if who.strip() and pw else "Type your name and your password."
+            if not say:
+                st.rerun(scope=scope)
+            st.error(say)
+
+
+def door(what):
+    """Inside a window: True for an editor. Anybody else gets the sign-in right there, and the window goes on after it."""
+    if name():
+        return True
+    if person():
+        st.info(f"{person()} can look but not change things. Sign out at the bottom of the page and sign in as an editor to {what}.")
+    elif people():
+        st.write(f"Sign in to {what}. The owner's name is {OWNER}.")
+        _form("window", "window", scope="fragment")
+    else:
+        st.info(f"No password is set on the live app yet, so nobody can {what}. In Streamlit open this app's Settings, then Secrets, and add this line above any "
+                "[section], with your own password of at least 8 characters. Save, come back here and sign in as Desk.")
+        st.code('DESK_PASSWORD = "your password here"', language="toml")
+    return False
 
 
 def download(*a, on=None, **kw):

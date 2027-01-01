@@ -2,7 +2,9 @@
 // Every width is to scale. Picking a stock or a house redraws the picture around it. static/scene.js draws it in 3D; without a graphics card it is drawn flat, once.
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const cr = v => "₹" + Math.abs(Math.round(v)).toLocaleString("en-IN") + " cr";
-const month = m => new Date(m + "-15").toLocaleDateString("en-IN", {month: "long", year: "numeric"});
+const month = m => new Date(m + "-15").toLocaleDateString("en-IN", {month: "short", year: "numeric"}).replace("Sept", "Sep");
+const before = m => { const d = new Date(m + "-15"); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); };
+const NAMES = 8, LINES = 40, EACH = 12;                            // names on each side, ribbons drawn at once, trades drawn when a name is picked
 const few = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
 export default function (c) {
@@ -10,25 +12,49 @@ export default function (c) {
   root.go = v => c.setTriggerValue("go", v);
   if (root.ready) return root.stop;
   root.ready = true;
-  const D = c.data, net = [0, 1].map(() => new Map());
-  for (const t of D.trades) for (const s of [0, 1]) net[s].set(t[s], (net[s].get(t[s]) || 0) + t[2]);      // the whole market, not only what fits in the picture
+  const D = c.data, sums = D.sums, net = [0, 1].map(s => ({get: i => sums[s][i][4]}));      // the same sums as What changed in Sales, small trades included
   const $ = q => root.querySelector(q), stage = $(".stage"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let pick = null, links = [], nodes = [], hot = null, W = 0, H = 0, X0 = 0, X1 = 0, S = null, cv = null, over = false;
+  let pick = null, links = [], nodes = [], hot = null, W = 0, H = 0, X0 = 0, X1 = 0, S = null, cv = null, over = false, asked = false;
 
   const sum = (T, k) => { const m = new Map(); for (const t of T) { const o = m.get(t[k]) || {i: t[k], in: 0, out: 0}; t[2] > 0 ? o.in += t[2] : o.out -= t[2]; m.set(t[k], o); } return [...m.values()]; };
   const big = (L, n) => L.sort((a, b) => b.in + b.out - a.in - a.out).slice(0, n);
 
   function choose() {
-    const n = W < 700 ? 7 : Math.min(12, Math.max(7, Math.floor(H / 40)));
     let T = D.trades;
-    if (pick) T = T.filter(t => t[pick.side] === pick.i);
-    let hs = new Set(big(sum(T, 0), n).map(o => o.i));
-    let ss = new Set(big(sum(T.filter(t => hs.has(t[0])), 1), n).map(o => o.i));
-    return T.filter(t => hs.has(t[0]) && ss.has(t[1]));
+    if (pick) return T.filter(t => t[pick.side] === pick.i).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, EACH);
+    const top = s => new Set(sums[s].map((v, i) => [v[0] + v[1], i]).sort((a, b) => b[0] - a[0]).slice(0, NAMES).map(v => v[1])), hs = top(0), ss = top(1);
+    return T.filter(t => hs.has(t[0]) && ss.has(t[1])).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).slice(0, LINES);
+  }
+  const name = (side, i) => (side ? D.stocks : D.houses)[i][1];
+  function row(side, i, v, max) {                                   // a phone gets a ranked list instead of ribbons
+    const b = el("button", "row"), n = el("i", v < 0 ? "o" : "", (v < 0 ? "−" : "+") + cr(v)), bar = el("u", v < 0 ? "o" : ""); bar.style.width = Math.max(1.5, 100 * Math.abs(v) / max) + "%";
+    b.append(el("span", "", name(side, i)), n, bar); b.setAttribute("aria-label", `${name(side, i)}, net ${v < 0 ? "sold" : "bought"} ${cr(v)}`); b.onclick = () => show({side, i}); return b;
+  }
+  function ranked(T) {
+    links = []; nodes.forEach(n => n.remove()); nodes = []; stage.replaceChildren();
+    for (const side of pick ? [1 - pick.side] : [1, 0]) {
+      const L = [...new Set(T.map(t => t[side]))].map(i => [i, pick ? T.find(t => t[side] === i)[2] : net[side].get(i)]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), max = Math.abs(L[0]?.[1] || 1);
+      if (L.length) stage.append(el("h2", "", side ? "Stocks" : "Fund houses"), ...L.map(([i, v]) => row(side, i, v, max)));
+    }
+  }
+  function rest() {                                                 // what the picture leaves out, drawn as one band, and every trade of a picked name
+    const box = $(".rest"), drawn = choose().reduce((a, t) => a + Math.abs(t[2]), 0), b = box.querySelector("button"), all = $(".all"); all.hidden = true; all.replaceChildren();
+    const s = pick && sums[pick.side][pick.i], whole = pick ? s[0] + s[1] : D.moved, n = pick ? D.trades.filter(t => t[pick.side] === pick.i).length : 0;
+    box.hidden = !whole; if (!whole) return;
+    const part = Math.min(100, Math.round(100 * drawn / whole)); box.querySelector("i").style.width = part + "%";
+    box.querySelector("p").textContent = pick ? (part > 99 ? "Every trade is drawn." : `Drawn: the ${Math.min(EACH, n)} largest trades, ${part}% of what was bought and sold.`) : `Drawn: the ${LINES} largest trades between these names, ${part}% of the ₹${(whole / 1e5).toFixed(2)} lakh crore bought and sold. Pick a name for all of its trades.`;
+    b.hidden = !pick || n <= EACH; b.textContent = `List all ${n} trades`; b.setAttribute("aria-expanded", "false");
+    b.onclick = () => { all.hidden = !all.hidden; b.setAttribute("aria-expanded", !all.hidden); b.textContent = all.hidden ? `List all ${n} trades` : "Close the list"; if (all.childElementCount) return;
+      const T = D.trades.filter(t => t[pick.side] === pick.i).sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])), o = 1 - pick.side, max = Math.abs(T[0][2]), small = s[2] + s[3] - n;
+      all.append(...T.map(t => row(o, t[o], t[2], max))); if (small > 0) all.append(el("p", "", `And ${few(small, "trade")} under ₹5 cr, counted in the totals.`)); };
   }
 
   function layout(move) {
-    W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
+    W = stage.clientWidth; H = stage.clientHeight; if (!W) return;
+    const phone = innerWidth <= 760; root.classList.toggle("phone", phone); if (phone) { S?.awake(false); return ranked(choose()); }
+    if (stage.querySelector(".row")) { stage.replaceChildren(); H = stage.clientHeight; S?.awake(true); } if (!H) return;
+    const need = pick ? Math.max(300, 30 * choose().length) : 300; if (H < need || parseInt(stage.style.minHeight) > need) { stage.style.minHeight = need + "px"; H = stage.clientHeight; }
+    if (!asked) depth();
     const lab = W < 700 ? W * .31 : Math.min(300, W * .235); X0 = lab + 14; X1 = W - lab - 14;
     const was = new Map(move ? links.map(l => [l.k, l]) : []);
     const T = choose(), L = big(sum(T, 1), 99), R = big(sum(T, 0), 99), all = L.reduce((a, o) => a + o.in + o.out, 0) || 1;
@@ -76,11 +102,11 @@ export default function (c) {
     for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#1f4a36", "#4f9a75", "#2c6149"] : ["#5c2b29", "#b5605a", "#743734"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
   }
   async function depth() {                                         // after the words are up, so nobody waits for it
-    let made = null; const a = $("canvas");
+    asked = true; let made = null; const a = $("canvas");
     try {
       // fetched as text: Streamlit serves its static files with a type a browser will not run as a script
       const r = await fetch(new URL("app/static/scene.js", document.baseURI)); if (!r.ok) throw r.status;
-      const u = URL.createObjectURL(new Blob([await r.text()], {type: "text/javascript"})); made = (await import(u)).make(a); URL.revokeObjectURL(u);
+      const u = URL.createObjectURL(new Blob([await r.text()], {type: "text/javascript"})); made = await (await import(u)).make(a, () => { const b = a.cloneNode(); a.replaceWith(b); S?.stop(); S = null; cv = b; b.classList.add("on"); paint3(); }); URL.revokeObjectURL(u);
     } catch (e) { console.info("flat picture:", String(e).slice(0, 120)); }
     if (over) return made?.stop();
     if (made) { S = made; cv = a; S.each(() => put(S.at)); a.addEventListener("webglcontextlost", () => { const b = a.cloneNode(); a.replaceWith(b); S.stop(); S = null; cv = b; b.classList.add("on"); paint3(); }); }
@@ -88,32 +114,33 @@ export default function (c) {
     if (W) paint3(); cv.classList.add("on");
   }
 
+  const when = `${month(before(D.month))} to ${month(D.month)} portfolios, active funds only`;
+  $(".when").textContent = when;
   function words() {
-    const h1 = $("h1"), sub = $(".sub"), acts = $(".acts"); acts.replaceChildren(); sub.replaceChildren();
-    const key = () => sub.append(el("b", "", "Green is bought"), ", ", el("b", "o", "red is sold"), ". ");
+    const h1 = $("h1"), sub = $(".sub"), acts = $(".acts"), back = $(".back"); acts.replaceChildren(); sub.replaceChildren(); back.hidden = !pick;
     const act = (label, what, main) => { const b = el("button", main ? "main" : "", label); b.onclick = () => what(); acts.append(b); };
     if (!pick) {
-      const [o] = sum(D.trades, 1).sort((a, b) => b.in - b.out - a.in + a.out);
-      h1.replaceChildren("Fund houses put a net ", el("b", "buy", cr(o.in - o.out)), " into ", el("b", "buy", D.stocks[o.i][1]));
-      key(); sub.append(`Active funds, between their last two portfolios (latest ${month(D.month)}). Pick a name to follow its money.`);
+      const o = sums[1].reduce((a, v, i) => v[4] > sums[1][a][4] ? i : a, 0);
+      h1.replaceChildren("Fund houses put a net ", el("b", "buy", cr(net[1].get(o))), " into ", el("b", "buy", D.stocks[o][1]));
+      sub.append("Pick a name to follow its money.");
       return;
     }
-    const T = D.trades.filter(t => t[pick.side] === pick.i), up = T.filter(t => t[2] > 0), dn = T.filter(t => t[2] < 0), tot = L => cr(L.reduce((a, t) => a + t[2], 0));
+    back.textContent = pick.side ? "Back to all stocks" : "Back to all houses"; back.onclick = () => show(null);
+    const [up, dn, nu, nd, n] = sums[pick.side][pick.i], any = nu + nd, tail = [": net ", el("b", n < 0 ? "sell" : "buy", `${cr(n)} ${n < 0 ? "sold" : "bought"}`)];
     if (pick.side) {
-      const [isin, name] = D.stocks[pick.i];
-      const metal = el("b", net[1].get(pick.i) < 0 ? "sell" : "buy", name);
-      T.length ? h1.replaceChildren(`${few(up.length, "house")} bought `, metal, `, ${dn.length} sold`) : h1.replaceChildren("No house traded ", metal);
-      key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold between the last two portfolios.` : "No trade above ₹5 cr between the last two portfolios.");
+      const [isin, title] = D.stocks[pick.i];
+      any ? h1.replaceChildren(`${few(nu, "house")} bought ${title}, ${nd} sold`, ...tail) : h1.replaceChildren(`No house traded ${title}`);
+      sub.append(any ? `${cr(up)} bought and ${cr(dn)} sold in all.` : "No trade between the last two portfolios.");
       act("See who to call", () => root.go({to: "sales", stock: isin}), true); act("Read the research", () => root.go({to: "equities", stock: isin}), true);
     } else {
-      const [k, name, since] = D.houses[pick.i];
-      h1.replaceChildren(el("b", net[0].get(pick.i) < 0 ? "sell" : "buy", name), T.length ? ` bought ${few(up.length, "stock")} and sold ${dn.length}` : " has no trades to show yet");
-      key(); sub.append(T.length ? `${tot(up)} bought and ${tot(dn)} sold` + (since ? `. A month was not published, so some of this goes back to ${month(since)}.` : " between its last two portfolios.") : "It needs two published portfolios in a row.");
+      const [k, title, since] = D.houses[pick.i];
+      any ? h1.replaceChildren(`${title} bought ${few(nu, "stock")} and sold ${nd}`, ...tail) : h1.replaceChildren(`${title} has no trades to show yet`);
+      sub.append(any ? `${cr(up)} bought and ${cr(dn)} sold` + (since ? `. A month was not published, so some of this goes back to ${month(since)}.` : ` between its last two portfolios.`) : "It needs two published portfolios in a row.");
       act("Open this house in Sales", () => root.go({to: "sales", house: k}), true);
     }
     act("Show the whole market", () => show(null));
   }
-  function show(p) { pick = p; hot = null; words(); layout(true); }
+  function show(p) { pick = p; hot = null; words(); layout(true); rest(); if (p && innerWidth <= 760) $(".say").scrollIntoView({block: "start", behavior: calm ? "auto" : "smooth"}); }
 
   // search
   const box = $("input"), list = $(".hits"), all = [...D.houses.map((h, i) => ({side: 0, i, n: h[1], q: h[1].toLowerCase()})), ...D.stocks.map((s, i) => ({side: 1, i, n: s[1], q: (s[1] + " " + s[2]).toLowerCase()}))];
@@ -135,9 +162,9 @@ export default function (c) {
   const tilt = e => { if (calm || e.pointerType !== "mouse") return; root.style.setProperty("--lx", (e.clientX / innerWidth * 100).toFixed(1) + "%"); S?.lean((e.clientX / innerWidth - .5) * .16, (e.clientY / innerHeight - .5) * .09); };
   root.addEventListener("pointermove", tilt, {passive: true});
 
-  words();
-  const size = new ResizeObserver(() => { if (stage.clientWidth !== W || stage.clientHeight !== H) layout(false); }); size.observe(stage);
+  words(); rest();
+  const size = new ResizeObserver(() => { if (stage.clientWidth !== W || !root.classList.contains("phone") && stage.clientHeight !== H) layout(false); else if (root.clientHeight !== tall && !root.classList.contains("phone")) paint3(); tall = root.clientHeight; }); let tall = 0; size.observe(stage); size.observe(root);
   const eye = new IntersectionObserver(([x]) => S?.awake(x.isIntersecting && !document.hidden)), shown = () => S?.awake(!document.hidden); eye.observe(stage);
-  document.addEventListener("visibilitychange", shown); depth();
+  document.addEventListener("visibilitychange", shown);
   return root.stop = () => { over = true; S?.stop(); S = null; size.disconnect(); eye.disconnect(); document.removeEventListener("visibilitychange", shown); root.removeEventListener("pointermove", tilt); root.ready = false; };
 }

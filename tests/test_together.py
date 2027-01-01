@@ -48,8 +48,24 @@ class Together(unittest.TestCase):
         self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
         import provider_ctx as PC
         self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
-        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades"}, {3}))          # and no rating
+        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
+
+    def test_front_page_totals_are_those_of_what_changed(self):
+        import doors
+        import who as W
+        was = os.getcwd()
+        os.chdir(together.SALES)
+        try:
+            b = W.books().dropna(subset=["trade_cr"])
+        finally:
+            os.chdir(was)
+        d = doors.data()
+        for k, side, at in (("house", 0, 0), ("Company", 1, 2)):
+            full = b.groupby(k)["trade_cr"].sum()
+            top = sorted(range(len(d["sums"][side])), key=lambda i: -d["sums"][side][i][0] - d["sums"][side][i][1])[:8]
+            names = [d[("houses", "stocks")[side]][i][at] for i in top]
+            self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
 
     def test_each_username_opens_its_own_section(self):
         import signin as S

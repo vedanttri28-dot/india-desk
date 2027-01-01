@@ -2,6 +2,7 @@
 Picking a house leads to Sales. Picking a stock leads to either: who to call about it (Sales) or the research on it (Equities)."""
 import json
 import threading
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -9,12 +10,14 @@ import streamlit as st
 import signin
 
 HERE = Path(__file__).resolve().parent
-HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top"><div class="brand">India Equity Desk</div>
+HTML = """<main class="pg"><canvas aria-hidden="true"></canvas><div class="top"><div class="brand"><b>India Equity Desk</b><span>Where Indian fund houses are putting money, for fund managers and institutional desks</span></div>
 <div class="find"><input type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Find a stock or fund house" placeholder="Find a stock or fund house" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" role="listbox"></ul></div></div>
-<div class="say" aria-live="polite"><h1></h1><p class="sub"></p><div class="acts"></div></div>
-<div class="stage"></div>
-<nav class="doors" aria-label="Dashboards"><button class="door" data-to="equities"><b>Equities</b><em>Research and valuation for fund managers</em></button>
-<button class="door" data-to="sales"><b>Sales</b><em>Fund holdings and call lists for institutional desks</em></button></nav></main>"""
+<div class="hero"><button class="door" data-to="equities"><b>Equities</b><em>Research and valuation for fund managers</em></button>
+<button class="door" data-to="sales"><b>Sales</b><em>Fund holdings and call lists for institutional desks</em></button>
+<div class="say" aria-live="polite"><button class="back" hidden></button><h1></h1><p class="sub"></p><div class="acts"></div></div></div>
+<p class="key"><span><i></i>bought</span><span><i class="o"></i>sold</span><span class="when"></span></p>
+<div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section>
+<footer>Research only, not investment advice. Source: monthly portfolio disclosures of the fund houses, and AMFI.</footer></main>"""
 CSS = """<style>@font-face{font-family:Archivo;src:url(app/static/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 html,body,.stApp{background:#0c0c0c!important;color-scheme:dark}
 header[data-testid="stHeader"],footer,[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stStatusWidget"]{display:none!important}
@@ -36,9 +39,10 @@ def company(isin):
 
 
 @st.cache_resource(show_spinner=False)
-def ready_sales():
+def ready_sales(wait=15):
     """The first visitor to Sales waited half a minute while it read every house's books. Read them while people look at the front page: once per server, and shared by everyone."""
     def read():
+        time.sleep(wait)                                           # the front page first: reading takes the whole processor for a while
         try:
             import search
             search.everything()

@@ -67,6 +67,16 @@ class Together(unittest.TestCase):
             names = [d[("houses", "stocks")[side]][i][at] for i in top]
             self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
 
+    def test_the_sales_card_opens_fund_houses(self):
+        import doors
+        home = {"provider": "home", "view": "houses"}
+        self.assertEqual(doors.where({"to": "sales"}), ("sales", home))
+        self.assertEqual(doors.where({"to": "sales", "house": "not a house"}), ("sales", home))
+        self.assertEqual(doors.where({"to": "equities"}), ("equities", {}))
+        d = doors.data()
+        self.assertEqual(doors.where({"to": "sales", "house": d["houses"][0][0]}), ("sales", {"provider": d["houses"][0][0]}))
+        self.assertEqual(doors.where({"to": "sales", "stock": d["stocks"][0][0]}), ("sales", {"stock": d["stocks"][0][0]}))
+
     def test_each_username_opens_its_own_section(self):
         import signin as S
         for said in ("Equities", "EQUITIES", " equities "):

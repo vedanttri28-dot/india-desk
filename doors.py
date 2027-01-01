@@ -51,6 +51,16 @@ def ready_sales(wait=15):
     threading.Thread(target=read, daemon=True, name="read-ahead").start()
 
 
+def where(go):
+    """(half, address) for a choice on the front page. The Sales card always opens Fund houses: without an address, Sales would reopen the house seen last in this visit."""
+    to = "sales" if go.get("to") == "sales" else "equities"
+    if to == "sales" and go.get("house") in {h[0] for h in data()["houses"]}:
+        return to, {"provider": go["house"]}
+    if company(go.get("stock")):
+        return to, {"stock": go["stock"]}
+    return to, {"provider": "home", "view": "houses"} if to == "sales" else {}
+
+
 def page(equities, sales):
     st.set_page_config(page_title="India Equity Desk", layout="wide", initial_sidebar_state="collapsed")
     st.html(CSS)
@@ -60,7 +70,5 @@ def page(equities, sales):
     if not isinstance(go, dict):
         return
     signin.enter()
-    if go.get("to") == "sales" and go.get("house") in {h[0] for h in data()["houses"]}:
-        st.switch_page(sales, query_params={"provider": go["house"]})
-    q = {"stock": go["stock"]} if company(go.get("stock")) else None
-    st.switch_page(sales if go.get("to") == "sales" else equities, query_params=q)
+    to, q = where(go)
+    st.switch_page(sales if to == "sales" else equities, query_params=q)

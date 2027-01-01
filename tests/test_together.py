@@ -19,6 +19,13 @@ def asks(path):
 
 
 class Together(unittest.TestCase):
+    def test_the_refresh_job_leaves_the_removed_files_out(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual(list((root / "sales/assets").glob("pl_*")), [])
+        line = next(x for x in (root / ".github/workflows/refresh.yml").read_text(encoding="utf-8").splitlines() if "/tmp/sales/assets" in x)
+        self.assertLess(line.index("--exclude 'pl_*'"), line.index("--include"))          # rsync takes the first rule that fits
+
     def test_each_side_gets_its_own_desk(self):
         sys.path.insert(0, os.path.join(HERE, "equities", "dashboard"))        # as the equity site does once it is open
         self.assertEqual(asks("sales/landing.py"), "sales/desk.py")

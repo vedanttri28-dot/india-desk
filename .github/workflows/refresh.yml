@@ -16,8 +16,8 @@ jobs:
           git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/pl-final.git /tmp/sales
           git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/india-equity-desk-client.git /tmp/equities
           test -f /tmp/sales/app.py && test -f /tmp/equities/streamlit_app.py
-          # figures only, and nothing is deleted
-          rsync -a --include '*/' --include '*.csv' --include '*.gz' --include '*.pq' --include '*.json' --include '*.png' --include '*.svg' --exclude '*' /tmp/sales/data /tmp/sales/assets sales/
+          # figures only, and nothing is deleted. The pl_ files were taken out of this app and must not come back
+          rsync -a --exclude 'pl_*' --include '*/' --include '*.csv' --include '*.gz' --include '*.pq' --include '*.json' --include '*.png' --include '*.svg' --exclude '*' /tmp/sales/data /tmp/sales/assets sales/
           rsync -a /tmp/equities/data /tmp/equities/config /tmp/equities/db equities/
           git add -A -f sales equities
           git diff --cached --quiet && echo "same=1" >> "$GITHUB_ENV" || true

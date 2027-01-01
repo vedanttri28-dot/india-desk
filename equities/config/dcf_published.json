@@ -1,0 +1,15 @@
+{
+ "rates": {
+  "premium": 7.08, "spread": 1.87, "year": "January 2026",
+  "url": "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html",
+  "who": "Aswath Damodaran, New York University"
+ },
+ "notes": [
+  {"symbol": "DELHIVERY", "broker": "Emkay", "on": "2026-05-17", "rate": 13, "grow": 6, "target": 525, "page": 3, "years": "cash flows to March 2045", "url": "https://bsmedia.business-standard.com/_media/bs/data/market-reports/equity-brokertips/2026-05/17790876270.38407100.pdf"},
+  {"symbol": "DELHIVERY", "broker": "Emkay", "on": "2026-03-07", "rate": 13, "grow": 7, "target": 500, "page": 3, "years": "cash flows to March 2045", "url": "https://dsijpub.s3.ap-south-1.amazonaws.com/productAttachment/BrokerRecommendation/20260309060803_Delhivery-0603026-emkay.pdf"},
+  {"symbol": "DELHIVERY", "broker": "JM Financial", "on": "2026-01-31", "rate": 12.5, "grow": 5, "target": 570, "page": 9, "years": "sales up 17% a year to March 2030, then 15% to 2035 and 13% to 2040", "url": "https://bsmedia.business-standard.com/_media/bs/data/market-reports/equity-brokertips/2026-02/17700208070.04966800.pdf"},
+  {"symbol": "DELHIVERY", "broker": "Emkay", "on": "2025-08-03", "rate": 13, "grow": 6, "target": 450, "page": 3, "years": "cash flows to March 2045", "url": "https://bsmedia.business-standard.com/_media/bs/data/market-reports/equity-brokertips/2025-08/17542977120.71763800.pdf"},
+  {"symbol": "JSWINFRA", "broker": "Elara", "on": "2026-01-18", "rate": 10, "grow": 5, "target": 393, "page": 1, "years": "sales up 14% and operating profit up 15% a year from March 2028 to 2035", "url": "https://bsmedia.business-standard.com/_media/bs/data/market-reports/equity-brokertips/2026-01/17688117220.81022200.pdf"},
+  {"symbol": "CANHLIFE", "broker": "Nirmal Bang", "on": "2026-07-21", "rate": 11, "grow": 6, "target": 205, "page": 7, "years": "a life insurer, valued on its embedded value and not on cash flow", "url": "https://bsmedia.business-standard.com/_media/bs/data/market-reports/equity-brokertips/2026-07/17846070290.45628500.pdf"}
+ ]
+}

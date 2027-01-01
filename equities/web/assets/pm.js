@@ -239,7 +239,7 @@ window.pmPart = get => ({
   get jsum() { const r = this.journal.map(e => this.jout(e)?.net).filter(v => v != null); return r.length ? {n: r.length, ok: r.filter(v => v > 0).length, mid: [...r].sort((a, b) => a - b)[Math.floor(r.length / 2)]} : null; },
 
   // ---------- one file per share ----------
-  get fv() { const s = PART[this.sub] || this.sub; return ["proof", "quant", "assume", "screener", "chart", "numbers", "books", "owners", "factors", "papers"].includes(s) ? s : "why"; },
+  get fv() { const s = PART[this.sub] || this.sub; return ["proof", "quant", "dcf", "assume", "screener", "chart", "numbers", "books", "owners", "factors", "papers"].includes(s) ? s : "why"; },
   fileGo(i, v) { this.to("file", i, v || (this.fv === "why" ? "" : this.fv)); },
   loadFile() {
     const isin = this.arg, v = this.fv; this.recentf = [isin, ...this.recentf.filter(x => x !== isin)].slice(0, 10); ls.set("files", this.recentf);

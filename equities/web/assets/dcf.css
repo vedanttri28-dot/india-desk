@@ -1,0 +1,16 @@
+/* What is it worth: the case list, the grid and the category list */
+.dck{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px}.dck[hidden]{display:none}
+.asw.dcw li{grid-template-columns:minmax(120px,210px) minmax(0,1fr) 128px}
+.dcs{list-style:none;margin:0 0 10px;padding:0}.dcs li>*{display:grid;grid-template-columns:minmax(120px,230px) minmax(0,1fr) 92px 60px;gap:12px;align-items:center;width:100%;min-height:40px;padding:0 8px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14.5px;text-align:left;text-decoration:none;cursor:pointer}
+.dcs li>*:hover{background:var(--raise2)}.dcs li>:disabled{cursor:default}.dcs .on>*{font-weight:600;background:var(--raise2)}.dcs li>*:focus-visible{outline:2px solid var(--info);outline-offset:-2px}
+.dcs .ct{position:relative;height:16px;background:color-mix(in srgb,var(--dim) 12%,transparent);border-radius:4px}.dcs .ct i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--dim);transition:width .18s}.dcs .on .ct i{background:var(--k1)}.dcs .pub .ct i{background:none;box-shadow:inset 0 0 0 1.5px var(--dim)}
+.dcs .ct u,.dcl .ct u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}.dcs b{font:500 14px/1.2 var(--mono);text-align:right}.dcs em{font:400 13px/1.2 var(--mono);font-style:normal;text-align:right}
+.dcn{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px 34px;margin:0}.dcn dt{font-size:14px;color:var(--dim)}.dcn dd{margin:2px 0 4px;font:500 26px/1.2 var(--serif)}.dcn p{margin:0;font-size:14px}
+td.dch{background:var(--raise2);font-weight:600}.dct td{font-weight:600}td.dcc{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}.itw td.wrap{white-space:normal;min-width:260px}
+.dcr{margin:0;padding-left:20px;line-height:1.7}.dcr b{font:500 15px/1.4 var(--mono)}.dcq blockquote{margin:8px 0;padding:10px 14px;background:var(--raise2);border-radius:6px;font-size:14.5px;overflow-wrap:anywhere}
+.asr.dcl{grid-template-columns:minmax(150px,1.3fr) minmax(90px,2fr) 84px 58px}.dcl .ct em{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k1)}.dcl .ct i{opacity:.55}.dcl>small{text-align:right;font-family:var(--mono)}
+@media (max-width:620px){.asw.dcw li{grid-template-columns:104px minmax(0,1fr) 98px}.dcs li>*{grid-template-columns:104px minmax(0,1fr) 72px 44px;gap:8px;font-size:13px}.asr.dcl{grid-template-columns:minmax(96px,1.2fr) minmax(60px,1.2fr) 66px 44px}}
+@media (prefers-reduced-motion:reduce){.dcs .ct i{transition:none}}
+.itw table.t :is(td,th).dr{text-align:right}.itw table.t td.dr{font-family:var(--mono);letter-spacing:-.035em}.itw table.t :is(td,th).dr:not(:last-child){padding-right:14px}
+.hh .link{color:#fff;text-decoration-color:rgba(255,255,255,.6)}
+.ins .link[hidden]{display:none}.hh .link+.link{margin-left:14px}

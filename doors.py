@@ -79,6 +79,16 @@ def inside():
         st.rerun()
 
 
+BESIDE = """.pg.in{min-height:100svh;box-sizing:border-box;padding:40px 30px 34px;border:0;border-radius:0;display:flex;flex-direction:column;justify-content:center}.in .find,.in .rest,.in .all,.in .acts{display:none!important}.in .bar{justify-content:center}
+.in .say{min-height:0;margin:22px 0 6px}.in .hd{font-size:clamp(22px,2.2vw,34px)}.in .stage{height:min(62svh,620px)}"""
+
+
+def beside():
+    """The same picture next to the username: names can be followed, nothing opens from it."""
+    draw = st.components.v2.component("money_map_by", html=INSIDE, css=(HERE / "front/map.css").read_text(encoding="utf-8") + BESIDE, js=(HERE / "front/map.js").read_text(encoding="utf-8"))
+    draw(key="map_by", data={**data(), "inside": True}, on_go_change=lambda: None)
+
+
 def page(equities, sales):
     st.set_page_config(page_title="India Equity Desk", page_icon=str(HERE / "static/icon.png"), layout="wide", initial_sidebar_state="collapsed")
     st.html(CSS)

@@ -16,7 +16,7 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
     this.load();
     setInterval(() => document.hidden || this.load(), 60000);
     document.addEventListener("visibilitychange", () => document.hidden || this.load());
-    addEventListener("early", e => { this.early = e.detail; if (!e.detail) this.load(true); });
+    addEventListener("early", async e => { if (e.detail) this.early = true; else try { await this.load(true); } finally { this.early = false; } });      // the old date is not shown while the new figures are being read
     this.startIns(); this.gdKeep(); this.route(); this.startTerm(); this.startOwn(); this.startKeep();
     setTimeout(() => this.loadDesks().then(() => { this.loadAlerts(); setTimeout(() => window.resPop?.(this.insF), 900); }), 400); setInterval(() => document.hidden || this.loadAlerts(), 600000); if (this.bp) this.loadBook();
     get("overlap").then(r => { this.ovs = r.level === "High" ? r.short : ""; }).catch(() => {});

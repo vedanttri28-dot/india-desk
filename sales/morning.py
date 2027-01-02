@@ -155,6 +155,6 @@ def panel():
     H.head("Ten calls for today", "the best calls across the houses · a call moves up when something happened: a new broker rating, results due, a price move or a block deal · calls both halves agree on come first, calls Equities speaks against come last")
     H.html(MK.untested.html())
     H.table(t, "mo_ten",
-            {"House": "House", "FM": "Who to call", "Call": "The call", "says": "Equities says", "page": "Why", "rating": "Rating", "upside": "Upside", "backed": "Brokers", "why": "Why today", "Fund": "Scheme", **H.price_note(t)},
-            {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=285), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
+            {"House": "House", "FM": "Who to call", "Call": "The call", "rating": "Rating", "upside": "Upside", "backed": "Brokers", "says": "Equities says", "page": "Why", "why": "Why today", "Fund": "Scheme", **H.price_note(t)},
+            {"Who to call": st.column_config.Column(width=195), "The call": st.column_config.Column(width=285), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

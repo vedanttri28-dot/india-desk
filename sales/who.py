@@ -324,7 +324,7 @@ def best_today():
     show_calls(AG.shown(x[x["house"] == h].drop_duplicates("Company"), 15), "wh_more")
 
 
-SAYS = {"Equities says": st.column_config.Column(width=300, help="What the Equities half makes of the stock from its own six questions"), "Why": st.column_config.LinkColumn(display_text="Equities page", help="Opens the stock in Equities")}
+SAYS = {"Equities says": st.column_config.Column(width=272, help="What the Equities half makes of the stock from its own six questions"), "Why": st.column_config.LinkColumn(display_text="Equities page", help="Opens the stock in Equities")}
 
 
 def price_note(x):

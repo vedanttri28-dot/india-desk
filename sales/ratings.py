@@ -259,7 +259,11 @@ def about():
     m = MK.read()
     c = m.get("consensus", {})
     day = max((x["on"] for x in c.values()), default=None)
-    return f"Street consensus, the average of all brokers, for {len(c)} stocks, read {pd.Timestamp(day).day} {pd.Timestamp(day):%b %Y} from Yahoo Finance. Not checked against the brokers' reports." if day else "No consensus is on file."
+    if not day:
+        return "No consensus is on file."
+    old = sum(x["on"] < day for x in c.values())
+    return (f"Broker views as of {pd.Timestamp(day).day} {pd.Timestamp(day):%b %Y}. Street consensus, the average of all brokers, for {len(c)} stocks, from Yahoo Finance. Not checked against the brokers' reports."
+            + (f" For {old} of them Yahoo had nothing newer, and the last reading stands with its own date." if old else ""))
 
 
 # ── on the page ──────────────────────────────────────────────────────────────

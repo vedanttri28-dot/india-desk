@@ -8,6 +8,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(HERE))
+import brokerday  # noqa: E402
 import closes  # noqa: E402
 import untested  # noqa: E402
 PATH = os.path.join(os.path.dirname(HERE), "market.json")
@@ -17,11 +18,12 @@ _kept = {}
 
 def stamp():
     """Changes with the saved file and with every new reading of the closes."""
-    return f"{os.path.getmtime(PATH) if os.path.exists(PATH) else 0}-{(closes.latest() or {}).get('read', '')}"
+    return f"{os.path.getmtime(PATH) if os.path.exists(PATH) else 0}-{(closes.latest() or {}).get('read', '')}-{brokerday.stamp()}"
 
 
 def read():
     """market.json with the latest closes in it. late: {ISIN: what to say} where only an older close is known. cut: what a split or bonus since the saved close did to the share."""
+    brokerday.lay()
     s = stamp()
     if _kept.get("s") != s:
         got = {"close": {}, "views": {}, "consensus": {}, "day": None}
@@ -29,7 +31,7 @@ def read():
             with open(PATH, encoding="utf-8") as f:
                 got = json.load(f)
         P = closes.prices()
-        got = {**got, "close": {i: [c, d] for i, (c, d, _, _) in P.items()}, "day": closes.day() or got["day"],
+        got = {**got, "consensus": {**got.get("consensus", {}), **brokerday.consensus()}, "close": {i: [c, d] for i, (c, d, _, _) in P.items()}, "day": closes.day() or got["day"],
                "late": {i: closes.note(d) for i, (_, d, new, _) in P.items() if not new}, "cut": {i: k for i, (*_, k) in P.items() if k != 1}}
         _kept.update(s=s, got=got)
     return _kept["got"]

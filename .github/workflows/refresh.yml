@@ -9,7 +9,7 @@ concurrency: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -28,6 +28,12 @@ jobs:
         if: env.same != '1'
         continue-on-error: true
         run: python make_flows.py
+      - name: What brokers expect of each share, once a day. When Yahoo refuses, the older reading stays
+        continue-on-error: true
+        run: python brokerday.py
+      - name: The newest complete trading day for the Equities half, so that a start opens on it at once
+        continue-on-error: true
+        run: python equities/fresh.py
       - name: Closes and broker views for Sales. Stops at once when the research side has nothing newer
         continue-on-error: true
         run: python make_market.py
@@ -38,7 +44,8 @@ jobs:
         continue-on-error: true
         run: if [ "$(date -u +%H)" -ge 18 ]; then cd sales && python scripts/navs.py; fi
       - run: |
-          git add -A flows.json market.json newer.json sales/assets/nav.pq sales/assets/nav_schemes.csv
+          [ -f closes_day.json.gz ] && git add closes_day.json.gz
+          git add -A broker_day.json.gz flows.json market.json newer.json sales/assets/nav.pq sales/assets/nav_schemes.csv
           git diff --cached --quiet && exit 0
           git config user.name refresh && git config user.email refresh@users.noreply.github.com
           git commit -qm "Newest version of the two dashboards" && git push -q

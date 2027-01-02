@@ -12,6 +12,8 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import brokerday
+
 HERE = Path(__file__).resolve().parent
 OUT, YEAR = HERE / "market.json", 370                              # an older rating no longer counts, as on the research side
 SESSIONS = 63                                                      # three months of trading
@@ -30,26 +32,6 @@ def download(box):
         return None
     app.fetch({"lock": threading.Lock(), "done": 0}, new, NEED)
     return Path(box) / "next/data", new["built"]
-
-
-def consensus():
-    """The analysts' votes and targets by ISIN, from the research side's newest dated snapshot. Every stock's upside is worked out in Sales from the close, not from here."""
-    import csv
-    with open(HERE / "sales/assets/universe.csv", encoding="utf-8") as f:
-        isin = {r["symbol"]: r["isin"] for r in csv.DictReader(f)}
-    days = sorted((HERE / "equities/data/raw/estimates").glob("20??-??-??"))
-    out = {}
-    for p in sorted(days[-1].glob("*.json")) if days else ():
-        j = json.loads(p.read_text(encoding="utf-8"))
-        t, r = j.get("analyst_price_targets") or {}, j.get("recommendations_summary") or {}
-        v = next((x for x in (r.values() if isinstance(r, dict) else r) if x.get("period") == "0m"), {})
-        buy, hold, sell = (sum(int(v.get(k) or 0) for k in ks) for ks in (("strongBuy", "buy"), ("hold",), ("sell", "strongSell")))
-        if isin.get(j["symbol"]) and (t.get("mean") or buy + hold + sell):
-            e = j.get("earnings_estimate") or {}
-            now, nxt = e.get("0y") or {}, e.get("+1y") or {}
-            eps = [now.get("yearAgoEps"), now.get("avg"), nxt.get("avg")] if now.get("currency") == "INR" else [None] * 3          # last year's actual, this year's and next year's average estimate
-            out[isin[j["symbol"]]] = {"eps": [None if x is None else round(x, 2) for x in eps], "n": buy + hold + sell, "buy": buy, "hold": hold, "sell": sell, "on": days[-1].name, **{k: round(t[k], 2) if t.get(k) else None for k in ("mean", "median", "high", "low")}}
-    return out
 
 
 def sectors():
@@ -109,7 +91,7 @@ def make(data, built):
     told = [list(x) for x in r.execute("SELECT isin, broker, substr(published_at, 1, 10), rating, action, target, headline, publisher, url FROM broker_view WHERE published_at > ? ORDER BY published_at DESC", ((datetime.fromisoformat(day) - timedelta(days=2 * YEAR)).strftime("%Y-%m-%d"),))]
     rec = record(r)
     o.close(), r.close()
-    return {"built": built, "day": day, "close": close, "views": views, "told": told, "record": rec, "consensus": consensus(), "sectors": sectors(), "says": says(data)}
+    return {"built": built, "day": day, "close": close, "views": views, "told": told, "record": rec, "consensus": brokerday.consensus(), "sectors": sectors(), "says": says(data)}
 
 
 if __name__ == "__main__":
@@ -122,7 +104,7 @@ if __name__ == "__main__":
             print(m["day"], len(m["says"]), "Equities readings", len(m["close"]), "closes", len(m["views"]), "stocks with broker views")
         else:
             m = json.loads(OUT.read_text(encoding="utf-8"))
-            c, s = consensus(), sectors()
+            c, s = brokerday.consensus(), sectors()
             if c and (c, s) != (m.get("consensus"), m.get("sectors")):
                 OUT.write_text(json.dumps({**m, "consensus": c, "sectors": s}, separators=(",", ":")), encoding="utf-8")
                 print("newer consensus or sectors,", len(c), "stocks")

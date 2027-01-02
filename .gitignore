@@ -10,3 +10,10 @@ equities/data/calls/
 
 # what a running copy has read since the saved figures; newer.json at the top is the kept one
 equities/data/cache/newer.json
+
+# laid out from broker_day.json.gz by brokerday.py; the older readings in this folder are kept
+equities/data/raw/estimates/*/
+
+# this machine's own copy of the last complete day (fresh.py); the one at the top of the repository is kept
+equities/data/cache/closes_day.json.gz
+equities/data/cache/closes_day.json.new

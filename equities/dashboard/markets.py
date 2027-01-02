@@ -104,9 +104,16 @@ def one_quote(tk, days="5d"):
         t = yf.Ticker(tk)
         h = t.history(period=days, interval="15m", auto_adjust=False)
         m = t.history_metadata or {}
-        c = h["Close"].dropna()
+        c = h["Close"].dropna() if "Close" in h else []
         if len(c) < 2:
-            return None
+            if not tk.endswith("=F"):
+                return None
+            c = t.history(period="1mo", interval="1d", auto_adjust=False)["Close"].dropna()      # Yahoo drops the 15 minute bars of some contracts for days while the daily closes go on: found 2 Jan 2027, oil and gold had stood still since 25 Dec
+            m = t.history_metadata or m
+            if len(c) < 2:
+                return None
+            rt = m.get("regularMarketTime")
+            return {"last": float(c.iloc[-1]), "prev": float(c.iloc[-2]), "at": (rt if hasattr(rt, "tzinfo") else c.index[-1]).astimezone(IST).isoformat(timespec="minutes"), "line": [round(float(v), 6) for v in c], "name": m.get("longName") or m.get("shortName") or tk}
         last, at = float(m.get("regularMarketPrice") or c.iloc[-1]), c.index[-1]
         rt = m.get("regularMarketTime")
         at = rt if hasattr(rt, "tzinfo") else at

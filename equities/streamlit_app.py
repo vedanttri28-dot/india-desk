@@ -322,7 +322,8 @@ def opened(H, man):
     def status(con, t):
         px = today.one(con, "SELECT max(date) FROM price_daily WHERE kind = 'stock'")
         old = not px or (t.date() - today.date.fromisoformat(px)).days > 5
-        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old else [], "updated": built, "prices": px and today.day(px), "newer": bool(fresh.day()[1])}
+        newer = bool(fresh.day()[1])                                           # on their way: the top bar says so, and no warning is due
+        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old and not newer else [], "updated": built, "prices": px and today.day(px), "newer": newer}
     today.status = status
     markets.BING = markets.ANY = False                                         # Bing's feed is for one person's own reading; publishers' own feeds are open to all. Live prices are on since 2 Jan 2027, the owner's choice, from the source the Sales half uses
     markets.far = lambda *a, **k: []

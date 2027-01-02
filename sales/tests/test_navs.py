@@ -72,14 +72,12 @@ class Navs(unittest.TestCase):
 
 class Shown(unittest.TestCase):
     """What a visitor sees on the shared link."""
-    def test_the_ratings_date_is_the_sheets_own(self):
+    def test_the_ratings_date_is_the_newest_one_they_carry(self):
         import data as D
-        import desk
-        log = pd.DataFrame({"as_of": ["2026-12-11", "2026-12-22"]})
-        with mock.patch.object(desk, "load_rating_log", return_value=log):
-            self.assertEqual(D.sheet_date(), pd.Timestamp("2026-12-22"))
-        with mock.patch.object(desk, "load_rating_log", return_value=log.iloc[:0]):
-            self.assertLessEqual(D.sheet_date(), pd.Timestamp.now())
+        import engine as E
+        for dates, want in ((["2026-12-11", "2026-12-22", ""], "2026-12-22"), ([], pd.Timestamp.today().normalize())):
+            with mock.patch.object(E, "load_coverage", return_value=pd.DataFrame({"rated_on": dates})):
+                self.assertEqual(D.sheet_date(), pd.Timestamp(want))
 
     def test_no_tab_that_nobody_can_open(self):
         from streamlit.testing.v1 import AppTest
@@ -104,7 +102,7 @@ class Memory(unittest.TestCase):
             calls.append((PC.scope(), x))
             return PC.scope(), x
         f = PC._ProviderCache()(work)
-        with mock.patch.dict(st._pl_houses, {"order": [], "caches": {}}), mock.patch.object(PC, "stamp", return_value=(1,)):
+        with mock.patch.dict(st._dk_houses, {"order": [], "caches": {}}), mock.patch.object(PC, "stamp", return_value=(1,)):
             def at(house):
                 with mock.patch.object(PC, "scope", return_value=house):
                     return f(1)
@@ -116,7 +114,7 @@ class Memory(unittest.TestCase):
             self.assertEqual(len(calls), n)                            # still in memory
             self.assertEqual(at(names[0]), (names[0], 1))
             self.assertEqual(len(calls), n + 1)                        # dropped, so worked out again
-            self.assertLessEqual(len(st._pl_houses["caches"]), PC.KEEP_HOUSES)
+            self.assertLessEqual(len(st._dk_houses["caches"]), PC.KEEP_HOUSES)
             f.clear()
             at(names[0])
             self.assertEqual(len(calls), n + 2)
@@ -124,7 +122,7 @@ class Memory(unittest.TestCase):
     def test_a_full_server_empties_its_caches(self):
         import provider_ctx as PC
         import streamlit as st
-        with mock.patch.dict(st._pl_houses, {"relief": 0.0, "order": ["x"], "caches": {"x": {}}}), mock.patch.object(PC, "_orig") as o:
+        with mock.patch.dict(st._dk_houses, {"relief": 0.0, "order": ["x"], "caches": {"x": {}}}), mock.patch.object(PC, "_orig") as o:
             with mock.patch.object(PC, "used_mb", return_value=PC.FULL_MB - 1):
                 self.assertFalse(PC.relief())
             with mock.patch.object(PC, "used_mb", return_value=PC.FULL_MB + 1):

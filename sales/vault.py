@@ -5,7 +5,7 @@ be read by anyone, so everything else goes here:
 
     originals/<month>/<where>/<file>   every uploaded file exactly as it came, stored before the app does anything with it
     waiting/<house>/<file>             uploads still being imported: a restart in the middle finishes them (resume)
-    state/<path in the app>            private files the app works from (the call log, the PL ratings and calls, PMS and AIF holdings), put back at start (restore)
+    state/<path in the app>            private files the app works from (the call log, the desk's own notes, PMS and AIF holdings), put back at start (restore)
     events/<month>/<time>_<id>.json    one receipt for every save on the live app: who, when, which file, before and after
 
 Only the live app uses it: on a computer the disk is permanent, and keep() puts the originals in inbox/originals/ instead. Secrets: VAULT_REPO (default <owner>/pl-dashboard-vault) and
@@ -23,6 +23,7 @@ from datetime import datetime
 import datastore as DS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+RETIRED = re.compile(r"coverage|valuation|calls_log|rating_log|research_notes|equity_reports")      # a broker's ratings an older version kept: never put back
 _LOCK = threading.RLock()
 _S = dict(at=0.0, why="not checked yet", branch="main", restored=False, waiting={})
 
@@ -100,7 +101,7 @@ def _restore(repo):
         top, _, rel = t.path.partition("/")
         if top == "state":
             full = os.path.normpath(os.path.join(HERE, rel))
-            if not full.startswith(HERE + os.sep):
+            if not full.startswith(HERE + os.sep) or RETIRED.search(rel):
                 continue
             if os.path.exists(full):
                 with open(full, "rb") as f:
@@ -292,7 +293,7 @@ def banner():
     if DS.github_config() is None:
         st.error("Nothing added here can be saved for good: the app has no GITHUB_TOKEN secret. Uploads are refused until it does.")
     elif not _S["restored"]:
-        st.warning(f"The PL ratings, and the call log, are not shown: the private vault could not be read ({_S['why']}). The app tries again every minute.")
+        st.warning(f"The desk ratings, and the call log, are not shown: the private vault could not be read ({_S['why']}). The app tries again every minute.")
     elif DS.UNSAVED:
         st.error(f"Do not reboot yet: {len(DS.UNSAVED)} change(s) have not reached GitHub ({', '.join(list(DS.UNSAVED)[:3])}). "
                  "The app tries again every minute, and this message goes when they are safe.")

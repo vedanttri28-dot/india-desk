@@ -31,7 +31,7 @@ window.homePart = get => ({
       {k: "fund", name: "Check my fund", icon: "n_fund", now: f?.now?.gap != null ? `${one(f.now.gap)} points since ${f.now.from.replace(/ \d{4}$/, "")}` : "Benchmark, risk, results, alerts"},
       {k: "time", name: "See my timeline", icon: "trend", now: "Every bet, beside a rival's"},
       {k: "deal", name: "Decide a trade", icon: "n_trade", now: n?.ask?.length ? `${n.ask.length} questions to settle` : "Buy, sell, compare, try out"},
-      {k: "co", name: "Study a company", icon: "n_file", now: c ? `${c.symbol}, or any other` : "Chart, business, owners, brokers"},
+      {k: "co", name: "Study a company", icon: "n_file", now: c ? `${this.coName(c.symbol)}, or any other` : "Chart, business, owners, brokers"},
       {k: "riv", name: "Watch my rivals", icon: "n_houses", now: D ? `${D.schemes.length.toLocaleString("en-IN")} funds, ${D.people.length} managers` : "Every house and manager"},
       {k: "mkt", name: "Follow the market", icon: "n_markets", now: m ? `${m.name} ${this.chg(m)}` : "Prices, news, outside forces"},
       {k: "look", name: "Look something up", icon: "n_library", now: "Any word, any document"}];
@@ -40,7 +40,7 @@ window.homePart = get => ({
   get hmJobs() {
     const f = this.pg.fund, n = this.pg.next, s = this.pg.season, sh = this.pg.ship, y = this.pg.day, c = this.hmC, S = c?.symbol || "a company", i = c?.isin || "", go = (...a) => () => this.to(...a);
     const risk = f?.risky?.[0], A = (this.al?.rows || []).filter(a => this.isOpen(a)), hi = A.filter(a => a.level === "High").length, md = A.filter(a => a.level === "Medium").length;
-    const near = this.bd.slice(0, 4).map(r => `${r.name} ${this.chg(r)}`).join(", "), top = (n?.build || []).filter(r => r.way > 0).slice(0, 3).map(r => r.symbol).join(", ");
+    const near = this.bd.slice(0, 4).map(r => `${r.name} ${this.chg(r)}`).join(", "), top = (n?.build || []).filter(r => r.way > 0).slice(0, 3).map(r => this.coName(r.symbol)).join(", ");
     const W = this.insW, me = x => W ? W[x[0]]?.[0] || 0 : x[5], M = (y?.rows || []).filter(x => x[17] === y.at && x[6] != null && me(x) > 0).sort((a, b) => Math.abs(me(b) * b[6]) - Math.abs(me(a) * a[6])), pt = x => `${x[2]} ${x[6] < 0 ? "fell" : "rose"} ${Math.abs(x[6]).toFixed(1)}%`, day0 = y ? M.reduce((t, x) => t + me(x) * x[6] / 100, 0) : null, st = (y?.stories || []).filter(x => x.mine.length), rv = y?.rivals || [], DID = {N: "bought into", X: "sold all its", A: "added to", T: "cut"}, w = "Reading last night's figures.";
     return {
       day: [
@@ -65,7 +65,7 @@ window.homePart = get => ({
         ...this.dk?.key?.startsWith("s-") ? [["I have traded since. Can the desk use my holdings?", this.up ? `Yes. Every page uses your list of ${this.dayf(this.up.on)}. Change it any time.` : "Type or paste them once. Every page, limit and alert then follows your list.", go("fund", "edit")]] : [],
         ["Show me my fund as a map", "Every holding sized by its weight and coloured by its move.", go("fund")],
         ["Does anything need me now?", this.al ? A.length ? `${hi} high and ${md} medium alerts are open.` : "No open alerts." : "Filings, price jumps and limits on your holdings.", go("alerts")],
-        ["Where is my risk?", risk ? `${risk.symbol} causes ${Math.round(risk.part)}% of the likely straying from the benchmark.` : "The bets that cause it, and what would shrink them.", go("fund", "risk")],
+        ["Where is my risk?", risk ? `${this.coName(risk.symbol)} causes ${Math.round(risk.part)}% of the likely straying from the benchmark.` : "The bets that cause it, and what would shrink them.", go("fund", "risk")],
         ["What did I catch, and what did I miss?", sh ? `Ahead in ${sh.win} of ${sh.n} months, ${one(sh.total)} points in all.` : "Month by month, company by company.", go("fund", "ship")],
         ["Which results should I prepare for?", s?.say?.at(-1) || "Your holdings by results date.", go("fund", "ahead")],
         ["Show me every panel at once", "Your fund, your markets, the Nifty 500 map and the news on one board.", go("today", "board")]],

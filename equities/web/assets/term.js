@@ -93,6 +93,13 @@ function squarify(items, x, y, w, h, out) {
   return out;
 }
 const step = (v, m) => v == null ? "hn" : Math.abs(v) < m * .08 ? "hz" : (v > 0 ? "hg" : "hr") + (Math.abs(v) < m * .35 ? 1 : Math.abs(v) < m * .8 ? 2 : 3);
+/* the company's own name in a tile: on one line, on two, or its first word, whichever is big enough to read */
+function nameFit(r, w, h) {
+  const n = String(r.name || r.symbol).replace(/[\s,]+(ltd|limited|company|corporation|co)\b\.?/gi, "").trim(), ws = n.split(/\s+/), wide = l => Math.max(...l.map(x => x.length * .62 + (x.match(/[MW&]/g) || []).length * .22));
+  let cut = 1; for (let i = 1; i < ws.length; i++) if (Math.abs(ws.slice(0, i).join(" ").length - n.length / 2) < Math.abs(ws.slice(0, cut).join(" ").length - n.length / 2)) cut = i;
+  const two = ws.length > 1 ? [ws.slice(0, cut).join(" "), ws.slice(cut).join(" ")] : [n], fit = [[n], two, ws.slice(0, 2), [ws[0]]].map(ls => { const fs = Math.min(19, (w - 10) / wide(ls), h / (1.3 * ls.length + .3)); return {ls, fs, big: fs >= 8.5}; });
+  return fit.slice(0, 2).sort((a, b) => b.fs - a.fs).find(x => x.big) || fit.slice(2).find(x => x.big) || fit[3];
+}
 function heat(box, o) {
   const W = box.clientWidth, H = box.clientHeight; if (W < 80 || H < 80 || !o.rows.length) { box.innerHTML = ""; return; }
   const by = {}; for (const r of o.rows.slice(0, W < 560 ? 130 : 500)) if (r.area > 0 || r.mcap > 0) (by[r.sector] ||= []).push({v: r.area ?? r.mcap ** .72, r});      // a gentle power, so the largest names do not swallow the map
@@ -101,7 +108,7 @@ function heat(box, o) {
     const head = s.h > 44 && s.w > 54 ? 17 : 0, m = s.l.filter(t => t.r[o.k] != null), size = r => r.wt ?? r.mcap, avg = o.sum ? m.reduce((a, t) => a + t.r[o.k], 0) : m.reduce((a, t) => a + t.r[o.k] * size(t.r), 0) / (m.reduce((a, t) => a + size(t.r), 0) || 1), u = o.sum ? "" : "%", dp = o.sum ? 2 : 1;
     const t = squarify(s.l.sort((a, b) => b.v - a.v), s.x + 1, s.y + 1 + head, s.w - 2, s.h - 2 - head, []);
     return (head ? `<button class="hs" style="left:${s.x + 1}px;top:${s.y + 1}px;width:${s.w - 2}px" data-sec="${esc(s.s)}" data-tip="${esc(`${s.s}: ${sign(avg)}${Math.abs(avg).toFixed(2)}${o.sum ? " points" : "% weighted by size"}, ${s.l.length} ${s.l.length > 1 ? "companies" : "company"}`)}">${esc(s.s)}${s.w > 130 ? ` <i>${sign(avg)}${Math.abs(avg).toFixed(dp)}${u}</i>` : ""}</button>` : "")
-      + t.map(q => { const r = q.r, c = r[o.k], fs = Math.min(19, (q.w - 10) / (r.symbol.length * .74 + (r.symbol.match(/[MW&]/g) || []).length * .22)), big = fs >= 8.5 && q.h > fs * 1.5; return `<a class="ht ${step(c, o.max)}${r.low ? " hu" : ""}" tabindex="-1" href="#stock/${r.isin}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px;width:${Math.max(1, q.w - 1).toFixed(1)}px;height:${Math.max(1, q.h - 1).toFixed(1)}px;font-size:${fs.toFixed(1)}px" data-tip="${esc(r.tip || `${r.name}: ${c == null ? "no price" : sign(c) + Math.abs(c).toFixed(2) + "%"}. ₹${num(r.mcap)} crore${r.pe ? `, P/E ${r.pe}` : ""}`)}">${big ? `<b>${esc(r.symbol)}</b>${q.h > fs * 2.9 && fs > 9.5 && c != null ? `<span>${sign(c)}${Math.abs(c).toFixed(dp)}${u}</span>` : ""}` : ""}</a>`; }).join("");
+      + t.map(q => { const r = q.r, c = r[o.k], {ls, fs, big} = nameFit(r, q.w, q.h); return `<a class="ht ${step(c, o.max)}${r.low ? " hu" : ""}" tabindex="-1" href="#stock/${r.isin}" style="left:${q.x.toFixed(1)}px;top:${q.y.toFixed(1)}px;width:${Math.max(1, q.w - 1).toFixed(1)}px;height:${Math.max(1, q.h - 1).toFixed(1)}px;font-size:${fs.toFixed(1)}px" data-tip="${esc(r.tip || `${r.name}: ${c == null ? "no price" : sign(c) + Math.abs(c).toFixed(2) + "%"}. ₹${num(r.mcap)} crore${r.pe ? `, P/E ${r.pe}` : ""}`)}">${big ? `<b>${ls.map(esc).join("<br>")}</b>${q.h > fs * (1.6 + 1.3 * ls.length) && fs > 9.5 && c != null ? `<span>${sign(c)}${Math.abs(c).toFixed(dp)}${u}</span>` : ""}` : ""}</a>`; }).join("");
   }).join("");
 }
 

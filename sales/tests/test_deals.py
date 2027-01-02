@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import calllog as L  # noqa: E402
 import deals as X  # noqa: E402
 import morning as MO  # noqa: E402
+import houses  # noqa: E402
 import provider_ctx as PC  # noqa: E402
 
 TODAY = pd.Timestamp("2026-12-24")
@@ -28,13 +29,13 @@ class Clients(unittest.TestCase):
             self.assertEqual(X.house_of(name), (want, True), name)
 
     def test_strangers_are_not_our_houses(self):
-        self.assertEqual(X.house_of("MAX LIFE INSURANCE COMPANY LIMITED"), (None, True))
+        self.assertEqual(X.house_of("TATA AIA LIFE INSURANCE COMPANY LIMITED"), (None, True))
         for name in ("FACTORY MUTUAL INSURANCE COMPANY", "AMERICAN FUNDS INSURANCE SERIES", "LIFE LINE MARKETING PVT LTD.", "SBICAP SECURITIES", "TIGER STRATEGIES FUND -I"):
             self.assertEqual(X.house_of(name), (None, False), name)
 
     def test_every_brand_leads_to_a_house_that_exists(self):
         from providers.amc_registry import AMCS
-        self.assertEqual([k for _, k in X.BRANDS if k not in PC.PROVIDERS and k not in AMCS], [])
+        self.assertEqual([k for _, k in houses.BRANDS if k not in PC.PROVIDERS and k not in AMCS], [])
 
 
 class Tidy(unittest.TestCase):
@@ -53,7 +54,8 @@ class Tidy(unittest.TestCase):
         self.assertEqual(X.meaning(r(50), held), "adds to ₹200 cr")
         self.assertEqual(X.meaning(r(-50), held), "sold 25% of ₹200 cr")
         self.assertEqual(X.meaning(r(50), {}), "was not in their last portfolio")
-        self.assertEqual(X.meaning(r(50, None), held), "holdings not on file")
+        self.assertEqual(X.meaning(r(50, None), held), "we hold no portfolio for this house")
+        self.assertEqual(X.meaning(r(50, "icici"), held, {"sbi"}), "not among the holdings they publish")          # weights only: never "was not in their portfolio"
 
 
 def call(house, co, ask, score, bb="A IN", trade=0.0):
@@ -68,8 +70,8 @@ class Ten(unittest.TestCase):
 
     def test_a_reason_today_beats_a_slightly_bigger_gap_and_done_calls_go(self):
         x = pd.DataFrame([call("h1", "Alpha", 100, 10), call("h2", "Beta", 100, 9)])
-        t = MO.pick(x, lambda r: [(3, "PL rating moved")] if r.Company == "Beta" else [])
-        self.assertEqual((list(t["Company"]), list(t["why"])), (["Beta", "Alpha"], ["PL rating moved", ""]))
+        t = MO.pick(x, lambda r: [(3, "rating moved")] if r.Company == "Beta" else [])
+        self.assertEqual((list(t["Company"]), list(t["why"])), (["Beta", "Alpha"], ["rating moved", ""]))
         self.assertEqual(list(MO.pick(x, lambda r: [], {("h2", "Beta")})["Company"]), ["Alpha"])
 
     def test_reasons_are_facts_with_their_direction(self):

@@ -19,10 +19,12 @@ from providers import PROVIDERS
 from providers import sbi_life as SL
 from ui import components as C
 from ui import theme as T
+import rupee
+from rupee import IN
 
 ss = st.session_state
-SBI_BLUE, SBI_RED, ICICI_RED, ICICI_BLUE = "#003DA5", "#CC0000", "#B02A2F", "#004A80"
-BENCH_GREY = "#7B7266"
+SBI_BLUE, SBI_RED, ICICI_RED, ICICI_BLUE = "#7FAAD0", "#C297BC", "#C297BC", "#7FAAD0"
+BENCH_GREY = "#98A1AA"
 DEFAULT_CLASSES = ["Pure Equity", "Hybrid"]
 ALL_CLASSES = ["Pure Equity", "Hybrid", "Debt", "Money Market", "Other", "Unclassified"]
 PERIODS = [("1m", "1M"), ("6m", "6M"), ("1y", "1Y"), ("2y", "2Y"), ("3y", "3Y"), ("4y", "4Y"), ("5y", "5Y"), ("si", "Since launch")]
@@ -45,96 +47,43 @@ def html(s):
     st.markdown(s, unsafe_allow_html=True)
 
 
-# Page tint per house, light enough that charts and tables keep their own colours
-TINT = {"icici": ("#FCE3D2", "#FFF6EF"),   # orange -> white
-        "sbi": ("#E7DDF7", "#F7F3FD"),     # purple -> white
-        "invesco": ("#ECE6F5", "#FFFFFF")}  # soft purple -> white
-
 
 def accent_css(provider):
-    """Light theme stays; only the accent tokens change per provider."""
-    a = PROVIDERS[provider]["accent"]
+    """The small blocks these pages use. Every house looks the same: the name says whose page it is."""
     html(f"""<style>
-    :root {{ --pv-1:{a[0]}; --pv-2:{a[1]}; --pv-3:{a[2] if len(a) > 2 else '#FFFFFF'}; }}
-    .pv-bar {{ height:4px; border-radius:2px; margin:-6px 0 14px;
-               background:linear-gradient(90deg,var(--pv-1) 0 70%,var(--pv-2) 70% 100%); }}
-    .pv-why {{ margin:0 0 16px; padding:12px 16px; border-radius:10px; background:rgba(255,255,255,.75);
-               border:1px solid rgba(31,27,22,.08); border-left:4px solid var(--pv-1); font-size:14px; line-height:1.5; }}
+    :root {{ --pv-1:#98A1AA; --pv-2:#5C6772; --pv-3:#171C23; }}
+    .pv-bar {{ display:none; }}
+    .pv-why {{ margin:0 0 16px; padding:12px 16px; border-radius:10px; background:var(--card);
+               border:1px solid rgba(236,238,240,.08); border-left:2px solid var(--pv-2); font-size:14px; line-height:1.5; }}
     .pv-chip {{ display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600;
-                color:#fff; background:var(--pv-1); letter-spacing:.3px; }}
-    .pv-card {{ border:1px solid rgba(31,27,22,.10); border-top:4px solid var(--c1); border-radius:14px;
-                padding:22px 24px; background:#FDFBF7; min-height:190px; }}
-    .pv-card h3 {{ margin:0 0 6px; font-family:'Fraunces',Georgia,serif; font-size:26px; color:#1F1B16; }}
-    .pv-card p {{ margin:0; color:#5A6270; font-size:14px; line-height:1.5; }}
+                color:var(--ink); background:var(--raised); letter-spacing:.3px; }}
+    .pv-card {{ border:1px solid rgba(236,238,240,.10); border-top:4px solid var(--c1); border-radius:14px;
+                padding:22px 24px; background:#171C23; min-height:190px; }}
+    .pv-card h3 {{ margin:0 0 6px; font-family:Archivo,system-ui,sans-serif; font-size:26px; color:#ECEEF0; }}
+    .pv-card p {{ margin:0; color:#BCC3CA; font-size:14px; line-height:1.5; }}
     .pv-card .sw span {{ display:inline-block; width:18px; height:18px; border-radius:4px; margin:12px 6px 0 0;
-                         border:1px solid rgba(31,27,22,.12); }}
-    .warnbox {{ border-left:3px solid var(--pv-2); background:rgba(204,0,0,.04); padding:8px 12px;
-                border-radius:6px; font-size:13px; color:#5A2A2A; margin:6px 0; }}
+                         border:1px solid rgba(236,238,240,.12); }}
+    .warnbox {{ border-left:3px solid var(--pv-2); background:rgba(219,138,130,.04); padding:8px 12px;
+                border-radius:6px; font-size:13px; color:#DB8A82; margin:6px 0; }}
     .flag {{ display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px;
-             background:rgba(204,0,0,.10); color:#9B1C1C; margin-left:6px; }}
-    .flag.info {{ background:rgba(0,61,165,.10); color:var(--pv-1); }}
-    .mgr-card {{ border:1px solid rgba(31,27,22,.10); border-left:4px solid var(--pv-1); border-radius:10px;
-                 padding:12px 14px; background:#FDFBF7; height:100%; }}
-    .mgr-card .n {{ font-weight:700; color:#1F1B16; }} .mgr-card .s {{ font-size:12.5px; color:#5A6270; margin-top:4px; }}
-    div.st-key-land_icici .stButton button, div.st-key-land_icici button[kind] {{ background:{ICICI_RED} !important; border-color:{ICICI_RED} !important; color:#fff !important; }}
-    div.st-key-land_sbi .stButton button, div.st-key-land_sbi button[kind] {{ background:{SBI_BLUE} !important; border-color:{SBI_BLUE} !important; color:#fff !important; }}
-    .defn {{ font-size:12.5px; color:#5A6270; margin:2px 0 10px; }}
-    html body .stApp, html body [data-testid="stAppViewContainer"] {{
-        background: linear-gradient(180deg, {TINT.get(provider, ("#F1F3F8", "#FFFFFF"))[0]} 0%, {TINT.get(provider, ("#F1F3F8", "#FFFFFF"))[1]} 38%, #FFFFFF 100%) fixed !important; }}
-    html body [data-testid="stSidebar"] {{
-        background: linear-gradient(180deg, {TINT.get(provider, ("#F1F3F8", "#FFFFFF"))[0]} 0%, #FFFFFF 70%) !important; }}
-    </style>""")
-    house_band_css(provider)
-
-
-def _mix(hex_, w):
-    """hex_ mixed with white: w=0 white, w=1 the colour."""
-    h = hex_.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return "#" + "".join(f"{round(255 - (255 - c) * w):02X}" for c in (r, g, b))
-
-
-def house_band_css(provider):
-    """Inside a house, the same colours as its card on the home page: the header band in the card's gradient
-    (white tabs and brand on it), primary buttons and the page tint from the same accent."""
-    try:
-        from landing import ACCENT
-        c1, c2, _ = ACCENT[provider]
-    except Exception:
-        return
-    html(f"""<style>
-    html body div.st-key-pl_head {{ background: linear-gradient(100deg, {c1} 0%, {c2} 100%) !important; border-bottom: 0 !important;
-                       box-shadow: 0 6px 18px -10px {c1}; }}
-    html body .st-key-pl_head .pl-brand, html body .st-key-pl_head .pl-brand .sub, .st-key-pl_head .pl-brand .sep,
-    .st-key-pl_head .pl-brand span {{ color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button p {{ color: rgba(255,255,255,.80) !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button:hover p, html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] p {{ color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button {{ background: transparent !important; border-bottom: 3px solid transparent !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button:hover {{ border-bottom-color: rgba(255,255,255,.45) !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] {{ border-bottom-color: #FFFFFF !important; }}
-    html body div.st-key-pl_head div.st-key-pl_nav button[data-testid="stBaseButton-primary"] p {{ font-weight: 700 !important; }}
-    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"]:not(.st-key-pl_nav button) {{
-        background: linear-gradient(90deg, {c1}, {c2}) !important; border-color: {c1} !important; color: #fff !important; }}
-    [data-testid="stMain"] .stButton button[data-testid="stBaseButton-primary"] p {{ color: #fff !important; }}
-    .st-key-pl_nav .stButton button[data-testid="stBaseButton-primary"] {{ background: transparent !important; }}
-    [data-baseweb="tab-highlight"] {{ background-color: {c1} !important; }}
-    [data-baseweb="tab"][aria-selected="true"] p {{ color: {c1} !important; }}
-    .pv-bar {{ background: linear-gradient(90deg, {c1}, {c2}) !important; }}
-    html body .stApp, html body [data-testid="stAppViewContainer"] {{
-        background: linear-gradient(180deg, {_mix(c1, .13)} 0%, {_mix(c1, .05)} 36%, #FFFFFF 100%) fixed !important; }}
-    html body [data-testid="stSidebar"] {{ background: linear-gradient(180deg, {_mix(c1, .16)} 0%, #FFFFFF 72%) !important; }}
+             background:rgba(219,138,130,.10); color:#DB8A82; margin-left:6px; }}
+    .flag.info {{ background:rgba(127,170,208,.10); color:var(--pv-1); }}
+    .mgr-card {{ border:1px solid rgba(236,238,240,.10); border-left:2px solid var(--pv-2); border-radius:10px;
+                 padding:12px 14px; background:#171C23; height:100%; }}
+    .mgr-card .n {{ font-weight:700; color:#ECEEF0; }} .mgr-card .s {{ font-size:12.5px; color:#BCC3CA; margin-top:4px; }}
+    .defn {{ font-size:12.5px; color:#BCC3CA; margin:2px 0 10px; }}
     </style>""")
 
 
 # ------------------------------------------------------------------ landing
 def landing():
     accent_css("sbi")
-    html('<p class="pl-brand">Fund Dashboard<span class="sep">/</span><span class="sub">Institutional Sales</span></p>')
+    html('<p class="dk-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
     html(C.page_header("Fund", "Dashboard", "Choose a fund house. Each one has its own data, filters and history."))
     cols = st.columns(2, gap="large")
     blurbs = {
-        "icici": ("ICICI Prudential Life", [ICICI_RED, ICICI_BLUE, "#EEEFE2", "#CFDAE5", "#E06336"],
-                  "Full holdings by fund manager, trades net of price moves, PL ratings, X-Ray, valuation."),
+        "icici": ("ICICI Prudential Life", [ICICI_RED, ICICI_BLUE, "#EEEFE2", "#CFDAE5", "#C297BC"],
+                  "Full holdings by fund manager, trades net of price moves, ratings, X-Ray, valuation."),
         "sbi": ("SBI Life", [SBI_BLUE, SBI_RED, "#FFFFFF"],
                 "Every ULIP fund from SBI Life's monthly newsletters: top 10 holdings, sectors, asset mix vs "
                 "mandate, returns vs benchmark, managers, products. Snapshot or full history."),
@@ -223,7 +172,7 @@ def render():
     accent_css("sbi")
     d = load(_db_stamp())
     with st.sidebar:
-        html('<p class="pl-brand">Fund Dashboard<span class="sep">/</span><span class="sub">Institutional Sales</span></p>')
+        html('<p class="dk-brand">India Equity Desk<span class="sep">/</span><span class="sub">Sales</span></p>')
         html('<span class="pv-chip">SBI Life</span>')
         st.button("← SBI Life dashboard", key="sbi_back", type="primary", width="stretch",
                   on_click=lambda: st.query_params.pop("page", None))
@@ -366,8 +315,8 @@ def picture(d, fm_all, fm, rt, month):
         for sfin in top:
             g = h[h["sfin"] == sfin].sort_values("when")
             if len(g):
-                fig.add_trace(pgo.Scatter(x=g["when"], y=g["aum_cr"], mode="lines", name=g["fund_name"].iloc[-1],
-                                          hovertemplate="%{x|%b %Y}: ₹%{y:,.0f} cr<extra>%{fullData.name}</extra>"))
+                fig.add_trace(pgo.Scatter(x=g["when"], y=g["aum_cr"], mode="lines", name=g["fund_name"].iloc[-1], customdata=[f"{IN(v):,.0f}" for v in g["aum_cr"]],
+                                          hovertemplate="%{x|%b %Y}: ₹%{customdata} cr<extra>%{fullData.name}</extra>"))
         fig.update_yaxes(title="₹ crore")
         T.polish(fig, height=420, title=f"Assets over time · the {len(top)} largest funds in view")
         st.plotly_chart(fig, width="stretch", config=T.PLOT_CONFIG, key="sbi_pic_aum")
@@ -386,7 +335,7 @@ def universe(d, fm, rt, month):
                      "Top-10 equity %": r.top10_equity_pct, "Managers": r.managers, "Benchmark": r.benchmark,
                      "Launched": r.launch_date, "SFIN": r.sfin})
     df = pd.DataFrame(rows)
-    st.dataframe(df, hide_index=True, width="stretch", height=min(38 * (len(df) + 1), 520),
+    rupee.dataframe(df, hide_index=True, width="stretch", height=min(38 * (len(df) + 1), 520),
                  column_config={
                      "AUM ₹ cr": st.column_config.NumberColumn(format="%,.0f"),
                      "NAV": st.column_config.NumberColumn(format="%.4f"),
@@ -452,13 +401,13 @@ def detail(d, sfin, month, rt):
         if len(mix):
             fig = pgo.Figure()
             fig.add_bar(y=mix["asset"], x=mix["max"] - mix["min"], base=mix["min"], orientation="h", name="Mandate band",
-                        marker=dict(color="rgba(0,61,165,.14)", line_width=0), hoverinfo="skip")
+                        marker=dict(color="rgba(127,170,208,.14)", line_width=0), hoverinfo="skip")
             fig.add_scatter(y=mix["asset"], x=mix["actual"], mode="markers+text", name="Actual",
                             marker=dict(size=14, color=[SBI_BLUE if lo - .01 <= x <= hi + .01 else SBI_RED
                                                         for x, lo, hi in zip(mix["actual"], mix["min"], mix["max"])],
                                         symbol="diamond"),
                             text=["" if pd.isna(x) else f"{x:.2f}%" for x in mix["actual"]], textposition="middle right", cliponaxis=False,
-                            textfont=dict(size=12, color="#1F1B16"),
+                            textfont=dict(size=12, color="#ECEEF0"),
                             hovertemplate="%{y}: %{x:.2f}%<extra></extra>")
             fig.update_xaxes(range=[-3, 112], ticksuffix="%")
             T.polish(fig, height=110 + 48 * len(mix), title="Asset mix vs mandate")
@@ -473,7 +422,7 @@ def detail(d, sfin, month, rt):
                         marker_color=SBI_BLUE, texttemplate="%{y:.2f}", textposition="outside")
             if "benchmark" in rr:
                 fig.add_bar(x=[lab for _, lab in per], y=[rr.loc[k].get("benchmark") for k, _ in per], name="Benchmark",
-                            marker_color="rgba(123,114,102,.55)", texttemplate="%{y:.2f}", textposition="outside")
+                            marker_color="rgba(152,161,170,.55)", texttemplate="%{y:.2f}", textposition="outside")
             fig.update_yaxes(ticksuffix="%")
             T.polish(fig, height=330, title="Returns vs benchmark")
             T.zero_line(fig, "y")
@@ -481,7 +430,7 @@ def detail(d, sfin, month, rt):
             html('<p class="defn">1M to 1Y absolute, 2Y and longer CAGR, as printed. Blank = NA in the newsletter.</p>')
 
     # holdings with MoM change
-    html(f'<div class="warnbox" style="border-color:{SBI_BLUE};background:rgba(0,61,165,.04);color:#1F2A44">'
+    html(f'<div class="warnbox" style="border-color:{SBI_BLUE};background:rgba(127,170,208,.04);color:#ECEEF0">'
          f'{C.esc(DEFS["caveat"])}</div>')
     pm = _prev_month(d, sfin, month)
     h = d["holdings"][(d["holdings"]["sfin"] == sfin) & (d["holdings"]["month"] == month)]
@@ -524,7 +473,7 @@ def detail(d, sfin, month, rt):
             # horizontal bars draw bottom-up: 'Others' first so it sits at the bottom, largest sector on top
             s = s.assign(o=s["sector"].eq("Others")).sort_values(["o", "weight"], ascending=[False, True])
             fig = pgo.Figure(pgo.Bar(y=s["sector"], x=s["weight"], orientation="h",
-                                     marker_color=["rgba(123,114,102,.45)" if o else SBI_BLUE for o in s["o"]],
+                                     marker_color=["rgba(152,161,170,.45)" if o else SBI_BLUE for o in s["o"]],
                                      text=[f"{w:.2f}%" + (f"  ({C.pp(w - sp[n], 2)})" if n in sp.index else "")
                                            for n, w in zip(s["sector"], s["weight"])],
                                      textposition="outside", cliponaxis=False,
@@ -574,7 +523,7 @@ def history(d, sfin, fm_now):
         fig = pgo.Figure()
         fig.add_scatter(x=eq["date"], y=eq["max"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip")
         fig.add_scatter(x=eq["date"], y=eq["min"], mode="lines", line=dict(width=0), fill="tonexty",
-                        fillcolor="rgba(0,61,165,.10)", name="Mandate band", hoverinfo="skip")
+                        fillcolor="rgba(127,170,208,.10)", name="Mandate band", hoverinfo="skip")
         fig.add_scatter(x=eq["date"], y=eq["actual"], mode="lines+markers", name="Equity actual", line=dict(color=SBI_BLUE, width=2.5))
         fig.update_yaxes(ticksuffix="%")
         T.polish(fig, height=300, title="Equity allocation inside its mandate")
@@ -586,7 +535,7 @@ def history(d, sfin, fm_now):
         pv = pv.loc[pv.notna().sum(axis=1).sort_values(ascending=False).index[:30]]
         pv = pv.reindex(columns=sorted(pv.columns))
         fig = pgo.Figure(pgo.Heatmap(z=pv.values, x=[month_label(m) for m in pv.columns], y=pv.index,
-                                     colorscale=[[0, "#EAF0FA"], [1, SBI_BLUE]], hoverongaps=False,
+                                     colorscale=[[0, "#212831"], [1, SBI_BLUE]], hoverongaps=False,
                                      hovertemplate="%{y}<br>%{x}: %{z:.2f}%<extra></extra>", colorbar=dict(title="%")))
         T.polish(fig, height=140 + 22 * len(pv), legend=False, title="Top-10 equity names over time (blank = not in the top 10)")
         st.plotly_chart(fig, width="stretch", config=T.PLOT_CONFIG, key="sbi_h_hold")
@@ -595,7 +544,7 @@ def history(d, sfin, fm_now):
         pv = s.pivot_table(index="sector", columns="month", values="weight", aggfunc="first")
         pv = pv.loc[pv.notna().sum(axis=1).sort_values(ascending=False).index[:20]].reindex(columns=sorted(pv.columns))
         fig = pgo.Figure(pgo.Heatmap(z=pv.values, x=[month_label(m) for m in pv.columns], y=pv.index,
-                                     colorscale=[[0, "#FBEAEA"], [1, SBI_RED]], hoverongaps=False,
+                                     colorscale=[[0, "#212831"], [1, SBI_RED]], hoverongaps=False,
                                      hovertemplate="%{y}<br>%{x}: %{z:.2f}%<extra></extra>", colorbar=dict(title="%")))
         T.polish(fig, height=140 + 22 * len(pv), legend=False, title="Top-10 sectors over time")
         st.plotly_chart(fig, width="stretch", config=T.PLOT_CONFIG, key="sbi_h_sec")
@@ -642,7 +591,7 @@ def product_matrix(d, month):
     names = d["fund_month"][d["fund_month"]["month"] == month].set_index("sfin")["fund_name"]
     p = p.dropna(subset=["sfin"]).assign(fund=lambda x: x["sfin"].map(names), col=lambda x: x["product"].str.replace(r"^SBI Life\s*[-–]\s*", "", regex=True) + " · " + x["uin"])
     grid = pd.crosstab(p["fund"], p["col"]).astype(bool).replace({True: "✓", False: ""})
-    st.dataframe(grid, width="stretch", height=min(36 * (len(grid) + 1), 640))
+    rupee.dataframe(grid, width="stretch", height=min(36 * (len(grid) + 1), 640))
     closed = sorted(set(names) - set(p["fund"]))
     if closed:
         html(f'<p class="defn">In no open product this month (existing policies only): {C.esc(", ".join(closed))}</p>')
@@ -656,7 +605,7 @@ def data_tab(d, month):
     with st.expander("Newsletters found on sbilife.co.in"):
         s = sources(_db_stamp())
         if len(s):
-            st.dataframe(s[["month", "kind", "file", "fy", "confidence", "url"]], hide_index=True, width="stretch",
+            rupee.dataframe(s[["month", "kind", "file", "fy", "confidence", "url"]], hide_index=True, width="stretch",
                          column_config={"url": st.column_config.LinkColumn("url")})
     with st.expander("Fund classification rules"):
         st.write(SL.CLASS_RULES)

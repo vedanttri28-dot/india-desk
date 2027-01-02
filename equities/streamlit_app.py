@@ -43,6 +43,8 @@ try:
 except ImportError:                                                            # Python before 3.14
     from backports import zstd
 import streamlit as st
+sys.path.append(str(Path(__file__).resolve().parent))
+import wording
 from streamlit.components.v1 import declare_component
 
 HERE = Path(__file__).resolve().parent
@@ -52,7 +54,7 @@ SHORT = 10                                                                     #
 DAYLONG = {"lab", "labusual", "labpage", "labs", "mirror", "claims", "proof", "proofweeks", "whatif", "bonds", "bondfelt", "ffund", "hrisk", "hfield", "company_universe", "caps", "assume", "assumepe", "edge"}
 shelf_ = {}
 OWNER = {"sync", "method", "graduation", "blockers", "compliance"}                       # pages that are not in this copy
-st.set_page_config(page_title="Fund desk", page_icon=str(HERE / "web/vendor/icon-192.png"), layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Equities · India Equity Desk", page_icon=str(HERE.parent / "static/icon.png" if (HERE.parent / "static/icon.png").exists() else HERE / "web/vendor/icon-192.png"), layout="wide", initial_sidebar_state="collapsed")
 
 
 FRONT = "data/cache/front.json"
@@ -98,7 +100,7 @@ def bring(H, man):
             fetch(H, new, [FRONT])
             place(new, [FRONT])
         if cold and FRONT in first:
-            H["front"] = json.loads((HERE / FRONT).read_text(encoding="utf-8"))
+            H["front"] = {u: ready(x) for u, x in json.loads((HERE / FRONT).read_text(encoding="utf-8")).items()}
         fetch(H, new, first if cold else [*first, *late])
         if code:
             code.join()
@@ -344,10 +346,23 @@ def opened(H, man):
     return answer
 
 
+@st.cache_resource(show_spinner=False)
+def shown():
+    """The page's files, once per server: web/, or its copy in neutral words (wording.py)."""
+    return wording.site()
+
+
 def pack(code, out, kind="application/json"):
     b = out if isinstance(out, bytes) else json.dumps(out, default=str).encode()
+    if kind == "application/json" and b[:2] != b"\x1f\x8b":
+        b = wording.answer(b)
     z = len(b) > 2000
     return {"s": code, "t": kind, "z": z, "b": base64.b64encode(gzip.compress(b, 4)).decode() if z else b.decode()}
+
+
+def ready(x):
+    """One answer made ready beforehand, in the words this copy uses."""
+    return pack(x["s"], gzip.decompress(base64.b64decode(x["b"])) if x["z"] else x["b"].encode(), x["t"]) if not wording.enabled() else x
 
 
 PARTS = ("figures", "ledger", "users", "codes", "writers", "admins", "gemini")
@@ -483,7 +498,7 @@ def main():
       html,body,.stApp{background:#F6F3EC;overflow:hidden}.stMainBlockContainer,.block-container{padding:0!important;max-width:none!important}
       [data-stale],[data-stale] *{opacity:1!important;transition:none!important}
       iframe[title*="fund_desk"]{position:fixed!important;inset:0;width:100vw!important;height:100vh!important;height:100dvh!important;border:0;z-index:10}</style>""")
-    page = declare_component("fund_desk", path=str(HERE / "web"))
+    page = declare_component("fund_desk", path=str(shown()))
     page(reply=reply(st.session_state.get("desk") or {}), key="desk", default=None)
 
 

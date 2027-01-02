@@ -12,10 +12,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import benchmarks as B
 import provider_ctx as PC
 
 import who as H
 from ui import theme as T
+import rupee
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PQ, NAMES = os.path.join(HERE, "assets", "nav.pq"), os.path.join(HERE, "assets", "nav_schemes.csv")
@@ -60,7 +63,6 @@ def _load(stamp):
     p = H.perf()
     p = p.assign(k=[key(f) for f in p["Fund"]]).drop_duplicates(["house", "k"])[["house", "k", "Fund", "FM", "Mandate", "aum_cr"]]
     d = s.merge(p, on=["house", "k"], how="left")
-    import benchmarks as B
     a = B.performance().dropna(subset=["house"])
     d["aum_cr"] = d["aum_cr"].fillna(pd.Series(a.assign(k=[key(f) for f in a["fund"]]).drop_duplicates(["house", "k"]).set_index(["house", "k"])["aum_cr"].reindex(
         pd.MultiIndex.from_frame(d[["house", "k"]])).values, index=d.index))
@@ -127,7 +129,7 @@ def race(d, w, me, rivals, months):
         for c in rest:
             xs += [*t, None]
             ys += [*g[c], None]
-        fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(31,27,22,.13)", width=1), hoverinfo="skip", name=f"{len(rest)} other funds of this type")
+        fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(236,238,240,.13)", width=1), hoverinfo="skip", name=f"{len(rest)} other funds of this type")
     fig.add_scatter(x=t, y=g.median(axis=1), mode="lines", name="The middle fund", line=dict(color=T.DIM, width=2, dash="dot"), hovertemplate="The middle fund  ₹%{y:,.0f}<extra></extra>")
     for c in [r for r in rivals if r in ok] + [me]:
         mine = c == me
@@ -137,7 +139,7 @@ def race(d, w, me, rivals, months):
     fig.update_layout(hovermode="x unified", margin=dict(r=12, t=20), legend=dict(y=-.12, yanchor="top", x=0))
     fig.update_yaxes(title="₹100 became", tickprefix="₹")
     end = g[me].iloc[-1]
-    fig.add_annotation(x=t[-1], y=end, text=f"<b>₹{end:,.0f}</b>", showarrow=False, xanchor="right", yshift=14, font=dict(color=T.INK, size=13))
+    fig.add_annotation(x=t[-1], y=end, text=f"<b>₹{IN(end):,.0f}</b>", showarrow=False, xanchor="right", yshift=14, font=dict(color=T.INK, size=13))
     return fig
 
 
@@ -162,7 +164,7 @@ def ladder(d, r, me, key_):
     r = r.sort_values(ascending=False)
     mid = r.median()
     fig = go.Figure(go.Bar(y=[f"{short_name(d, c)}  ·  {d.at[c, 'Fund'][:34]}" for c in r.index], x=r.values, orientation="h", customdata=list(r.index),
-                           marker=dict(color=[T.NAVY if c == me else "#C9C1B4" for c in r.index], cornerradius=3), text=[f"{v:+.1f}%" for v in r], textposition="outside", cliponaxis=False,
+                           marker=dict(color=[T.NAVY if c == me else "#5C6772" for c in r.index], cornerradius=3), text=[f"{v:+.1f}%" for v in r], textposition="outside", cliponaxis=False,
                            textfont=dict(size=11, color=T.INK), hovertext=[f"<b>{H._esc(d.at[c, 'FM'] or 'Manager not named')}</b><br>{H._esc(d.at[c, 'scheme'])}<br>{v:+.1f}%" for c, v in r.items()], hoverinfo="text"))
     lo, hi = min(r.min(), 0), max(r.max(), 0)
     T.polish(fig, height=60 + 24 * len(r), legend=False)
@@ -178,7 +180,7 @@ def page():
         st.info("The NAV file is not here yet: run scripts/navs.py once.")
         return
     upto = day(w.index[-1])
-    H.head("Every manager's NAV beside the managers they compete with", f"official NAVs from AMFI, after fees, to {upto:%d %b %Y} · regular plan, growth option")
+    H.head("Every manager's NAV beside the managers they compete with", f"official NAVs from AMFI, after fees, to {upto:%d %b %Y} · regular plan, growth option · whole months only, so these differ a little from Managers & funds, which uses AMFI's own returns to {B.performance()['as_of'].iloc[0]}")
     people = sorted({m for x in d["FM"] for m in x.split(" & ") if m})
     a, b, c = st.columns([2.2, 2.6, 2.2], vertical_alignment="bottom")
     man = a.selectbox("Fund manager", people, index=None, key="nv_man", placeholder=f"Any of {len(people)} managers…")
@@ -204,6 +206,7 @@ def page():
     rank = int(r.rank(ascending=False, method="min")[me])
     ayear = " a year" if n > 12 else ""
     fig, won, seen = updown(w, me, list(r.index), n)
+    H.lead(f"{d.at[me, 'Fund']} {'rose' if r[me] > 0 else 'fell'} {abs(r[me]):.1f}%{' a year' if ayear else ''} over {n} months and stands {rank} of {len(r)} {t} funds.")
     H.stat([(short_name(d, me), f"{r[me]:+.1f}%", f"{d.at[me, 'Fund']}{',' if ayear else ''}{ayear}", "up" if r[me] > 0 else "dn"),
             ("The middle fund", f"{r.median():+.1f}%", f"of {len(r)} {t} funds{ayear}", ""),
             ("Place", f"{rank} of {len(r)}", "best first", "up" if rank <= len(r) / 2 else "dn"),
@@ -212,7 +215,7 @@ def page():
         H.html(f'<p class="mu">Only {len(r)} funds of this type have been running that long, so the place says little.</p>')
     if t.endswith("Theme not identified"):
         H.html('<p class="mu">This fund\'s theme can\'t be read from its name, so the funds beside it may invest in something quite different.</p>')
-    H.head("What ₹100 became", f"{day(w.index[-1 - n]):%d %b %Y} to {upto:%d %b %Y} · navy is the chosen fund, faint lines are the rest of its type")
+    H.head("What ₹100 became", f"{day(w.index[-1 - n]):%d %b %Y} to {upto:%d %b %Y} · the thick blue line is the chosen fund, faint lines are the rest of its type")
     st.plotly_chart(race(d, w[peers], me, rivals, n), width="stretch", key="nv_race", config=T.PLOT_CONFIG)
     H.head("Up and down, month by month", "bars are this fund, the black dash is the middle fund of its type" + (" · the last five years" if n > 60 else ""))
     st.plotly_chart(fig, width="stretch", key="nv_updown", config=T.PLOT_CONFIG)
@@ -229,7 +232,7 @@ def every(d, w):
         x[lab] = returns(w, m).reindex(x.index).round(1)
     x["place"] = x.groupby("type")["1Y"].rank(ascending=False, method="min")
     x["of"] = x.groupby("type")["1Y"].transform("count")
-    x["pl"] = [f"{int(p)} of {int(o)}" if p == p else "" for p, o in zip(x["place"], x["of"])]
+    x["rtg"] = [f"{int(p)} of {int(o)}" if p == p else "" for p, o in zip(x["place"], x["of"])]
     x["nav"] = w.ffill(limit=1).iloc[-1].reindex(x.index)
     two = w.iloc[-25:]
     x["line"] = [[round(float(v), 1) for v in (s / s.iloc[0] * 100)] if len(s) else [] for s in (two[c].dropna() for c in x.index)]
@@ -240,8 +243,9 @@ def every(d, w):
     x = x[(x["FM"] + " " + x["House"] + " " + x["Fund"]).str.lower().str.contains(find, regex=False)] if find else x
     x = x.sort_values("aum_cr", ascending=False)
     pct = st.column_config.NumberColumn(format="%+.1f%%")
-    st.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "pl", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
-        columns={"FM": "Manager", "type": "Type", "line": "Last 2 years", "pl": "Place, 1Y", "nav": "NAV", "aum_cr": "AUM"}), hide_index=True, width="stretch", height=520, key="nv_all",
+    rupee.dataframe(x[["FM", "House", "Fund", "type", "line", "1M", "3M", "6M", "1Y", "rtg", "3Y", "5Y", "10Y", "nav", "aum_cr"]].rename(
+        columns={"FM": "Manager", "type": "Type", "line": "Last 2 years", "rtg": "Place, 1Y", "nav": "NAV", "aum_cr": "AUM"}), hide_index=True, width="stretch", height=520, key="nv_all",
+        first=["Manager", "House", "Fund", "Type", "Last 2 years", "1Y", "3Y", "AUM"],
         column_config={**{k: pct for k in ("1M", "3M", "6M", "1Y", "3Y", "5Y", "10Y")}, "Last 2 years": st.column_config.LineChartColumn(), "NAV": st.column_config.NumberColumn(format="₹%.2f"),
                        "AUM": H.CR})
     H.html('<p class="mu">Managers are the ones running each fund now; an older NAV may be the work of whoever ran it before. 3Y, 5Y and 10Y are per year. Insurance and pension funds are not here: AMFI covers mutual funds only.</p>')

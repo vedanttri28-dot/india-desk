@@ -159,7 +159,7 @@ def derived(T, name):
         if g("NIFTY 500") and n100:
             out["Nifty MidSmallcap 400"][m] = (rescale({i: w for i, w in g("NIFTY 500").items() if i not in n100}), "Nifty 500 less the Nifty 100")
         if b500 and members:
-            how = "BSE 500 weights over the index's own members (the PL workbook's list, latest month)"
+            how = "BSE 500 weights over the index's own members (the last list on file, latest month)"
             pick = lambda ix: rescale({i: w for i, w in b500.items() if name(i, NAMES[i])[0] in members[ix]})
             for ix in members:
                 out[ix][m] = (pick(ix), how)

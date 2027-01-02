@@ -232,10 +232,10 @@ def _clean(b):
 
 
 def _hidden(rel):
-    """Holdings of a PMS or AIF and PL's own ratings and calls: they must never reach the public repository, whichever page changed them."""
+    """Holdings of a PMS or AIF and the desk's own notes: they must never reach the public repository, whichever page changed them."""
     import desk as DK
     m = re.fullmatch(r"([a-z0-9]+)_(data|hybrid)\.csv", rel)
-    return rel in DK.PL_OWN or bool(m and DK._private(m[1]))
+    return rel in DK.OWN_FILES or bool(m and DK._private(m[1]))
 
 
 def _table(b):

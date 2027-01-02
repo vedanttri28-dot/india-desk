@@ -1,0 +1,83 @@
+/* One look for the whole product, taken from the front page. Loaded after every other sheet.
+   Ground #10141A, panels one step lighter, hairlines. White and silver mark what is chosen. Green is bought or up, red is sold or down, and neither is used for anything else.
+   One typeface, Archivo: wide for a page's headline, normal for reading, narrow for table heads. */
+@font-face{font-family:"Archivo";src:url(../vendor/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root:root{--bg:#F4F5F7;--raise:#FFFFFF;--raise2:#E9ECEF;--line:#D5DADF;--ink:#14191F;--soft:#46505B;--dim:#5E6872;
+ --good:#1F6F4A;--bad:#A8423B;--warn:#4C5661;--info:#2A5578;--good-bg:#E3EFE8;--bad-bg:#F6E5E3;--warn-bg:#E9ECEF;--info-bg:#E4EBF1;
+ --hover:#E4E8EC;--mark:#CFDCE6;--mark-ink:#14191F;--sel:#CFD8E0;--sel-ink:#14191F;--good-line:#A9CBB8;--bad-line:#DDB4B0;--warn-line:#C6CDD4;
+ --act:#1E262F;--act-ink:#FFFFFF;--gold:#46505B;--ref:#7A8591;--rule:#B4BCC4;--sec:#2A343F;--si:#1E262F;
+ --serif:"Archivo","Segoe UI",system-ui,sans-serif;--sans:var(--serif);--mono:var(--serif);
+ --s1:#2F6690;--s2:#8A5A83;--s3:#2F8583;--s4:#6F62AE;--k1:#2F6690;--k2:#8A5A83;--k3:#2F8583;--k4:#6F62AE;--k5:#6C7884;--k6:#4B8BB5;--k7:#A96B8C;--k8:#5E7F6B;
+ --bar:#FFFFFF;--bar2:#F4F5F7;--bar-line:#D5DADF;--bar-ink:#14191F;--bar-dim:#5E6872;--bar-up:#1F6F4A;--bar-down:#A8423B;
+ --g1:#CFE3D7;--g2:#5D9F7D;--g3:#1F6F4A;--r1:#F0D3D0;--r2:#C9776F;--r3:#A8423B;--z:#E1E5E9}
+:root:root[data-theme=dark]{--bg:#10141A;--raise:#171C23;--raise2:#212831;--line:#2B333D;--ink:#ECEEF0;--soft:#BCC3CA;--dim:#98A1AA;
+ --good:#74B896;--bad:#DB8A82;--warn:#C3CAD1;--info:#A9C4DC;--good-bg:#182A22;--bad-bg:#2F1E1E;--warn-bg:#212831;--info-bg:#1B2733;
+ --hover:#252D37;--mark:#33475A;--mark-ink:#FFFFFF;--sel:#3A4A59;--sel-ink:#FFFFFF;--good-line:#2F5A45;--bad-line:#67403D;--warn-line:#3D4752;--scrim:rgb(5 7 10/.72);
+ --act:#DFE3E7;--act-ink:#10141A;--gold:#BCC3CA;--ref:#8C96A0;--rule:#4A5460;--sec:#35404C;--si:#DFE3E7;
+ --s1:#7FAAD0;--s2:#C297BC;--s3:#6DB7B3;--s4:#A79DD9;--k1:#7FAAD0;--k2:#C297BC;--k3:#6DB7B3;--k4:#A79DD9;--k5:#9AA5B0;--k6:#4F84B0;--k7:#D3A0B6;--k8:#93B3A0;
+ --bar:#10141A;--bar2:#171C23;--bar-line:#2B333D;--bar-ink:#ECEEF0;--bar-dim:#98A1AA;--bar-up:#74B896;--bar-down:#DB8A82;
+ --g1:#1F3A2E;--g2:#35694F;--g3:#4F9A75;--r1:#402928;--r2:#7D433F;--r3:#B5605A;--z:#262E37}
+/* the sections no longer have a colour each */
+:root:root :is([data-c],[data-sec]):is([data-c],[data-sec]){--sec:inherit;--si:inherit}
+body{font-size:15px;line-height:1.5;font-optical-sizing:auto}
+
+/* frame */
+:root .top{background:var(--bar);border-bottom:1px solid var(--line)}
+:root .top :is(.brand b,.ib),:root .vm>summary{color:var(--ink)}:root .top .brand b{font:650 17px/1.2 var(--sans);font-stretch:112%}:root .top .live{color:var(--dim)}
+:root .top .find{background:var(--raise);border:1px solid var(--line);color:var(--dim);border-radius:8px}:root .top .find .i,:root .top .find kbd{color:var(--dim);border-color:var(--line)}
+:root .top :focus-visible{outline-color:var(--good)}:focus-visible{outline-color:var(--good)}:root .vm[open]>summary{background:var(--raise2)}:root .vm>div{box-shadow:0 18px 50px rgb(0 0 0/.4)}
+:root .top .dot.mid{background:var(--dim)}
+.gl.gl:not(.gh)::before{content:none}
+@media (min-width:1100px){:root .tabs{border-right:1px solid var(--line)}:root .gl{padding:8px 12px 8px 14px!important;font-weight:560}:root .grp>a:not(.gl){padding-left:26px!important;border-radius:0 8px 8px 0;box-shadow:inset 1px 0 0 var(--line);margin-left:14px;padding-left:14px!important}
+ :root .tabs a[aria-current]{background:var(--raise2);color:var(--ink);font-weight:620;box-shadow:inset 2px 0 0 var(--ink)}:root .gl.gh[aria-current]{border-radius:8px;box-shadow:none}:root .grp.on>.gl{color:var(--ink)!important;font-weight:650}}
+@media (max-width:1099px){:root .tabs .gh[aria-current],:root .grp.on>.gl{color:var(--ink)!important;box-shadow:inset 0 -2px 0 var(--ink)}:root .subs a[aria-current]{color:var(--ink)}}
+
+/* the fund being looked at: one quiet line, never a banner */
+:root .wrap>.dkb.dkb.dkb{background:none!important;color:var(--ink);padding:14px 0 12px;border-radius:0;border-bottom:1px solid var(--line)}
+:root .dkb .shn{display:none}:root .dkb .bnm{font:620 15.5px/1.35 var(--sans);letter-spacing:0;color:var(--ink)}:root .dkb:not(.thin) .bnm{font-size:clamp(24px,2.3vw,34px);font-stretch:112%;letter-spacing:-.02em}
+:root .bsub,:root .bsub a,:root .dkr .mdl{color:var(--dim)}:root .dkb .dkr{border-top-color:var(--line)}
+:root .dkb .chg.chg{background:none!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)!important;padding:0 13px!important;min-height:34px;border-radius:8px;text-decoration:none!important;font-size:14px!important;font-weight:560}:root .dkb .chg.chg:hover{box-shadow:inset 0 0 0 1px var(--dim)!important}
+
+/* headlines: the front page's voice */
+:root .ondesk .hh h1:not(.sr),:root .hom .hq h1,:root .ins .hq1 h1,:root .page>h1,:root .page .hh h1:not(.sr){font:640 clamp(26px,2.5vw,36px)/1.12 var(--sans);font-stretch:114%;letter-spacing:-.022em;color:var(--ink)}
+:root .ondesk .lead2,:root .asay{font:540 clamp(18px,1.55vw,22px)/1.4 var(--sans);letter-spacing:-.008em;max-width:74ch}
+:root .hh:not(.ondesk .hh){background:none!important;color:var(--ink)}
+:root :is(.ins,.page,#day) :is(h2,h3){font-family:var(--sans)}
+:root .ins :is(.nr h2,.nc h3,.rcd h3){font-family:var(--sans);font-weight:620}
+:root :is(.ph,.page .pn>.hd){border-bottom:1px solid var(--rule)}:root .ondesk .htb{border-bottom:1px solid var(--rule)}:root .ondesk .htb button[aria-pressed=true]{background:none;color:var(--ink);font-weight:640;box-shadow:inset 0 -2px 0 var(--ink);border-radius:0}
+
+/* tiles: one shape, the chosen one has an edge */
+:root .ins .qt{border-radius:0;background:none;border:0;border-top:1px solid var(--rule);padding:12px 12px 14px 0;min-height:104px}:root .ins .qg{gap:0 22px}
+:root .ins .qt>b,:root .bigv b,:root .fx1 dd>span{font-family:var(--sans);font-weight:600;font-stretch:106%;letter-spacing:-.02em}
+:root .ins .qt[aria-pressed=true]{background:none;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}:root .ins .qt[aria-pressed=true] :is(.qn1,small,span){color:var(--soft)!important}:root .ins .qt[aria-pressed=true]>b{color:var(--ink)!important}
+:root .ins .qt[aria-pressed=true] .ixc:is(.pos,.up1,.good){color:var(--good)!important}:root .ins .qt[aria-pressed=true] .ixc:is(.neg,.dn1,.bad){color:var(--bad)!important}
+:root .ins .qp{border-radius:10px;border-top-width:1px;border-top-color:var(--line)}
+:root .ins :is(.nr,.nc>section,.rcd){border-radius:10px;border-top-width:1px}
+
+/* what do you want to do: a list of doors, not a row of coloured tiles */
+:root .jt{background:none;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:112px}:root .jt .i{color:var(--dim)}:root .jt b{font:620 17px/1.2 var(--sans);font-stretch:104%}:root .jt span{color:var(--dim)}
+:root .jt[aria-selected=true]{background:var(--raise);border-color:var(--dim);border-bottom-color:transparent;box-shadow:0 11px 0 var(--raise);border-radius:10px 10px 0 0}:root .jbx{border-top:1px solid var(--dim);border-radius:0 10px 10px 10px}
+
+/* controls */
+:root .ins .chip[aria-pressed=true],:root .ins .seg.s button[aria-pressed=true],:root .seg button[aria-pressed=true]{background:var(--act);color:var(--act-ink)}
+:root .ins .chip{border-radius:8px}:root .act.main{background:var(--act);color:var(--act-ink)}
+:root .ins .chip[aria-pressed=true] *{color:inherit}
+
+/* tables: figures in columns, heads narrow and quiet */
+:root table{font-variant-numeric:tabular-nums lining-nums}:root :is(table th,.wnh){font-family:var(--sans);font-stretch:92%;font-weight:560;font-size:13px;color:var(--dim);letter-spacing:0;text-transform:none}
+:root :is(.mono,td.num,.num,output,kbd){font-family:var(--sans);letter-spacing:0}
+:root tbody tr{transition:none}@media(hover:hover){:root .t tbody tr:hover>td{background:color-mix(in srgb,var(--raise2) 55%,transparent)}}
+@media(max-width:760px){:root .ins .qg{grid-template-columns:1fr 1fr}:root .ins .qt{min-height:96px}:root .ondesk .hh h1:not(.sr),:root .hom .hq h1,:root .ins .hq1 h1{font-size:25px}}
+@media print{:root:root:root{--bg:#fff;--raise:#fff;--ink:#000;--soft:#222;--dim:#444}}
+
+/* rules under headings: present, never the brightest thing on the page */
+:root :is(.ins,.page,#day,.ondesk) :is(.ih,.hd,.ph,.ibh){border-bottom-color:var(--rule)!important}
+/* the six answers: rows with a mark, not six coloured boxes */
+:root .ins .rc6{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}:root .ins .rc6 span{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:6px 0;border-radius:0;background:none!important;border-top:1px solid var(--line)}
+:root body{--rule:#4A5460}:root:not([data-theme=dark]) body{--rule:#B4BCC4}
+/* the row of shortcuts stood on the line above it */
+:root .ijump.ijr{margin-top:14px}
+:root .gone[role=alert]{background:none;border-bottom:1px solid var(--line);color:var(--soft)}
+/* under every Decide title: what this is not */
+:root .dkb.thin .bsub{display:flex;margin:0}:root .dkb.thin .bsub>:not(.roi){display:none}
+@media (max-width:760px){:root .gone[role=alert] .wrap{padding-inline:var(--edge)}}

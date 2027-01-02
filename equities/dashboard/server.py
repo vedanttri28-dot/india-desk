@@ -27,6 +27,7 @@ import edition
 import hedge
 import ledger
 import mandate
+import notes
 import statements
 import front                                                                   # noqa: E402  the new pages, since 24 Dec 2026
 
@@ -370,6 +371,8 @@ def plain(name, qs):
             return (200, supply.supply(con, one("key") or None)) if re.fullmatch(r"[A-Za-z0-9]{0,12}", one("key")) else (400, {"error": "unknown sector"})
         if name in markets.NAMES:
             return markets.answer(con, name, one)
+        if name == "nicks":                                                         # exchange code -> the name people use, for every list that used to print the code
+            return 200, {v["symbol"]: notes.person(i, con) for i, v in boat.facts(con).items() if v.get("symbol")}
         if name == "names":
             return 200, sorted(({k: n[k] for k in ("isin", "symbol", "name", "sector", "mcap", "cr")} for n in today.names(con).values()), key=lambda n: n["name"].lower())
         if name == "ask":
@@ -520,13 +523,13 @@ def waiting(confirm=None, queue=None, now=None):
     return {"yours": yours, "later": later, "source": [{"title": t["title"]} for t in tasks if t["status"] == "blocked"]}
 
 
-PLAIN = front.NAMES | markets.NAMES | OWN | {"sync", "desks", "fund", "ship", "next", "trade", "versus", "outcome", "tech", "factors", "ffactors", "fgrid", "brokers", "supply", "boats", "tape", "fundstock", "boat", "xray", "combine", "portfolio", "alerts", "brief", "manager", "ideas", "crowd", "compliance", "starter", "saved", "smart", "overlap", "map", "candor", "longterm", "page", "names", "ask", "stock", "sector", "graduation", "drivers", "driver", "sectors", "flow", "method", "blockers"}
+PLAIN = front.NAMES | markets.NAMES | OWN | {"sync", "desks", "fund", "ship", "next", "trade", "versus", "outcome", "tech", "factors", "ffactors", "fgrid", "brokers", "supply", "boats", "tape", "fundstock", "boat", "xray", "combine", "portfolio", "alerts", "brief", "manager", "ideas", "crowd", "compliance", "starter", "saved", "smart", "overlap", "map", "candor", "longterm", "page", "names", "nicks", "ask", "stock", "sector", "graduation", "drivers", "driver", "sectors", "flow", "method", "blockers"}
 HOSTS = re.compile(r"(127\.0\.0\.1|localhost|\[::1\]|[a-z0-9-]+\.[a-z0-9-]+\.ts\.net)(:\d+)?$", re.I)      # this PC, and its private Tailscale name
 ASSETS = {"app.js": "text/javascript", "keep.js": "text/javascript", "deep.js": "text/javascript", "deep.css": "text/css", "desk.js": "text/javascript", "desk.css": "text/css", "term.js": "text/javascript", "supply.js": "text/javascript", "pm.js": "text/javascript", "update.js": "text/javascript", "own.js": "text/javascript", "home.js": "text/javascript", "books.js": "text/javascript", "pm.css": "text/css", "term.css": "text/css", "calm.css": "text/css", "phone.css": "text/css",
           "insight.css": "text/css", "insight.js": "text/javascript", "india.js": "text/javascript", "india.css": "text/css", "case.css": "text/css", "case.js": "text/javascript", "times.js": "text/javascript", "ahead.js": "text/javascript",
-          "quant.js": "text/javascript", "quant.css": "text/css", "desks.js": "text/javascript", "assume.js": "text/javascript", "reveal.js": "text/javascript", "ipo.js": "text/javascript", "ranks.js": "text/javascript", "ranks.css": "text/css", "trades.js": "text/javascript", "trades.css": "text/css", "span.js": "text/javascript", "span.css": "text/css", "guide.css": "text/css", "guide.js": "text/javascript"}
+          "quant.js": "text/javascript", "quant.css": "text/css", "desks.js": "text/javascript", "assume.js": "text/javascript", "dcf.js": "text/javascript", "dcf.css": "text/css", "results.js": "text/javascript", "results.css": "text/css", "habits.js": "text/javascript", "habits.css": "text/css", "chain.js": "text/javascript", "chain.css": "text/css", "one.css": "text/css", "marks.js": "text/javascript", "marks.css": "text/css", "sides.js": "text/javascript", "sides.css": "text/css", "deeds.js": "text/javascript", "deeds.css": "text/css", "winners.js": "text/javascript", "winners.css": "text/css", "buyers.js": "text/javascript", "buyers.css": "text/css", "reveal.js": "text/javascript", "ipo.js": "text/javascript", "ranks.js": "text/javascript", "ranks.css": "text/css", "trades.js": "text/javascript", "trades.css": "text/css", "span.js": "text/javascript", "span.css": "text/css", "guide.css": "text/css", "guide.js": "text/javascript"}
 FONTS = ("fraunces", "plus-jakarta-sans", "ibm-plex-mono-400", "ibm-plex-mono-500", "ibm-plex-sans", "overpass", "overpass-mono")
-VENDOR = {"alpine-3.14.9.min.js": "text/javascript", "app.webmanifest": "application/manifest+json", **{f"icon-{s}.png": "image/png" for s in (180, 192, 512)}, **{f"{n}-{s}.woff2": "font/woff2" for n in FONTS for s in ("latin", "latin-ext")}}   # nothing else is served from disk
+VENDOR = {"archivo-latin.woff2": "font/woff2", "alpine-3.14.9.min.js": "text/javascript", "app.webmanifest": "application/manifest+json", **{f"icon-{s}.png": "image/png" for s in (180, 192, 512)}, **{f"{n}-{s}.woff2": "font/woff2" for n in FONTS for s in ("latin", "latin-ext")}}   # nothing else is served from disk
 
 
 ZIPPED = {}

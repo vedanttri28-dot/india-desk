@@ -10,7 +10,7 @@ a file called .auto-copy. That copy also needs the parsed months Git does not ca
 every public house: the company names and index weights are rebuilt from all of them. Never put that file in the folder you work in.
 
 Portfolios are out by the 10th of the next month. A house whose site needs a browser, refuses scripts or publishes nothing is listed at the end: add
-its file with Add Excel. Windows Task Scheduler runs scripts/monthly.cmd every evening from that separate copy ("PL dashboard daily").
+its file with Add Excel. Windows Task Scheduler runs scripts/monthly.cmd every evening from that separate copy ("Desk daily").
 
 Everything it did is in logs/monthly.log. If a check fails, the new data stays here, unpushed, for a person to look at."""
 import argparse

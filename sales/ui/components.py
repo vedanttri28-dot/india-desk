@@ -11,12 +11,14 @@ Units are enforced here and nowhere else:
 from __future__ import annotations
 
 import html as _html
+import re
 
 import numpy as np
 import pandas as pd
 
 import shares as SH
 from ui.theme import GOLD, GREEN, RED
+from rupee import IN
 
 POSITIVE = {"BUY", "ACCUMULATE"}
 NEGATIVE = {"REDUCE", "SELL"}
@@ -38,28 +40,28 @@ def esc(s):
 
 
 def pct(x, d=2):
-    return f"{x:.{d}f}%" if nz(x) else "n/a"
+    return f"{x:.{d}f}%" if nz(x) else "—"
 
 
 def pp(x, d=2):
     """A percentage-point difference shown in basis points (1pp = 100 bps). d is kept for old callers."""
-    return f"{x * 100:+,.0f} bps" if nz(x) else "n/a"
+    return f"{IN(x * 100):+,.0f} bps" if nz(x) else "—"
 
 
 def mult(x, d=1):
-    return f"{x:.{d}f}x" if nz(x) and x > 0 else "n/a"
+    return f"{x:.{d}f}x" if nz(x) and x > 0 else "—"
 
 
 def cr(x):
-    return f"₹{x:,.0f} cr" if nz(x) else "n/a"
+    return f"₹{IN(x):,.0f} cr" if nz(x) else "—"
 
 
 def bps(x):
-    return f"{x:+.0f} bps" if nz(x) else "n/a"
+    return f"{x:+.0f} bps" if nz(x) else "—"
 
 
 def rupee(x):
-    return f"₹{x:,.0f}" if nz(x) else "n/a"
+    return f"₹{IN(x):,.0f}" if nz(x) else "—"
 
 
 def mon(d):
@@ -78,11 +80,25 @@ def _one(s):
 SEC_N = [0]          # reset at the start of every page render (app.py)
 
 
-def section(title, caption="", shut=False):
+def caption(note, limit=85):
+    """(the short line beside a heading, the rest as html under "How this works"). A note is parts joined by " · ": the first says what
+    the section shows; a part that says what to click stays beside it, the others explain and can wait."""
+    parts = [x.strip() for x in str(note).split(" · ") if x.strip()]
+    if len(str(note)) <= limit or len(parts) < 2:
+        return str(note), ""
+    todo = [x for x in parts[1:] if re.match(r"click|tap|sort by", x, re.I)]
+    rest = [x for x in parts[1:] if x not in todo]
+    if not rest:
+        return str(note), ""
+    return " · ".join([parts[0], *todo]), ('<details class="how"><summary>How this works</summary>' + "".join(f"<p>{esc(x[0].upper() + x[1:])}{'' if x[-1] in '.?!' else '.'}</p>" for x in rest) + "</details>")
+
+
+def section(title, caption_="", shut=False):
     """A numbered section head: 01, 02 ... in mono, then the title. ui/fold.js folds what follows it; shut=True starts folded."""
     SEC_N[0] += 1
-    cap = f'<span class="cap">{esc(caption)}</span>' if caption else ""
-    return f'<div class="sec{" shut0" if shut else ""}"><span class="no">{SEC_N[0]:02d}</span><h2>{esc(title)}</h2>{cap}</div>'
+    short_, how = caption(caption_)
+    cap = f'<span class="cap">{esc(short_)}</span>' if short_ else ""
+    return f'<div class="sec{" shut0" if shut else ""}"><span class="no">{SEC_N[0]:02d}</span><h2>{esc(title)}</h2>{cap}</div>{how}'
 
 
 def page_header(title, accent, sub):
@@ -101,7 +117,7 @@ def spark(values, color=GOLD, w=160, h=30):
     pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
     z = h - (0 - lo) / rng * h
     return (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-            f'<line x1="0" y1="{z:.1f}" x2="{w}" y2="{z:.1f}" stroke="rgba(31,27,22,.15)" stroke-width="1"/>'
+            f'<line x1="0" y1="{z:.1f}" x2="{w}" y2="{z:.1f}" stroke="rgba(236,238,240,.15)" stroke-width="1"/>'
             f'<polyline fill="none" stroke="{color}" stroke-width="1.6" points="{pts}"/>'
             f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="2.6" fill="{color}"/></svg>')
 
@@ -122,7 +138,7 @@ def rating_badge(r):
         return '<span class="badge b-na">NOT COVERED</span>'
     u = str(r).upper()
     cls = "b-buy" if u in POSITIVE else "b-sell" if u in NEGATIVE else "b-hold"
-    return f'<span class="badge {cls}">PL {esc(u)}</span>'
+    return f'<span class="badge {cls}">{esc(u)}</span>'
 
 
 def moved(n):
@@ -135,13 +151,13 @@ def call_card(rank, r, short):
            if r.top_buy else '<span class="mu">—</span>')
     sell = (f'<span class="dn">{esc(short(r.top_sell[0]))} {pp(r.top_sell[1])}{moved(r.top_sell[2])}</span>'
             if r.top_sell else '<span class="mu">—</span>')
-    aum = cr(r.aum_cr) if r.aum_cr else "AUM n/a"
+    aum = cr(r.aum_cr) if r.aum_cr else "AUM not known"
     return _one(f"""
 <div class="glass call"><div class="top"><span class="rank">N° {rank} · CALL</span>
 <span class="urg">{r.call_score:.0f}<small>URGENCY</small></span></div>
 <div class="nm">{esc(r.FM)}</div>
 <div class="meta">{esc(r.lead_fund)} · {r.n_funds} funds · {aum}</div>
-<div class="meta bm">Benchmark · {esc(getattr(r, "bench_txt", "") or "n/a")}</div>
+<div class="meta bm">Benchmark · {esc(getattr(r, "bench_txt", "") or "—")}</div>
 <div class="acts"><div class="act"><div class="k">Bought</div><div class="x">{buy}</div></div>
 <div class="act"><div class="k">Sold</div><div class="x">{sell}</div></div></div>
 <div class="why">“{esc(r.sentence)}”</div>
@@ -155,7 +171,7 @@ def pitch_pill(r, short):
     why_html = f'<span class="why">{esc(why)}</span>' if why else ""
     return (f'<span class="pill {cls}"><span class="tag">{tag}</span>'
             f'<span><span class="n">{esc(short(r["Company"]))}</span> '
-            f'<span class="d">PL {esc(str(r["rating"]).title())} · {pp(r["active_wt"])} vs index</span>'
+            f'<span class="d">{esc(str(r["rating"]).title())} · {pp(r["active_wt"])} vs index</span>'
             f'{why_html}</span></span>')
 
 
@@ -192,7 +208,7 @@ def lux_table(df, columns, fmt=None, css=None):
         cells = []
         for i, (_, c, _t) in enumerate(columns):
             v = row[c]
-            txt = fmt[c](v, row) if c in fmt else (esc(v) if nz(v) else "n/a")
+            txt = fmt[c](v, row) if c in fmt else (esc(v) if nz(v) else "—")
             st_ = css[c](v, row) if c in css else ""
             cls = ' class="co"' if i == 0 else ""
             cells.append(f'<td{cls} style="{st_}">{txt}</td>')
@@ -203,5 +219,5 @@ def lux_table(df, columns, fmt=None, css=None):
 def pe_vs_median_style(v):
     """Green text when cheaper than the sector median, red when dearer."""
     if not nz(v):
-        return "color:#5A6378"
+        return "color:#BCC3CA"
     return f"color:{GREEN};font-weight:600" if v < 0 else f"color:{RED};font-weight:600"

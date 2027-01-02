@@ -22,6 +22,8 @@ def make():
     stocks = [c for c in held.sort_values(ascending=False).index if c in isin and held[c] > SMALL]
     houses = list(d.groupby("house")["held_cr"].sum().sort_values(ascending=False).index)
     s_at, h_at = {c: i for i, c in enumerate(stocks)}, {h: i for i, h in enumerate(houses)}
+    full = {k: {n: [round(x[x > 0].sum()), round(-x[x < 0].sum()), int((x >= .5).sum()), int((x <= -.5).sum()), round(x.sum())] for n, x in g.groupby(k)["trade_cr"]} for k in ("Company", "house")}      # everything, small trades too: the same sums as What changed
+    moved = round(g["trade_cr"].abs().sum())
     g = g[g["Company"].isin(s_at) & (g["trade_cr"].abs() >= SMALL)]
 
     def name(h):
@@ -33,6 +35,7 @@ def make():
     return {"month": d.groupby("house")["Month"].max().mode()[0],
             "houses": [[h, name(h), first.get(h, "")] for h in houses],
             "stocks": [[isin[c], W.short(c), c] for c in stocks],
+            "sums": [[full["house"].get(h, [0] * 5) for h in houses], [full["Company"].get(c, [0] * 5) for c in stocks]], "moved": moved,      # bought, sold, how many bought, how many sold, net
             "trades": [[h_at[r.house], s_at[r.Company], round(r.trade_cr)] for r in g.itertuples()]}
 
 

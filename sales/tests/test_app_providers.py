@@ -57,7 +57,7 @@ class Gate(unittest.TestCase):
     def test_landing(self):
         at = run()
         self.assertFalse(at.exception, at.exception)
-        self.assertIn("Who do you want to reach today?", text(at))
+        self.assertIn('<h1 class="lp-h">Fund houses</h1>', text(at))
         keys = {b.key for b in at.button}
         self.assertLessEqual({"lp_go_icici", "lp_go_sbi"}, keys)
         for h in ("icici", "sbi", "nippon"):                              # every house: fetch and add a sheet
@@ -75,7 +75,7 @@ class Gate(unittest.TestCase):
                 with self.subTest(qp, who=who), mock.patch.object(ED, "_who", lambda: who):
                     at = run(qp)
                     self.assertFalse(at.exception, at.exception)
-                    seen[who[1]] = [b.label for b in at.button if change.search(b.label) and not card.match(b.key or "")] + [k for k in ("file_uploader", "download_button") for _ in at.get(k)]
+                    seen[who[1]] = [b.label for b in at.button if change.search(b.label) and not card.match(b.key or "") and not (b.key or "").startswith("rt_")] + [k for k in ("file_uploader", "download_button") for x in at.get(k) if "rt_" not in x.proto.id]          # a reader's own ratings stay in their session
             self.assertEqual(seen["viewer"], [], qp)
             self.assertTrue(seen["editor"] or not qp, qp)
             print(qp, "editor sees", sorted(set(seen["editor"])))
@@ -107,7 +107,11 @@ class Gate(unittest.TestCase):
         at.segmented_control(key="lp_which").set_value(f"No data yet ({len(wait)})").run()
         self.assertFalse(at.exception, at.exception)
         keys = {b.key for b in at.button}
-        self.assertLessEqual({f"dk_{k}_add" for k in wait}, keys)                 # every one of them can still be given a file
+        pick = at.selectbox(key="lp_wait_pick")                                 # every one of them can still be given a file: pick it, and its buttons are there
+        self.assertEqual(set(pick.options), {AMCS[k]["name"] for k in wait})
+        self.assertIn(f"dk_{pick.value}_add", keys)
+        pick.set_value(wait[-1]).run()
+        self.assertIn(f"dk_{wait[-1]}_add", {b.key for b in at.button})
         self.assertNotIn("dk_sbi_add", keys)
         self.assertEqual([k for k in PC.PROVIDERS if L.house_stats(k, L._mtime(k))["aum_cr"] == 0], [])
 
@@ -177,7 +181,7 @@ class Gate(unittest.TestCase):
     def test_desk(self):
         at = run({"provider": "home", "view": "desk"})
         self.assertFalse(at.exception, at.exception)
-        self.assertIn("PL ratings", text(at))
+        self.assertIn("Street consensus", text(at))
         self.assertIn("Equity reports", text(at))
 
     def test_sbi_same_app_as_icici(self):

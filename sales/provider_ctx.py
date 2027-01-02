@@ -25,6 +25,8 @@ import time
 import pandas as pd
 import streamlit as st
 
+import houses
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 PROVIDERS = {
@@ -69,6 +71,8 @@ def register_amcs():
 
 
 register_amcs()
+for _k in ("icici", "sbi", "invesco"):          # the registry has already named the others
+    houses.one_name(PROVIDERS[_k])
 
 for _k, _v in PROVIDERS.items():          # life insurers unless stated: ICICI Pru Life and SBI Life are ULIP books
     _v.setdefault("kind", "Life insurer")
@@ -82,7 +86,7 @@ def hybrid_key(provider=None) -> str:
     return f"{provider or current()}_hybrid"
 
 
-_FORCED = contextvars.ContextVar("pl_provider", default=None)   # set by the start-up warm-up thread
+_FORCED = contextvars.ContextVar("rtg_provider", default=None)   # set by the start-up warm-up thread
 
 
 def current() -> str:
@@ -140,21 +144,21 @@ def label(provider=None) -> str:
 
 
 # The real st.cache_data, kept on the streamlit module so a hot reload of this file never wraps the wrapper.
-if not hasattr(st, "_pl_orig_cache_data"):
-    st._pl_orig_cache_data = st.cache_data
-_orig = st._pl_orig_cache_data
+if not hasattr(st, "_dk_orig_cache_data"):
+    st._dk_orig_cache_data = st.cache_data
+_orig = st._dk_orig_cache_data
 
 
 # A house's results are 60 to 130 MB and a free Streamlit server stops an app at about 2.7 GB, so only the houses opened last stay in
 # memory once it is getting full. Kept on the streamlit module, like the original cache, so a hot reload does not lose track of them.
 KEEP_HOUSES, HIGH_MB, FULL_MB = 5, 1700, 2200
-if not hasattr(st, "_pl_houses"):
-    st._pl_houses = {"lock": threading.RLock(), "order": [], "caches": {}, "relief": 0.0}
+if not hasattr(st, "_dk_houses"):
+    st._dk_houses = {"lock": threading.RLock(), "order": [], "caches": {}, "relief": 0.0}
 
 
 def _touch(house):
     """Mark a house as just used, and let go of the ones not opened for longest."""
-    h = st._pl_houses
+    h = st._dk_houses
     with h["lock"]:
         if h["order"] and h["order"][-1] == house:
             return
@@ -215,7 +219,7 @@ def shared(max_entries=2, show_spinner=False):
 
 def relief():
     """Empty every cache before the server is full: the next page takes a few seconds longer, instead of the app going down."""
-    h = st._pl_houses
+    h = st._dk_houses
     if used_mb() < FULL_MB or time.time() - h["relief"] < 120:
         return False
     h["relief"] = time.time()
@@ -235,11 +239,11 @@ def _wrap(func, kw):
 
     def cache_of(house):
         """This function's own cache for one house, so a house can be dropped whole."""
-        h = st._pl_houses
+        h = st._dk_houses
         with h["lock"]:
             mine = h["caches"].setdefault(house, {})
             got = mine.get(name)
-            if got is None or got._pl_func is not func:                # a hot reload made the function anew
+            if got is None or got._dk_func is not func:                # a hot reload made the function anew
                 def inner(provider_key, *a, **k):
                     return func(*a, **k)
 
@@ -248,12 +252,12 @@ def _wrap(func, kw):
                 inner.__module__, inner.__name__ = func.__module__, func.__name__
                 inner.__qualname__ = f"{func.__qualname__}[{house}]"
                 got = mine[name] = _orig(**kw)(inner)
-                got._pl_func = func
+                got._dk_func = func
             return got
 
     def clear():
-        with st._pl_houses["lock"]:
-            for mine in st._pl_houses["caches"].values():
+        with st._dk_houses["lock"]:
+            for mine in st._dk_houses["caches"].values():
                 if name in mine:
                     mine[name].clear()
 
@@ -272,7 +276,7 @@ def _wrap(func, kw):
 
 class _ProviderCache:
     """Drop-in for st.cache_data: @cache, @cache(), @cache(show_spinner=..., ttl=...)."""
-    _pl_provider_cache = True
+    _dk_provider_cache = True
 
     def __call__(self, func=None, **kw):
         if callable(func):
@@ -292,9 +296,9 @@ WARM = ("icici", "sbi", "invesco")
 def warm(loaders, first=None):
     """Once per server process: fill the heavy caches for every house in a background thread, so the
     first broker to open either house does not wait for holdings, look-through and pricing to compute."""
-    if getattr(st, "_pl_warm_started", False):
+    if getattr(st, "_dk_warm_started", False):
         return
-    st._pl_warm_started = True
+    st._dk_warm_started = True
 
     def run():
         try:
@@ -314,9 +318,9 @@ def warm(loaders, first=None):
             finally:
                 _FORCED.reset(tok)
 
-    threading.Thread(target=run, name="pl-warm", daemon=True).start()
+    threading.Thread(target=run, name="dk-warm", daemon=True).start()
 
 
 def install():
-    if st.cache_data is _orig or not getattr(st.cache_data, "_pl_provider_cache", False):
+    if st.cache_data is _orig or not getattr(st.cache_data, "_dk_provider_cache", False):
         st.cache_data = _ProviderCache()

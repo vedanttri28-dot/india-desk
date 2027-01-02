@@ -63,15 +63,15 @@ window.booksPart = get => ({
   setFmv(v) { this.fmv = v; ls.set("fundmap", v); }, setMapw(v) { this.mapw = v; ls.set("whosemap", v); if (v === "fund" && !this.pg.fund) this.pull("fund", "fund", this.fp); },
   get fmhold() {
     const f = this.pg.fund, k = this.hk; if (!f?.held || !this.ht) return null; const H = byIsin(this.ht.rows), say = v => v == null ? "no daily price on file" : `${sg(v)}${Math.abs(v).toFixed(2)}% over ${this.hname[k]}`;
-    return {k, max: this.hmax[k], rows: f.rows.filter(r => r.w > 0).map(r => { const c = H.get(r.isin)?.[k] ?? null; return {isin: r.isin || "", symbol: r.symbol, name: r.name, sector: r.sector || "Other", area: r.w, wt: r.w, [k]: c, tip: `${r.name}: ${say(c)}. ${r.w.toFixed(2)}% of the fund, ${r.b ? r.b.toFixed(2) + "% of the benchmark" : "not in the benchmark"}`}; })};
+    return {k, max: this.hmax[k], rows: f.rows.filter(r => r.w > 0).map(r => { const c = H.get(r.isin)?.[k] ?? null; return {isin: r.isin || "", symbol: r.symbol, name: this.nick[r.symbol] || r.name, sector: r.sector || "Other", area: r.w, wt: r.w, [k]: c, tip: `${this.nick[r.symbol] || r.name}: ${say(c)}. ${r.w.toFixed(2)}% of the fund, ${r.b ? r.b.toFixed(2) + "% of the benchmark" : "not in the benchmark"}`}; })};
   },
   get fmview() {
     if (this.fmv === "hold") return this.fmhold; const f = this.pg.fund; if (!f?.held) return null;
     const R = f.rows.filter(r => Math.abs(r.a) >= .05), big = R.map(r => Math.abs(r.add || 0)).sort((a, b) => b - a);
-    return {k: "add", sum: true, max: Math.max(.04, big[Math.min(3, big.length - 1)] || 0), rows: R.map(r => ({isin: r.isin || "", symbol: r.symbol, name: r.name, sector: r.sector || "Other", area: Math.abs(r.a), add: r.add, low: r.a < 0, tip: `${r.name}: you hold ${r.w.toFixed(2)}%, the benchmark ${(r.b || 0).toFixed(2)}%. ${r.add == null ? "No price to score it" : `That ${r.add >= 0 ? "added" : "cost"} ${Math.abs(r.add).toFixed(2)} points`}`}))};
+    return {k: "add", sum: true, max: Math.max(.04, big[Math.min(3, big.length - 1)] || 0), rows: R.map(r => ({isin: r.isin || "", symbol: r.symbol, name: this.nick[r.symbol] || r.name, sector: r.sector || "Other", area: Math.abs(r.a), add: r.add, low: r.a < 0, tip: `${this.nick[r.symbol] || r.name}: you hold ${r.w.toFixed(2)}%, the benchmark ${(r.b || 0).toFixed(2)}%. ${r.add == null ? "No price to score it" : `That ${r.add >= 0 ? "added" : "cost"} ${Math.abs(r.add).toFixed(2)} points`}`}))};
   },
   get fmsay() {
-    const f = this.pg.fund; if (!f?.held) return ""; const names = l => l.map(r => r.symbol).join(", ");
+    const f = this.pg.fund; if (!f?.held) return ""; const names = l => l.map(r => this.coName(r.symbol)).join(", ");
     if (this.fmv === "gap") { const S = f.rows.filter(r => r.add).sort((a, b) => b.add - a.add), up = S.slice(0, 3).filter(r => r.add > 0), dn = S.slice(-3).filter(r => r.add < 0).reverse(); return f.now ? `${Math.abs(f.now.gap)} points ${f.now.gap >= 0 ? "ahead of" : "behind"} the benchmark since ${f.now.from}, if nothing was traded.${up.length ? ` Helped most: ${names(up)}.` : ""}${dn.length ? ` Hurt most: ${names(dn)}.` : ""}` : ""; }
     if (!this.ht) return "Reading the day's prices."; const k = this.hk, H = byIsin(this.ht.rows), at = r => H.get(r.isin)?.[k], M = w => { let s = 0, t = 0; for (const r of f.rows) { const c = at(r); if (r[w] > 0 && c != null) { s += r[w] * c; t += r[w]; } } return t ? s / t : 0; };
     const L = f.rows.filter(r => r.w > 0 && at(r) != null).map(r => ({symbol: r.symbol, v: r.w * at(r)})).sort((a, b) => b.v - a.v), me = M("w"), it = M("b"), day = new Date(this.ht.asof).toLocaleDateString("en-GB", {day: "numeric", month: "short"});

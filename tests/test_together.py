@@ -19,6 +19,13 @@ def asks(path):
 
 
 class Together(unittest.TestCase):
+    def test_the_refresh_job_leaves_the_removed_files_out(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual(list((root / "sales/assets").glob("pl_*")), [])
+        line = next(x for x in (root / ".github/workflows/refresh.yml").read_text(encoding="utf-8").splitlines() if "/tmp/sales/assets" in x)
+        self.assertLess(line.index("--exclude 'pl_*'"), line.index("--include"))          # rsync takes the first rule that fits
+
     def test_each_side_gets_its_own_desk(self):
         sys.path.insert(0, os.path.join(HERE, "equities", "dashboard"))        # as the equity site does once it is open
         self.assertEqual(asks("sales/landing.py"), "sales/desk.py")
@@ -48,8 +55,73 @@ class Together(unittest.TestCase):
         self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
         import provider_ctx as PC
         self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
-        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades"}, {3}))          # and no rating
+        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
+
+    def test_front_page_totals_are_those_of_what_changed(self):
+        import doors
+        import who as W
+        was = os.getcwd()
+        os.chdir(together.SALES)
+        try:
+            b = W.books().dropna(subset=["trade_cr"])
+        finally:
+            os.chdir(was)
+        d = doors.data()
+        for k, side, at in (("house", 0, 0), ("Company", 1, 2)):
+            full = b.groupby(k)["trade_cr"].sum()
+            top = sorted(range(len(d["sums"][side])), key=lambda i: -d["sums"][side][i][0] - d["sums"][side][i][1])[:14]
+            names = [d[("houses", "stocks")[side]][i][at] for i in top]
+            self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
+
+    def test_page_styles_do_not_share_a_name(self):
+        """Every stylesheet of Equities is loaded on every page: a name laid out in two of them breaks one of the two pages."""
+        import re
+        from pathlib import Path
+        seen = {}
+        for f in ("assume", "buyers", "chain", "dcf", "deeds", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
+            p = Path(__file__).resolve().parents[1] / f"equities/web/assets/{f}.css"
+            css = re.sub(r"/\*.*?\*/", "", p.read_text(encoding="utf-8"), flags=re.S) if p.exists() else ""
+            for names, rules in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+                if re.search(r"display:\s*(grid|flex)|grid-template|list-style", rules):
+                    for n in names.split(","):
+                        if re.fullmatch(r"\.[a-z][\w-]*", n.strip()):
+                            seen.setdefault(n.strip(), set()).add(f)
+        self.assertGreater(len(seen), 20)
+        self.assertEqual({n: sorted(w) for n, w in seen.items() if len(w) > 1}, {})
+
+    def test_every_house_and_stock_is_listed_under_the_picture(self):
+        import doors
+        d = doors.data()
+        self.assertEqual([len(x) for x in d["sums"]], [len(d["houses"]), len(d["stocks"])])             # a name without its sums would stop the list
+        self.assertIn('class="book"', doors.HTML)
+        self.assertNotIn('class="book"', doors.INSIDE)                                                 # within Sales the picture stands alone
+
+    def test_the_sales_card_opens_fund_houses(self):
+        import doors
+        home = {"provider": "home", "view": "houses"}
+        self.assertEqual(doors.where({"to": "sales"}), ("sales", home))
+        self.assertEqual(doors.where({"to": "sales", "house": "not a house"}), ("sales", home))
+        self.assertEqual(doors.where({"to": "equities"}), ("equities", {}))
+        d = doors.data()
+        self.assertEqual(doors.where({"to": "sales", "house": d["houses"][0][0]}), ("sales", {"provider": d["houses"][0][0]}))
+        self.assertEqual(doors.where({"to": "sales", "stock": d["stocks"][0][0]}), ("sales", {"stock": d["stocks"][0][0]}))
+
+    def test_each_username_opens_its_own_section(self):
+        import signin as S
+        for said in ("Equities", "EQUITIES", " equities "):
+            self.assertEqual((S.opens(said, "equities"), S.opens(said, "sales")), ("equities", None))
+        self.assertEqual((S.opens(" sales ", "sales"), S.opens("SALES", "equities"), S.opens("", "sales"), S.opens(None, "sales"), S.opens("nobody", "sales")), ("sales", None, None, None, None))
+
+    def test_username_screen(self):
+        from streamlit.testing.v1 import AppTest
+        t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()
+        self.assertEqual([x.label for x in t.text_input], ["Username"])
+        say = lambda name: (t.text_input[0].set_value(name), t.button[0].click().run())
+        say("equities")
+        self.assertIn(__import__("signin").NO, " ".join(str(x.proto.body) for x in t.get("html")))
+        say(" SALES ")
+        self.assertEqual(([x.value for x in t.markdown], len(t.text_input), len(t.exception)), (["in as sales"], 0, 0))
 
 
 if __name__ == "__main__":

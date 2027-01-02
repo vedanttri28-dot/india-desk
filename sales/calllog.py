@@ -20,6 +20,8 @@ import mandates as M
 import provider_ctx as PC
 import who as H
 from signals import short
+import rupee
+from rupee import IN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REL = "assets/call_log.csv"
@@ -111,7 +113,7 @@ def early(r, big):
     """A block or bulk deal by that house in that stock since the call, before the holdings are out: '' or what it was."""
     b = [x for x in big if x["house"] == r["house"] and x["Company"] == r["company"] and x["date"] >= pd.Timestamp(r["date"])]
     net = sum(x["cr"] for x in b)
-    return f"{'bought' if net > 0 else 'sold'} ₹{abs(net):,.0f} cr in a block on {max(x['date'] for x in b):%d %b}; " if abs(net) >= .5 else ""
+    return f"{'bought' if net > 0 else 'sold'} ₹{IN(abs(net)):,.0f} cr in a block on {max(x['date'] for x in b):%d %b}; " if abs(net) >= .5 else ""
 
 
 def tell(r):
@@ -122,7 +124,7 @@ def tell(r):
     if r["status"] == "nothing":
         return f"no trade in {when}"
     bought = (r["status"] == "did") == (r["ask"] == "Buy more")
-    size = f"₹{abs(r['net']):,.0f} cr" if abs(r["net"]) >= .5 else "a little"
+    size = f"₹{IN(abs(r['net'])):,.0f} cr" if abs(r["net"]) >= .5 else "a little"
     return f"{'bought' if bought else 'sold'} {size} in {when}"
 
 
@@ -165,13 +167,13 @@ def form(d, c):
     rest = [x for x in d.groupby("Company")["held_cr"].sum().sort_values(ascending=False).index if x not in set(best)]
     code = d.dropna(subset=["BB"]).drop_duplicates("Company").set_index("Company")["BB"]
     co = a[2].selectbox("Stock", best + rest, index=None, key="cl_co", placeholder="The best calls for them come first", disabled=not fm,
-                        format_func=lambda x: short(x) + (f" · PL {c['rating'][code[x]]}" if code.get(x) in c.index else ""))
+                        format_func=lambda x: short(x) + (f" · Rated {c['rating'][code[x]]}" if code.get(x) in c.index else ""))
     if co:
         bb, x = code.get(co), mine[mine["Company"] == co]
         st.session_state["_cl_bb"] = bb
-        pl = f"PL rating <b>{c['rating'][bb]}</b>, target ₹{c['tp'][bb]:,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no PL rating. "
-        has = f"Their funds hold ₹{x['held_cr'].sum():,.0f} cr; matching their benchmarks would be ₹{(x['b'] * x['aum'] / 100).sum():,.0f} cr." if len(x) else "None of their funds holds it and it is in none of their benchmarks."
-        H.html(f'<p class="mu wh-n">{pl}{has}</p>')
+        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{IN(c['tp'][bb]):,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
+        has = f"Their funds hold ₹{IN(x['held_cr'].sum()):,.0f} cr; matching their benchmarks would be ₹{IN((x['b'] * x['aum'] / 100).sum()):,.0f} cr." if len(x) else "None of their funds holds it and it is in none of their benchmarks."
+        H.html(f'<p class="mu wh-n">{rtg}{has}</p>')
     b = st.columns([1, 2.4, 1], vertical_alignment="bottom")
     b[0].segmented_control("You asked them to", list(ASKS), key="cl_ask", required=True)
     b[1].segmented_control("They said", SAID, key="cl_said", required=True)
@@ -200,13 +202,14 @@ def page():
     big = g[g["house"].notna() & g["Company"].notna()][["house", "Company", "date", "cr"]].to_dict("records")
     n = r["status"].value_counts()
     judged = len(r) - n.get("waiting", 0)
+    H.lead(f"{H.many(len(r), 'call')} logged to {H.many(r['manager'].nunique(), 'manager')}. " + (f"They acted on {n.get('did', 0)} of the {judged} that can be judged." if judged else "None can be judged until the next portfolios are out."))
     H.head("What happened next", f"their funds' trades in the first {MONTHS} month-ends after the call, price moves taken out")
     H.stat([("Calls", len(r), H.many(r["manager"].nunique(), "manager"), ""), ("Waiting", n.get("waiting", 0), "holdings not out yet", ""),
             ("They did it", n.get("did", 0), f"of {judged} with holdings in", "up"), ("Did the opposite", n.get("against", 0), "worth asking why", "dn"),
             ("No trade", n.get("nothing", 0), "call again?", "")])
     t = r.assign(Date=pd.to_datetime(r["date"]), House=r["house"].map(lambda h: PC.PROVIDERS.get(h, {}).get("short") or PC.PROVIDERS.get(h, {}).get("name", h)),
                  Stock=r["company"].map(short), Result=[early(x, big) * (x["status"] == "waiting") + tell(x) for x in r.to_dict("records")], mark=r["status"].map({"did": "✔", "against": "✖", "nothing": "–", "waiting": "…"}))
-    ev = st.dataframe(t[["mark", "Date", "House", "manager", "Stock", "ask", "said", "Result", "note"]]
+    ev = rupee.dataframe(t[["mark", "Date", "House", "manager", "Stock", "ask", "said", "Result", "note"]]
                       .rename(columns={"mark": " ", "manager": "Manager", "ask": "You asked", "said": "They said", "Result": "Since then", "note": "Note"}),
                       hide_index=True, width="stretch", key="cl_table", on_select="rerun", selection_mode="multi-row", height=min(560, 38 + 35 * len(t)),
                       column_config={"Date": st.column_config.DateColumn(format="D MMM"), "Since then": st.column_config.Column(width=230)})
@@ -221,7 +224,7 @@ def page():
     if (m["judged"] > 0).any():
         H.head("Who acts on your calls", "only calls old enough to have holdings after them")
         m = m[m["judged"] > 0]
-        st.dataframe(m.assign(House=m["house"].map(lambda h: PC.PROVIDERS.get(h, {}).get("short") or h), rate=(100 * m["did"] / m["judged"]).where(m["judged"] >= 5), last=pd.to_datetime(m["last"]))
+        rupee.dataframe(m.assign(House=m["house"].map(lambda h: PC.PROVIDERS.get(h, {}).get("short") or h), rate=(100 * m["did"] / m["judged"]).where(m["judged"] >= 5), last=pd.to_datetime(m["last"]))
                      [["manager", "House", "calls", "judged", "did", "rate", "last"]]
                      .rename(columns={"manager": "Manager", "calls": "Calls", "judged": "Can be judged", "did": "Acted on", "rate": "Hit rate", "last": "Last call"}),
                      hide_index=True, width="stretch", key="cl_mgr",

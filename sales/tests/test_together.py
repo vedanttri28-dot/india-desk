@@ -126,7 +126,7 @@ class Save(Shared):
             [t.start() for t in ts]
             [t.join() for t in ts]
             got = h.files["icici_data.csv"].decode()
-        self.assertEqual(list(h.files), ["icici_data.csv"])                              # the update log quotes PL's calls: never in public
+        self.assertEqual(list(h.files), ["icici_data.csv"])                              # the update log is the desk's own: never in public
         log = self.disk("assets/update_log.csv")
         self.assertEqual({f"N{i}" for i in range(20)} - {x.split(",")[0] for x in got.splitlines()}, set())
         self.assertEqual((len(got.splitlines()), sum(f",m{i}," in log for i in range(20))), (23, 20))
@@ -258,7 +258,7 @@ class Viewer(unittest.TestCase):
                 mock.patch.object(DK, "amc_fetch") as fetch, mock.patch.object(DK, "_save") as save, mock.patch.object(V, "keep") as keep, mock.patch.object(ED.st, "download_button") as dl:
             self.assertFalse(DK.fetch("hdfc"))
             self.assertFalse(DK.add_sheets("hdfc", [("x.xlsx", b"x")]))
-            for go in (lambda: DK.import_valuation(b"x", "x.xlsx"), lambda: DK.add_report(b"x", "x.pdf"), lambda: DK.delete_reports(["x"]), lambda: DK.delete_calls([("x", "y")])):
+            for go in (lambda: DK.add_report(b"x", "x.pdf"), lambda: DK.delete_reports(["x"])):
                 self.assertRaises(PermissionError, go)
             self.assertFalse(ED.download("Download", "x", "x.csv"))
             for m in (fetch, save, keep, dl):
@@ -267,7 +267,7 @@ class Viewer(unittest.TestCase):
     def test_every_download_button_asks_first(self):
         import glob
         for p in glob.glob(os.path.join(ROOT, "*.py")):
-            if os.path.basename(p) not in ("editor.py", "vault.py", "app_legacy.py", "pipeline.py", "github_store.py"):          # the vault's own is behind name(); the last three are not part of the app
+            if os.path.basename(p) not in ("editor.py", "vault.py", "app_legacy.py", "pipeline.py", "github_store.py", "ratings.py"):          # the vault's own is behind name(); the next three are not part of the app; ratings.py gives an empty sample
                 self.assertNotIn("download_button(", open(p, encoding="utf-8").read(), p)
 
 

@@ -1,0 +1,946 @@
+{
+ "INE00WC01027": {
+  "symbol": "AFFLE",
+  "year": "FY2026",
+  "page": 152,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30703_AFFLE_2025_2026_A_17022051_27082026133349.pdf#page=152",
+  "text": "of 20% (March 31, 2025: 20%), terminal growth rate of 5% (March 31, 2025: 5%) and discount rate of 11.80% (March 31, 2025: 11.70%) for",
+  "rate": [
+   11.8,
+   11.8
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE437A01024": {
+  "symbol": "APOLLOHOSP",
+  "year": "FY2026",
+  "page": 200,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30122_APOLLOHOSP_2025_2026_A_16882027_01082026125310.pdf#page=200",
+  "text": "st sales growth rates 22% 22% Discount rate 13.90% 13.20% Long term growth rate 5% 5% Apollo Hospitals Enterpris",
+  "rate": [
+   13.9,
+   13.9
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE885A01032": {
+  "symbol": "ARE&M",
+  "year": "FY2026",
+  "page": 235,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29850_ARE&M_2025_2026_A_21670690_17072026153325.pdf#page=235",
+  "text": "ey assumptions: Particulars % Terminal growth rate 3% Weighted average cost of capital (‘WACC’) 13.25% The Company has conducted an",
+  "rate": [
+   13.25,
+   13.25
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": true
+ },
+ "INE0LEZ01016": {
+  "symbol": "ATHERENERG",
+  "year": "FY2026",
+  "page": 105,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30025_ATHERENERG_2025_2026_A_10006998_27072026203133.pdf#page=105",
+  "text": "31, 2026 As at March 31, 2025 Discount rate 15.49% 18.30% Long-term growth rate 5.00% 5.00% Note: The actual result",
+  "rate": [
+   15.49,
+   15.49
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE100A01010": {
+  "symbol": "ATUL",
+  "year": "FY2026",
+  "page": 276,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29618_ATUL_2025_2026_A_17104519_07072026163916.pdf#page=276",
+  "text": "on the estimated market share Terminal growth rate 1% Weighted average cost of capital % (WACC) before tax 11.78% Expected gross margins Based",
+  "rate": [
+   11.78,
+   11.78
+  ],
+  "grow": [
+   1.0,
+   1.0
+  ],
+  "pretax": true
+ },
+ "INE465A01025": {
+  "symbol": "BHARATFORG",
+  "year": "FY2026",
+  "page": 209,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29843_BHARATFORG_2025_2026_A_15822162_17072026112821.pdf#page=209",
+  "text": "ed Average Cost of Capital % (WACC) before tax (discount rate): 12.60% (March 31, 2025: 12.40%) Terminal growth rate: 1.90% (March 31, 2025: 1.80%) The d",
+  "rate": [
+   12.6,
+   12.6
+  ],
+  "grow": [
+   1.9,
+   1.9
+  ],
+  "pretax": true
+ },
+ "INE397D01024": {
+  "symbol": "BHARTIARTL",
+  "year": "FY2026",
+  "page": 185,
+  "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/f8f6a174-8601-4747-9d0d-bd6b85fe53fc.pdf#page=185",
+  "text": "ed on a five-year forecast. Q Terminal Growth Rate: 2.5% per annum. Q Discount Rate: Post tax 12.50% (Pre tax 13.39%) This reversa",
+  "rate": [
+   12.5,
+   12.5
+  ],
+  "grow": [
+   2.5,
+   2.5
+  ],
+  "pretax": true
+ },
+ "INE216A01030": {
+  "symbol": "BRITANNIA",
+  "year": "FY2026",
+  "page": 143,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_32044_BRITANNIA_2025_2026_A_8821120_16092026190351.pdf#page=143",
+  "text": "ed Average Cost of Capital % (WACC) 9% 16% 9% 16% Perpetual growth rate 1% 2% 1% 2% Average sales growth",
+  "rate": [
+   9.0,
+   9.0
+  ],
+  "grow": [
+   1.0,
+   1.0
+  ],
+  "pretax": false
+ },
+ "INE836A01035": {
+  "symbol": "BSOFT",
+  "year": "FY2026",
+  "page": 168,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29551_BSOFT_2025_2026_A_6119813_03072026133402.pdf#page=168",
+  "text": "March 31, 2026 March 31, 2025 Terminal growth rate 3.0% 4.0% Discount rate 16.8% 17.5% 42 The Holding Company",
+  "rate": [
+   16.8,
+   16.8
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": false
+ },
+ "INE819V01029": {
+  "symbol": "CPPLUS",
+  "year": "FY2026",
+  "page": 237,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29734_CPPLUS_2025_2026_A_23248253_10072026233423.pdf#page=237",
+  "text": "March 2026 31 March 2025 (i) Discount rate (Post tax) 16.20% 16.20% (ii) Discount rate (pre tax) 17.92% 18.63% (iii) Long term growth rate (used for determining terminal value) 5.00% 5.00% (b) The calculations us",
+  "rate": [
+   16.2,
+   16.2
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": true
+ },
+ "INE136B01020": {
+  "symbol": "CYIENT",
+  "year": "FY2026",
+  "page": 351,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29375_CYIENT_2025_2026_A_10062585_09062026231701.pdf#page=351",
+  "text": "riod are extrapolated using a terminal growth rate of 3%, which does not exceed the long‑term growth rate of the relevant business and industry. The Group discounts its cash flows using post‑tax discount rate of 15%, determined using the Group’s",
+  "rate": [
+   15.0,
+   15.0
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": false
+ },
+ "INE168P01015": {
+  "symbol": "EMCURE",
+  "year": "FY2026",
+  "page": 349,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30805_EMCURE_2025_2026_A_12375514_28082026205921.pdf#page=349",
+  "text": "88% -12.36% to 12.17% Pre-tax discount rate 11.46% 12.03% EBITDA growth rate -31.43% to 55.18% -63.66% to 38.25% Terminal growth rate 1.00% 1.00% Particulars Marcan 31 M",
+  "rate": [
+   11.46,
+   11.46
+  ],
+  "grow": [
+   1.0,
+   1.0
+  ],
+  "pretax": true
+ },
+ "INE913H01037": {
+  "symbol": "ENDURANCE",
+  "year": "FY2026",
+  "page": 241,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29926_ENDURANCE_2025_2026_A_19038222_21072026143106.pdf#page=241",
+  "text": ", 2026 As at 31st March, 2025 Discount rate 19% 19% Terminal growth rate 5% 5% EBITDA % 7.60% to 15.00% 5",
+  "rate": [
+   19.0,
+   19.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE758T01015": {
+  "symbol": "ETERNAL",
+  "year": "FY2026",
+  "page": 268,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30059_ETERNAL_2025_2026_A_48211721_29072026204435.pdf#page=268",
+  "text": "estment in Equity instruments Weighted average cost of capital (\"\"WACC\"\")(21%) (+) 5 (14) (-) 5 22 Terminal Growth Rate (5%) (+) 5 3 (-) 5 (3) Revenue mu",
+  "rate": [
+   21.0,
+   21.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE235A01022": {
+  "symbol": "FINCABLES",
+  "year": "FY2026",
+  "page": 179,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31561_FINCABLES_2025_2026_A_3990164_05092026172622.pdf#page=179",
+  "text": "the recoverable value are: 1- Discount rate - Weighted Average Cost of Capital (WACC) - 14.55% (Previous year 15%) 2- Terminal growth rate 5% (Previous year 5%) Annual Rep",
+  "rate": [
+   14.55,
+   14.55
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE02RE01045": {
+  "symbol": "FIRSTCRY",
+  "year": "FY2026",
+  "page": 187,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30850_FIRSTCRY_2025_2026_A_12109447_29082026234305.pdf#page=187",
+  "text": "31, 2026 As at March 31, 2025 Discount rate 14.78% 14.65% Terminal growth rate 4.50% 4.50% The discount rate is a",
+  "rate": [
+   14.78,
+   14.78
+  ],
+  "grow": [
+   4.5,
+   4.5
+  ],
+  "pretax": true
+ },
+ "INE061F01013": {
+  "symbol": "FORTIS",
+  "year": "FY2026",
+  "page": 291,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29859_FORTIS_2025_2026_A_13291240_17072026174446.pdf#page=291",
+  "text": "iculars March 31, 2025 (p.a.) Discount rate (post tax) 12.26 % Terminal value growth rate 4.00 % Compound average net sales gr",
+  "rate": [
+   12.26,
+   12.26
+  ],
+  "grow": [
+   4.0,
+   4.0
+  ],
+  "pretax": false
+ },
+ "INE212S01015": {
+  "symbol": "FRACTAL",
+  "year": "FY2026",
+  "page": 92,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30533_FRACTAL_2025_2026_A_7535390_24082026124254.pdf#page=92",
+  "text": "n the future cash flows using terminal growth rate of 5% as at March 31, 2026 (March 31, 2025 : 3% to 5%) and discount rate of 15% to 16% as at March 31, 2026 (March 3",
+  "rate": [
+   15.0,
+   16.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE068V01023": {
+  "symbol": "GLAND",
+  "year": "FY2026",
+  "page": 137,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30114_GLAND_2025_2026_A_24848146_31072026202031.pdf#page=137",
+  "text": "on future cash flows using a terminal value growth rate of 2.0% (March 31, 2025 : 2.5%) and a discount rate of 12.6% (March 31, 2025 : 10.6%) for",
+  "rate": [
+   12.6,
+   12.6
+  ],
+  "grow": [
+   2.0,
+   2.0
+  ],
+  "pretax": false
+ },
+ "INE102D01028": {
+  "symbol": "GODREJCP",
+  "year": "FY2026",
+  "page": 410,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_32043_GODREJCP_2025_2026_A_9497368_16092026154019.pdf#page=410",
+  "text": "nnual growth rate 8-13% 1-10% Terminal Growth Rate 5% 5% Royalty relief rate 12% 12% Pre- tax discount rate 12.11% 12.25% According to Ind AS 36",
+  "rate": [
+   12.11,
+   12.11
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE047A01021": {
+  "symbol": "GRASIM",
+  "year": "FY2026",
+  "page": 318,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29839_GRASIM_2025_2026_A_15553535_16072026224051.pdf#page=318",
+  "text": "2026 31st March 2025 Pre-tax Discount Rate 12.50% 11.75% 13.50% 12.00% Annual Growth Rate 11.77% 11.77% 4.80% 4.80% Terminal Growth Rate 1.00% 1.00% 1.50% 1.50% 2.5 Other I",
+  "rate": [
+   12.5,
+   12.5
+  ],
+  "grow": [
+   1.0,
+   1.0
+  ],
+  "pretax": true
+ },
+ "INE024L01027": {
+  "symbol": "GRAVITA",
+  "year": "FY2026",
+  "page": 296,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31103_GRAVITA_2025_2026_A_17621213_02092026161520.pdf#page=296",
+  "text": "ia CGU (As at March 31, 2025) Long term growth rate 4.00% 5.25% 5.25% Operating margin 15.66% 37% to 39% 37% to 39% Discount rate 15.77% 31.08% 31.08% The above disco",
+  "rate": [
+   15.77,
+   15.77
+  ],
+  "grow": [
+   4.0,
+   4.0
+  ],
+  "pretax": false
+ },
+ "INE158A01026": {
+  "symbol": "HEROMOTOCO",
+  "year": "FY2026",
+  "page": 189,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29729_HEROMOTOCO_2025_2026_A_25272589_10072026214342.pdf#page=189",
+  "text": "low projections over 9 years, terminal growth rate of 3% and WACC of 16%. During the previous year, ba",
+  "rate": [
+   16.0,
+   16.0
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": false
+ },
+ "INE038A01020": {
+  "symbol": "HINDALCO",
+  "year": "FY2026",
+  "page": 319,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29503_HINDALCO_2025_2026_A_17392633_30062026203313.pdf#page=319",
+  "text": "03/2025 31/03/2026 31/03/2025 Discount rate (i) 9.79% 10.17% 10.73% 10.90% 10.72% 10.90% 10.46% 10.90% Terminal growth rate (ii) 3.25% 2.25% 4.50% 4.50% 4.50% 4.50%",
+  "rate": [
+   9.79,
+   9.79
+  ],
+  "grow": [
+   3.25,
+   3.25
+  ],
+  "pretax": false
+ },
+ "INE0J5401028": {
+  "symbol": "HONASA",
+  "year": "FY2026",
+  "page": 116,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31317_HONASA_2025_2026_A_15554218_03092026205359.pdf#page=116",
+  "text": "1, 2026 As at March 31, 2025* Terminal growth rate 5.00% 5.00% Discount rate 16.50% 15.90% Bhabani Blunt Hairdres",
+  "rate": [
+   16.5,
+   16.5
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE115Q01022": {
+  "symbol": "IKS",
+  "year": "FY2026",
+  "page": 120,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30777_IKS_2025_2026_A_5591884_28082026150618.pdf#page=120",
+  "text": "31, 2026 As at March 31, 2025 Discount rate 10.90% 11.30% Terminal Growth Rate 2.00% 2.00% As a result of the Mana",
+  "rate": [
+   10.9,
+   10.9
+  ],
+  "grow": [
+   2.0,
+   2.0
+  ],
+  "pretax": false
+ },
+ "INE389H01022": {
+  "symbol": "KEC",
+  "year": "FY2026",
+  "page": 129,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30057_KEC_2025_2026_A_13078882_29072026201039.pdf#page=129",
+  "text": "31, 2026 As at March 31, 2025 Discount rate 10.43% to 11.77% 10.17% to 11.04% Terminal value growth rate 3.00% 3.00% Period considered for d",
+  "rate": [
+   10.43,
+   11.77
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": false
+ },
+ "INE967H01025": {
+  "symbol": "KIMS",
+  "year": "FY2026",
+  "page": 310,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30217_KIMS_2025_2026_A_11236160_05082026214030.pdf#page=310",
+  "text": "arch 2026 As at 31 March 2025 Discount rate 14% 13% Long term growth rate 5% 5% The discount rate is based",
+  "rate": [
+   14.0,
+   14.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE146L01010": {
+  "symbol": "KIRLOSENG",
+  "year": "FY2026",
+  "page": 240,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29770_KIRLOSENG_2025_2026_A_19108253_13072026203041.pdf#page=240",
+  "text": "s 31 March 2026 31 March 2025 Terminal growth rate 2% - 3.50%** 3.50%** Pre-tax discount rate 9.04% - 16.72% 16.25% ** growth rate does no",
+  "rate": [
+   9.04,
+   16.72
+  ],
+  "grow": [
+   2.0,
+   3.5
+  ],
+  "pretax": true
+ },
+ "INE04I401011": {
+  "symbol": "KPITTECH",
+  "year": "FY2026",
+  "page": 162,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30212_KPITTECH_2025_2026_A_10301220_05082026200744.pdf#page=162",
+  "text": "17% to 20.00% 9.50% to 16.00% Terminal growth rate 2.00% to 5.00% 2.00% to 5.00% Operating margins* 7.01% to 26.00% 10.30% to 22.78% Discount rate 12.20% to 21.90% 11.14% to 12.40% *Current yea",
+  "rate": [
+   12.2,
+   21.9
+  ],
+  "grow": [
+   2.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE947Q01028": {
+  "symbol": "LAURUSLABS",
+  "year": "FY2026",
+  "page": 150,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29364_LAURUSLABS_2025_2026_A_19085196_08062026160805.pdf#page=150",
+  "text": "March 31, 2026 March 31, 2025 Terminal value growth rate 6% 6% Pre tax discount rate 14.60% 14.10% Based on the above, no",
+  "rate": [
+   14.6,
+   14.6
+  ],
+  "grow": [
+   6.0,
+   6.0
+  ],
+  "pretax": true
+ },
+ "INE970X01018": {
+  "symbol": "LEMONTREE",
+  "year": "FY2026",
+  "page": 181,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30673_LEMONTREE_2025_2026_A_17421413_26082026180144.pdf#page=181",
+  "text": "31, 2026 As at March 31, 2025 Discount Rate 12.50% 12.00 % Long Term Growth Rate 5.00% 5.00% As at March 31, 2026, t",
+  "rate": [
+   12.5,
+   12.5
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE010V01017": {
+  "symbol": "LTTS",
+  "year": "FY2026",
+  "page": 298,
+  "url": "https://nsearchives.nseindia.in/corporate/LTTS_09052026223944_LTTSAnnualReportSEFY2026finalsigned.pdf#page=298",
+  "text": "31, 2026 As at March 31, 2025 Long-term growth rate 2% 2% Discount rate 13% 13% As at March 31, 2026, the",
+  "rate": [
+   13.0,
+   13.0
+  ],
+  "grow": [
+   2.0,
+   2.0
+  ],
+  "pretax": false
+ },
+ "INE101A01026": {
+  "symbol": "M&M",
+  "year": "FY2026",
+  "page": 209,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29572_M&M_2025_2026_A_16591991_04072026174358.pdf#page=209",
+  "text": "calculation for the year used discount rates ranging from 12.80% to 19.60% (2025: 11.60% to 24.10%) and the terminal growth rates ranging from 2% to 5% (2025: 2% to 5%). The goodwil",
+  "rate": [
+   12.8,
+   19.6
+  ],
+  "grow": [
+   2.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE634S01028": {
+  "symbol": "MANKIND",
+  "year": "FY2026",
+  "page": 155,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29682_MANKIND_2025_2026_A_16593335_09072026165705.pdf#page=155",
+  "text": "ed average cost of capital % (WACC) before tax (discount rate) 12% to 15% 13% It has been determined basis risk free rate of return adjusted for equity risk premium. Long term growth rate 5% 4% Long term growth rate has",
+  "rate": [
+   12.0,
+   15.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": true
+ },
+ "INE027H01010": {
+  "symbol": "MAXHEALTH",
+  "year": "FY2026",
+  "page": 232,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29667_MAXHEALTH_2025_2026_A_14660266_08072026194209.pdf#page=232",
+  "text": "March 31, 2026 March 31, 2025 Discount rate 12.50% 12.76% Long term growth rate (used for determining terminal value) 5% 5% a) These calculations use",
+  "rate": [
+   12.5,
+   12.5
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE842C01021": {
+  "symbol": "MINDACORP",
+  "year": "FY2026",
+  "page": 255,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30048_MINDACORP_2025_2026_A_20207494_29072026094753.pdf#page=255",
+  "text": "ll periods presented. ii. The terminal growth rate ranges from 4% to 5% (March 31, 2025: 4% to 5%) representing management view on the future long￾term growth rate. iii. Discount rate 14% (March 31, 2025: 14%) for all",
+  "rate": [
+   14.0,
+   14.0
+  ],
+  "grow": [
+   4.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE356A01018": {
+  "symbol": "MPHASIS",
+  "year": "FY2026",
+  "page": 156,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29525_MPHASIS_2025_2026_A_9604993_01072026200427.pdf#page=156",
+  "text": "% 11.02% 15.39% 15.81% 18.45% Terminal growth rate 2.75% 2.75% 2.75% 2.75% 2.75% Operating margins 14.93% 14.20% 16.88% 5.15% 22.52% Post tax discount rate 11.50% 11.50% 13.50% 12.50% 12.50% A",
+  "rate": [
+   11.5,
+   11.5
+  ],
+  "grow": [
+   2.75,
+   2.75
+  ],
+  "pretax": false
+ },
+ "INE987B01026": {
+  "symbol": "NATCOPHARM",
+  "year": "FY2026",
+  "page": 277,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31441_NATCOPHARM_2025_2026_A_20000089_04092026200058.pdf#page=277",
+  "text": "): 7.70% (31-03-2025: 32.00%) Terminal value growth rate: 2.3% (31-03-2025: 2%) Discount rate: 13.16% (pre tax rate: 13.36%) (31-03",
+  "rate": [
+   13.16,
+   13.16
+  ],
+  "grow": [
+   2.3,
+   2.3
+  ],
+  "pretax": true
+ },
+ "INE048G01026": {
+  "symbol": "NAVINFLUOR",
+  "year": "FY2026",
+  "page": 305,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29815_NAVINFLUOR_2025_2026_A_19904177_15072026213345.pdf#page=305",
+  "text": "ing a five-year period, and a discount rate of 14.25% per annum respectively. The cash flows beyond that five-year period have been extrapolated using a terminal growth rate of 3% per annum. The management bel",
+  "rate": [
+   14.25,
+   14.25
+  ],
+  "grow": [
+   3.0,
+   3.0
+  ],
+  "pretax": false
+ },
+ "INE410P01011": {
+  "symbol": "NH",
+  "year": "FY2026",
+  "page": 189,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29975_NH_2025_2026_A_9187134_24072026000959.pdf#page=189",
+  "text": "ual growth rate 12.00% 12.00% Discount rate 10.00% 10.00% Terminal Growth Rate 5.00% 5.00% (H in million) Particul",
+  "rate": [
+   10.0,
+   10.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE0LXG01040": {
+  "symbol": "OLAELEC",
+  "year": "FY2026",
+  "page": 188,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31975_OLAELEC_2025_2026_A_20107852_08092026222027.pdf#page=188",
+  "text": "5 31 March 2026 31 March 2025 Discount rate 18.24% 16.70% 22.90% 15.40% Terminal value growth rate 4.00% 5.00% 4.00% 5.00% The cash fl",
+  "rate": [
+   18.24,
+   18.24
+  ],
+  "grow": [
+   4.0,
+   4.0
+  ],
+  "pretax": false
+ },
+ "INE262H01021": {
+  "symbol": "PERSISTENT",
+  "year": "FY2026",
+  "page": 342,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29736_PERSISTENT_2025_2026_A_5858358_11072026074434.pdf#page=342",
+  "text": "31, 2026 As at March 31, 2025 Long-term growth rate 4.79% 4.86% Operating margins 8% to 22% 13% to 23% Discount rate 18% to 21% 15% to 19% The above discount",
+  "rate": [
+   18.0,
+   21.0
+  ],
+  "grow": [
+   4.79,
+   4.79
+  ],
+  "pretax": true
+ },
+ "INE0DK501011": {
+  "symbol": "PPLPHARMA",
+  "year": "FY2026",
+  "page": 125,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29557_PPLPHARMA_2025_2026_A_12650980_03072026153531.pdf#page=125",
+  "text": "nal forecasts, and a post-tax discount rate of 14.50% to 15.00% (Previous year-12.50%) and long term growth rate of 5% (Previous year-7%) (Fair Valu",
+  "rate": [
+   14.5,
+   15.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE002A01018": {
+  "symbol": "RELIANCE",
+  "year": "FY2026",
+  "page": 145,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29285_RELIANCE_2025_2026_A_11007429_28052026133947.pdf#page=145",
+  "text": "ve years extrapolated using a long-term growth rate of 3% to 4% for Digital, 5% for Retail and 3.1% to 5.6% for Media. Cash flow projections are discounted by a pre-tax discount rate, being the Weighted Average Cost of Capital (WACC), which is 8% to 14% for Digital, 12% for Retail a",
+  "rate": [
+   8.0,
+   14.0
+  ],
+  "grow": [
+   3.0,
+   4.0
+  ],
+  "pretax": true
+ },
+ "INE399G01023": {
+  "symbol": "RKFORGE",
+  "year": "FY2026",
+  "page": 188,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30215_RKFORGE_2025_2026_A_6751431_05082026210237.pdf#page=188",
+  "text": "- EBIDTA margins (16%-19%) - Discount rates (16.15%) - Revenue growth rates used to extrapolate cash flows during the forecast period (2% - 4%) - Terminal growth rate (2%) Climate-related matters – Th",
+  "rate": [
+   16.15,
+   16.15
+  ],
+  "grow": [
+   2.0,
+   2.0
+  ],
+  "pretax": false
+ },
+ "INE0W2G01015": {
+  "symbol": "SAGILITY",
+  "year": "FY2026",
+  "page": 197,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30014_SAGILITY_2025_2026_A_20708429_27072026141847.pdf#page=197",
+  "text": "ch 2026 As at 31st March 2025 Discount rate 14.00% 13.00% Terminal growth rate 5.00% 5.00% EBITDA margin (average",
+  "rate": [
+   14.0,
+   14.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE953O01021": {
+  "symbol": "SANSERA",
+  "year": "FY2026",
+  "page": 337,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_31064_SANSERA_2025_2026_A_17800772_02092026110844.pdf#page=337",
+  "text": "31, 2026 As at March 31, 2025 Discount rate* 12.40% - 15.25% 11% - 15.90% Terminal growth rate ** 2% 2% EBITDA 13.5%/18.9% - 12.5%",
+  "rate": [
+   12.4,
+   15.25
+  ],
+  "grow": [
+   2.0,
+   2.0
+  ],
+  "pretax": false
+ },
+ "INE073K01018": {
+  "symbol": "SONACOMS",
+  "year": "FY2026",
+  "page": 144,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29416_SONACOMS_2025_2026_A_12819231_20062026183404.pdf#page=144",
+  "text": "e-in-use calculations using a discount rate ranging between 13.00%-18.50% reflecting current market assessments of the time value of money and risks specific to the business, covering a detailed five-year forecast, followed by an extrapolation of expected cash flows using a terminal growth rate of approximately 3.5% - 4.5% as determined by the manageme",
+  "rate": [
+   13.0,
+   18.5
+  ],
+  "grow": [
+   3.5,
+   4.5
+  ],
+  "pretax": false
+ },
+ "INE0DYJ01015": {
+  "symbol": "SYRMA",
+  "year": "FY2026",
+  "page": 115,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30145_SYRMA_2025_2026_A_10060520_03082026151523.pdf#page=115",
+  "text": "arch 2026 As at 31 March 2025 Discount rate 16.07% 11.90% Terminal growth rate 5% 5% 5.1 Other intangible asset",
+  "rate": [
+   16.07,
+   16.07
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE081A01020": {
+  "symbol": "TATASTEEL",
+  "year": "FY2026",
+  "page": 338,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29336_TATASTEEL_2025_2026_A_19703090_03062026194432.pdf#page=338",
+  "text": "cilities, EBITDA and post-tax discount rate of 12.50% (March 31, 2025: 13.00%). The estimates are based on management’s best estimate of implementing the expansion strategy. For the cash flow model, a terminal growth rate of 4.00% (March 31, 2025: 4.00%) has b",
+  "rate": [
+   12.5,
+   12.5
+  ],
+  "grow": [
+   4.0,
+   4.0
+  ],
+  "pretax": false
+ },
+ "INE142M01025": {
+  "symbol": "TATATECH",
+  "year": "FY2026",
+  "page": 132,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29332_TATATECH_2025_2026_A_12658288_03062026174048.pdf#page=132",
+  "text": "at March 31, 2026 (estimated long-term growth rate 5.00% as at March 31, 2025). These growth rates are consistent with forecasts included in the industry reports. The discount rate considered is 11.10% as at March 31, 2026 (10.00%",
+  "rate": [
+   11.1,
+   11.1
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE669C01036": {
+  "symbol": "TECHM",
+  "year": "FY2026",
+  "page": 521,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29435_TECHM_2025_2026_A_15304795_23062026234616.pdf#page=521",
+  "text": "March 31, 2026 March 31, 2025 Discount rate 12.5%-15.6% 15.40% Terminal growth rate 2%-2.2% 2.00% The discount rate appli",
+  "rate": [
+   12.5,
+   15.6
+  ],
+  "grow": [
+   2.0,
+   2.2
+  ],
+  "pretax": true
+ },
+ "INE152A01029": {
+  "symbol": "THERMAX",
+  "year": "FY2026",
+  "page": 142,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29561_THERMAX_2025_2026_A_12575457_03072026171607.pdf#page=142",
+  "text": "w projections 5 years 5 years Discount rate 14.24% to 16.4% 14.75% to 16.5% Terminal Growth 4% to 5% 4% to 5% EBIDTA Margins 9% to",
+  "rate": [
+   14.24,
+   16.4
+  ],
+  "grow": [
+   4.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE813H01021": {
+  "symbol": "TORNTPOWER",
+  "year": "FY2026",
+  "page": 515,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29704_TORNTPOWER_2025_2026_A_16917908_10072026152542.pdf#page=515",
+  "text": "y value is taken based on the long-term growth rate of 3.75% (March 31, 2025: 3.75%). b) Discount rate applied to projected cash flow is 8.90% (March 31, 2025: 8.85%). The",
+  "rate": [
+   8.9,
+   8.9
+  ],
+  "grow": [
+   3.75,
+   3.75
+  ],
+  "pretax": false
+ },
+ "INE481G01011": {
+  "symbol": "ULTRACEMCO",
+  "year": "FY2026",
+  "page": 216,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29978_ULTRACEMCO_2025_2026_A_20670730_24072026120407.pdf#page=216",
+  "text": "ing internal forecasts, and a weighted average cost of capital of ~12% and terminal growth rate at 4%. While determining the cashfl",
+  "rate": [
+   12.0,
+   12.0
+  ],
+  "grow": [
+   4.0,
+   4.0
+  ],
+  "pretax": false
+ },
+ "INE405E01023": {
+  "symbol": "UNOMINDA",
+  "year": "FY2026",
+  "page": 400,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29550_UNOMINDA_2025_2026_A_26818952_03072026130152.pdf#page=400",
+  "text": "n 31 March 2026 31 March 2025 Discount rate (WACC) 15.00% 14.00% Long Term Growth Rate 5.00% 5.00% Management has performe",
+  "rate": [
+   15.0,
+   15.0
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE0CAZ01013": {
+  "symbol": "URBANCO",
+  "year": "FY2026",
+  "page": 178,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_29354_URBANCO_2025_2026_A_11537015_05062026193647.pdf#page=178",
+  "text": "nted Cash Flow method (“DCF”) Weighted Average Cost of Capital (“WACC”) (WACC: 18.08%; Terminal growth rate: 5%) Annual Report 2025-26 161 Co",
+  "rate": [
+   18.08,
+   18.08
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ },
+ "INE716A01013": {
+  "symbol": "WHIRLPOOL",
+  "year": "FY2026",
+  "page": 291,
+  "url": "https://nsearchives.nseindia.in/annual_reports/AR_30356_WHIRLPOOL_2025_2026_A_6890134_14082026191411.pdf#page=291",
+  "text": "ecast. Equity Holding 100.00% Terminal growth rate 5.00% Market risk premium 7.00% Weighted average cost of capital (WACC) 12.75% Enterprise Value INR 1,36,680",
+  "rate": [
+   12.75,
+   12.75
+  ],
+  "grow": [
+   5.0,
+   5.0
+  ],
+  "pretax": false
+ }
+}

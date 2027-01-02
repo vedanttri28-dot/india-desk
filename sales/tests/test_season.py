@@ -110,7 +110,7 @@ class WhoToCall(unittest.TestCase):
         self.assertEqual((self.p.at["Alpha Ltd.", "Fund"], self.p.at["Alpha Ltd.", "call"]), ("F1", "Buy ₹30 cr"))
         self.assertEqual((self.p.at["Beta & Co", "Fund"], self.p.at["Beta & Co", "call"]), ("F1", "Trim ₹40 cr"))
 
-    def test_no_pl_call_names_the_biggest_overweight_with_a_real_benchmark(self):
+    def test_no_dk_call_names_the_biggest_overweight_with_a_real_benchmark(self):
         self.assertEqual((self.p.at["Gamma Ltd.", "Fund"], self.p.at["Gamma Ltd.", "call"]), ("F2", "biggest overweight"))      # F3's index is a stand-in
         self.assertEqual((self.p.at["Gamma Ltd.", "houses"], self.p.at["Gamma Ltd.", "over"]), (2, 2))
 
@@ -152,7 +152,7 @@ class WhoToCall(unittest.TestCase):
         self.assertEqual(g.at["h2", "call"], "—")
 
     def test_no_ratings_on_file(self):
-        """Without a ratings file the page still lists who reports, with nobody rated."""
+        """Without a ratings in use the page still lists who reports, with nobody rated."""
         p = S.plan(BOOK, CALLS.iloc[:0], self.ev)
         self.assertEqual((set(p["rating"]), p["ask_cr"].notna().any()), ({"—"}, False))
 
@@ -164,7 +164,7 @@ class WhoToCall(unittest.TestCase):
 
 class OneTickerOneCompany(unittest.TestCase):
     def test_no_code_belongs_to_two_companies(self):
-        """Vedanta Aluminium once carried Restaurant Brands Asia's code, and with it PL's rating."""
+        """Vedanta Aluminium once carried Restaurant Brands Asia's code, and with it the rating."""
         for name in ("BB code", "symbol"):
             seen = defaultdict(set)
             for r in csv.DictReader(open(os.path.join(HERE, "assets", "company_names.csv"), encoding="utf-8")):

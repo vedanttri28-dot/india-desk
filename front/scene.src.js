@@ -2,7 +2,7 @@
 // Built into static/scene.js:  npx esbuild front/scene.src.js --bundle --minify --format=esm --outfile=static/scene.js   (needs: npm i three@0.180)
 import {WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedBufferGeometry, InstancedBufferAttribute, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, PMREMGenerator, Color, DoubleSide, ACESFilmicToneMapping, Vector3, DirectionalLight, Fog} from "three";
 
-const FOV = 30, MAX = 160;
+const FOV = 30, MAX = 160, PLAY = 12000;                            // after this long without a hand on it, the picture rests and costs nothing
 
 function studio(renderer) {                                        // what the metal reflects: a dark room with long strip lights
   const s = new Scene(), g = new PlaneGeometry(1, 1), lamp = (x, y, z, w, h, c, k) => { const m = new Mesh(g, new MeshBasicMaterial({color: new Color(c).multiplyScalar(k), side: DoubleSide})); m.position.set(x, y, z); m.scale.set(w, h, 1); m.lookAt(0, 0, 0); s.add(m); };
@@ -11,15 +11,15 @@ function studio(renderer) {                                        // what the m
   const p = new PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
 }
 
-export function make(canvas) {
+export async function make(canvas, giveup) {
   const renderer = new WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true});
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = .72;
   const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 10, 9000), group = new Group(); scene.add(group); scene.environment = studio(renderer);
   const sun = new DirectionalLight("#fff1da", 1.4); sun.position.set(-.4, 1, .8); scene.add(sun);
   const geo = new InstancedBufferGeometry(), strip = new PlaneGeometry(1, 1, 96, 4); geo.index = strip.index; geo.attributes.position = strip.attributes.position; geo.attributes.normal = strip.attributes.normal; geo.attributes.uv = strip.attributes.uv;
   const A = {}; for (const [k, n] of [["iFrom", 4], ["iTo", 4], ["iKind", 4], ["iLit", 1]]) { A[k] = new InstancedBufferAttribute(new Float32Array(MAX * n), n); geo.setAttribute(k, A[k]); }
   const U = {uX: {value: [0, 1]}, uD: {value: 1000}, uMix: {value: 1}, uTime: {value: 0}, uGrow: {value: 0}};
-  const mat = new MeshStandardMaterial({metalness: 1, roughness: .3, side: DoubleSide});
+  const mat = new MeshStandardMaterial({metalness: 1, roughness: .46, side: DoubleSide});
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = `attribute vec4 iFrom; attribute vec4 iTo; attribute vec4 iKind; attribute float iLit;
@@ -33,14 +33,14 @@ export function make(canvas) {
       .replace("#include <begin_vertex>", `vec3 transformed = mid(t, q) + across * side * q.z * .5; vT = t; vS = side; vKind = iKind; vLit = iLit;`);
     s.fragmentShader = `uniform float uTime; uniform float uGrow; varying float vT; varying float vS; varying vec4 vKind; varying float vLit;\n` + s.fragmentShader
       .replace("#include <color_fragment>", `float way = vKind.x > 0. ? 1. - vT : vT; if (way > uGrow) discard;       // a purchase grows from the house, a sale from the stock
-        diffuseColor.rgb = vKind.x > 0. ? vec3(1., .62, .2) : vec3(.42, .55, .78); diffuseColor.rgb *= mix(.09, 1., vLit);`)
+        diffuseColor.rgb = vKind.x > 0. ? vec3(.13, .46, .29) : vec3(.60, .17, .16); diffuseColor.rgb *= mix(.09, 1., vLit);`)
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness + .018 * sin(vS * 23. + vKind.y * 40.) + .012 * sin(vS * 61. + vKind.y * 9.);`)                                              // brushed along its length
       .replace("#include <emissivemap_fragment>", `float run = fract(way * 1.1 - uTime * (.07 + .04 * vKind.y) + vKind.y * 7.), glint = smoothstep(.72, .93, run) * (1. - smoothstep(.93, 1., run)); glint *= glint * (1. - vS * vS * .7);
-        totalEmissiveRadiance += (vKind.x > 0. ? vec3(1., .72, .34) : vec3(.55, .75, 1.)) * glint * .6 * vLit;`);
+        totalEmissiveRadiance += (vKind.x > 0. ? vec3(.30, .72, .50) : vec3(.92, .42, .38)) * glint * .16 * vLit;`);
   };
   const mesh = new Mesh(geo, mat); mesh.frustumCulled = false; group.add(mesh);
 
-  let W = 1, H = 1, raf = 0, t0 = 0, born = 0, onframe = () => {}, lean = [0, 0], now_ = [0, 0], rate = 1.75, slow = 16, last = 0, moving = true, awake = true, lit = [], gone = false;
+  let W = 1, H = 1, raf = 0, t0 = 0, born = 0, onframe = () => {}, lean = [0, 0], now_ = [0, 0], rate = 1.75, slow = 16, last = 0, late = 0, stirred = 0, moving = true, awake = true, lit = [], gone = false, seen = false;
   const v = new Vector3(), ease = t => 1 - (1 - t) ** 4;
   function size(w, h) {
     W = w; H = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, rate)); renderer.setSize(W, H, false);
@@ -48,16 +48,19 @@ export function make(canvas) {
   }
   function frame(t) {
     raf = 0; if (gone) return;
-    const dt = Math.min(100, t - last); last = t;
+    const gap = t - last, dt = Math.min(100, gap); last = t;
+    if (gap > 250 && gap < 20000 && seen && ++late > 3) { gone = true; return giveup?.(); }                  // a machine without a real graphics card: each frame would hold up the whole browser, so the flat picture takes over
+    seen = true;
     if (moving && t - born > 2500 && dt < 100) { slow = slow * .96 + dt * .04; if (slow > 38 && rate > 1) { rate = 1; slow = 16; size(W, H); } else if (slow > 55) moving = false; }   // a weak card: fewer dots first, then a still picture
     if (moving) U.uTime.value = t / 1000;
     U.uMix.value = ease(Math.min(1, (t - t0) / 1100)); U.uGrow.value = moving ? ease(Math.min(1, (t - born) / 2200)) * 1.01 : 1.01;
-    let busy = moving || U.uMix.value < 1;
+    let busy = moving && t - stirred < PLAY || U.uMix.value < 1 || U.uGrow.value < 1;
     for (const i of [0, 1]) { const step = (lean[i] - now_[i]) * Math.min(1, dt * .005); now_[i] += step; busy ||= Math.abs(step) > 1e-4; }
     const L = A.iLit.array; for (let i = 0; i < geo.instanceCount; i++) { const step = ((lit[i] ?? 1) - L[i]) * Math.min(1, dt * .012); L[i] += step; busy ||= Math.abs(step) > .003; } A.iLit.needsUpdate = true;
     group.rotation.set(now_[1], now_[0], 0); group.updateMatrixWorld(); renderer.render(scene, cam); onframe();
-    if (busy) wake();
+    if (busy) wake(); else seen = false;
   }
+  geo.instanceCount = 1; await renderer.compileAsync(scene, cam);      // the card builds its programs beside the page, not in front of it
   function wake() { if (!raf && awake && !gone) raf = requestAnimationFrame(frame); }
   return {
     size, wake,
@@ -70,13 +73,13 @@ export function make(canvas) {
         A.iKind.setXYZW(i, Math.sign(l.v), l.r, (l.r > .5 ? 1 : -1) * (.75 + l.r * .7), 0); A.iLit.array[i] = 1;
       }
       for (const k in A) A[k].needsUpdate = true;
-      lit = []; t0 = performance.now(); born ||= t0; wake();
+      lit = []; t0 = stirred = performance.now(); born ||= t0; wake();
     },
     light(L) { lit = L; wake(); },
-    lean(x, y) { lean = [x, y]; wake(); },
+    lean(x, y) { lean = [x, y]; stirred = performance.now(); wake(); },
     at(x, y) { v.set(x - W / 2, H / 2 - y, 0).applyMatrix4(group.matrixWorld).project(cam); return [(v.x + 1) * W / 2, (1 - v.y) * H / 2]; },
     each(f) { onframe = f; },
-    awake(on) { awake = on; wake(); },
+    awake(on) { awake = on; seen = false; wake(); },
     stop() { gone = true; cancelAnimationFrame(raf); scene.environment.dispose(); geo.dispose(); mat.dispose(); renderer.dispose(); },
   };
 }

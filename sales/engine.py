@@ -1,5 +1,5 @@
 # =============================================================================
-# engine.py  —  Analytics engine for PL Alpha Radar
+# engine.py  —  Analytics engine for India Equity Desk
 #
 # The holdings file gives us weights, not prices. This module recovers the
 # price information that is hidden inside the benchmark weights, then uses it
@@ -47,6 +47,7 @@ from collections import Counter
 
 import numpy as np
 import pandas as pd
+from rupee import IN
 
 # ── ANCHOR: NIFTY 50 MONTHLY TOTAL CHANGE (%) ────────────────────────────────
 # Source: chartmine.ai/seasonality/nifty-50 (close-to-close monthly % change)
@@ -141,7 +142,7 @@ def _company_names(p, _mtime):
 
 def one_name(df):
     """Every spelling of a company becomes one name with one BB code, both from the same table: a code printed in the file gives way,
-    since files carry old codes (LTIM IN) and other companies' codes (RBA IN on Vedanta Aluminium), and the PL rating is joined on it.
+    since files carry old codes (LTIM IN) and other companies' codes (RBA IN on Vedanta Aluminium), and the rating is joined on it.
     Two spellings of one company in one book are two lines of it (a partly paid share, a second ISIN): their weights add up."""
     names = company_names()
     hit = df["Company"].map(names)
@@ -182,7 +183,7 @@ def clean_bb_codes(df):
 
     The holdings file sometimes carries one company's code on another (the
     Vedanta demerger entities arrived with QUESS IN, CUBK IN, ...), which
-    would attach the wrong PL rating. A code belongs to the company that
+    would attach the wrong rating. A code belongs to the company that
     carries it on the most rows. Another company may share it only when the
     two never appear on the same date (a rename: Macrotech -> Lodha).
     Otherwise the code is blanked on its rows: no rating rather than the
@@ -378,7 +379,7 @@ def load_holdings(path=None):
     # a wrapper.
     df["via_etf"] = 0.0
     # The Bloomberg ticker is carried through because it is the only
-    # reliable key to PL's own research coverage: company name spellings
+    # reliable key to the ratings: company name spellings
     # differ between the two files, tickers do not.
     if "BB code" in df.columns:
         df["BB code"] = (df["BB code"].astype("string")
@@ -543,7 +544,7 @@ def look_through(df, mapping):
         if tot <= 0:
             continue
         # The ticker travels with the constituent, not the wrapper, so a
-        # name reached through an ETF still joins to PL's coverage. It is
+        # name reached through an ETF still joins to its rating. It is
         # read by column rather than through itertuples, whose attribute
         # names cannot carry the space in "BB code".
         _co = list(cons["Company"])
@@ -2844,7 +2845,7 @@ def ingest_month(new, existing=None):
         return df, notes
 
     notes.append(
-        f"Ready to add {len(df):,} rows covering " +
+        f"Ready to add {IN(len(df)):,} rows covering " +
         ", ".join(pd.Timestamp(d).strftime("%b %Y")
                   for d in sorted(df["Date"].unique())[:8]) +
         f" across {df['Fund'].nunique()} funds and indices.")
@@ -3268,13 +3269,13 @@ def repitch(df, score, signals_df, stk_rets, company, bench_name):
     grounds = []
     grounds.append(f"{holders} of the funds hold it at the latest snapshot.")
     if not fl.empty:
-        grounds.append(f"Net desk flow {flow:+,.0f} bps last month "
+        grounds.append(f"Net desk flow {IN(flow):+,.0f} bps last month "
                        f"({n_add} adding, {n_cut} cutting).")
     if rel == rel:
         grounds.append(f"Last month it moved {rel:+.1f}% against its index.")
     if cum:
         grounds.append(f"Across the whole window the desk's active position "
-                       f"in this name is worth {cum:+,.0f} bps of active "
+                       f"in this name is worth {IN(cum):+,.0f} bps of active "
                        f"return.")
     return {"verdict": verdict, "tone": tone, "action": action,
             "flow_bps": flow, "rel_pct": rel, "holders": holders,
@@ -4167,23 +4168,20 @@ def constrained_names(df, bench_name, promoter_tokens=None,
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# PL'S OWN RESEARCH, JOINED TO WHAT THE MANAGERS HOLD
+# THE RATINGS, JOINED TO WHAT THE MANAGERS HOLD
 #
 # The dashboard so far answers what a manager owns and whether it worked.
 # It could not answer the question a broker actually gets asked next, which
-# is "so what do you think of it". That answer has to come from PL's own
-# coverage, because a view this desk cannot source is a view it cannot sell.
+# is "so what do you think of it". That answer comes from the ratings in
+# use: the consensus or the reader's own.
 #
 # The join is on the Bloomberg ticker. Company name spellings differ between
-# the holdings file and the valuation sheet; tickers do not.
+# the holdings file and the ratings; tickers do not.
 #
-# Nothing here invents a recommendation. Every rating is PL's. All this does
-# is cross the PL rating with the manager's current position, which is the
+# Nothing here invents a recommendation. Every rating is somebody's own. All this does
+# is cross the rating with the manager's current position, which is the
 # only part a broker has to work out for himself before a call.
 # ═════════════════════════════════════════════════════════════════════════════
-COVERAGE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "pl_coverage.csv")
-
 # FY2026 ended March 2026 and is the last year of actuals in the December
 # 2026 sheet. FY2027 is the year in progress.
 FY_TRAILING, FY_CURRENT, FY_FORWARD = 2026, 2027, 2028
@@ -4192,35 +4190,23 @@ POSITIVE_RATINGS = {"BUY", "ACCUMULATE"}
 NEGATIVE_RATINGS = {"REDUCE", "SELL"}
 
 
-# The file is not in the public repository (desk.PL_OWN). Without it every page must still find its columns.
+# What a ratings table can carry. The pages find every column, filled or not.
 _YEARLY = ("revenue", "pat", "ebitda", "eps", "bv", "roe", "roce", "pe", "pbv", "ev_ebitda", "ev_sales", "ev", "mcap")
-COVERAGE_COLS = ["ticker", "company", "pl_sector", "rating", "cmp", "tp", "upside", "mcap_bn", "shares_os",
+COVERAGE_COLS = ["ticker", "company", "rated_sector", "rating", "cmp", "tp", "upside", "mcap_bn", "shares_os",
                  *(f"{k}_{y}" for k in _YEARLY for y in range(2024, 2030)), *(f"eps_growth_{y}" for y in range(2026, 2030)),
                  *(f"{k}_{m}" for k in ("abs", "rel") for m in ("1m", "3m", "6m", "12m")), "pe_trailing", "pe_current", "pe_forward",
                  "roe_forward", "evebitda_forward", "eps_cagr", "rating_rank", "is_positive"]
 
 
-def load_coverage(path=None):
-    """PL's coverage universe: rating, target price and the valuations.
-
-    Produced by parse_coverage.py from the valuation workbook. Returns an
-    empty frame rather than raising when the file is absent, so the app
-    runs without it and simply shows nothing where coverage would go.
-    """
-    p = path or COVERAGE_PATH
-    if not os.path.exists(p):
-        return pd.DataFrame(columns=COVERAGE_COLS)
-    cov = pd.read_csv(p)
-    if "ticker" in cov.columns:
-        cov["ticker"] = (cov["ticker"].astype("string")
-                         .str.replace(r"\s+", " ", regex=True)
-                         .str.strip().str.upper())
-    return cov
+def load_coverage():
+    """The ratings this reader works from (ratings.source): the consensus or their own."""
+    import ratings
+    return ratings.coverage()
 
 
 def coverage_join(df, cov, fund=None, date=None, bench_name=None,
                   caps=None, exclude=None):
-    """One book, with PL's view attached to every holding it has one for.
+    """One book, with the rating attached to every holding it has one for.
 
     exclude is the set of names the fund is not free to hold, so they are
     marked and kept out of any suggested action. Recommending that an
@@ -4248,7 +4234,7 @@ def coverage_join(df, cov, fund=None, date=None, bench_name=None,
         cur["via_etf"] = 0.0
     cur["direct"] = (cur["Weight"] - cur["via_etf"]).clip(lower=0.0)
 
-    keep = ["ticker", "company", "pl_sector", "rating", "rating_rank",
+    keep = ["ticker", "company", "rated_sector", "rating", "rating_rank",
             "is_positive", "cmp", "tp", "upside", "pe_trailing",
             "pe_current", "pe_forward", "roe_forward", "evebitda_forward",
             "eps_cagr", "rel_12m", "abs_12m", "mcap_bn"]
@@ -4264,7 +4250,7 @@ def coverage_join(df, cov, fund=None, date=None, bench_name=None,
 
 
 def coverage_actions(joined, ow_threshold=0.0):
-    """What to raise on the call, from the PL rating and his position.
+    """What to raise on the call, from the rating and his position.
 
     Four states, and they are four different conversations:
 
@@ -4274,7 +4260,7 @@ def coverage_actions(joined, ow_threshold=0.0):
       No action  we are neutral, or his position already matches the view
 
     A name he cannot hold is excluded outright. So is anything without a
-    PL rating: silence is not a recommendation, it is a gap in coverage,
+    rating: silence is not a recommendation, it is a gap in coverage,
     and the two should never look the same on a page.
     """
     if joined is None or joined.empty:
@@ -4305,10 +4291,10 @@ def coverage_gaps(df, cov, fund=None, date=None, min_wt=0.0,
                   exclude=None):
     """Two lists a broker needs and cannot get anywhere else.
 
-    held_uncovered  he owns it, PL has no view. Every row is a question we
+    held_uncovered  he owns it, the ratings have no view. Every row is a question we
                     cannot answer on the phone, and a candidate for the
                     next initiation.
-    covered_unheld  PL likes it, he owns none of it. These are the fresh
+    covered_unheld  it is rated a buy, he owns none of it. These are the fresh
                     pitches, and they are the easiest call to make because
                     there is no past position to defend.
     """
@@ -4335,7 +4321,7 @@ def coverage_gaps(df, cov, fund=None, date=None, min_wt=0.0,
     unheld = cov[~cov["ticker"].isin(owned)
                  & cov["rating"].astype(str).str.upper()
                  .isin(POSITIVE_RATINGS)].copy()
-    cols = [c for c in ["company", "ticker", "pl_sector", "rating", "cmp",
+    cols = [c for c in ["company", "ticker", "rated_sector", "rating", "cmp",
                         "tp", "upside", "pe_forward", "roe_forward",
                         "rel_12m", "mcap_bn"] if c in unheld.columns]
     unheld = unheld[cols].sort_values("upside", ascending=False)
@@ -4343,7 +4329,7 @@ def coverage_gaps(df, cov, fund=None, date=None, min_wt=0.0,
 
 
 def book_valuation(joined, weight_col="Weight"):
-    """What the book costs, on PL's own numbers.
+    """What the book costs, on the own numbers.
 
     Portfolio P/E is the weighted harmonic mean, which is the only correct
     way to average a ratio with price on top: it is the earnings yield of

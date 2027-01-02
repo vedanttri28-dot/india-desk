@@ -62,7 +62,7 @@ def _canon_sector(name):
 
 def build_stock_index(entries, recency=None):
     """entries: {primary company name: [automatic aliases]} (BB code, ticker,
-    NSE symbol, short name, PL's name...). Adds the user's `stock` rows.
+    NSE symbol, short name...). Adds the user's `stock` rows.
 
     Returns dict:
       lookup    {norm(alias): primary}, ambiguous aliases left out

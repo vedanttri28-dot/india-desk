@@ -29,6 +29,8 @@ import season as S
 import webdata as W
 import who as H
 from signals import short
+import rupee
+from rupee import IN
 
 KINDS = {"flexi": "Flexi Cap", "large and mid|large & mid": "Large & Mid Cap", "large": "Large Cap", "mid": "Mid Cap", "small": "Small Cap", "multi": "Multi Cap"}
 KINDS = {**{rf"(?:{k})[ -]?caps?": v for k, v in KINDS.items()}, r"focus+ed": "Focused", r"elss|tax saver": "ELSS", r"value funds?": "Value", r"contra": "Contra", r"hybrid|balanced": "Hybrid", r"dividend yield": "Dividend Yield"}
@@ -177,7 +179,7 @@ def find(q, known):
 
 
 # ── 2 look up ────────────────────────────────────────────────────────────────
-cr = lambda v: f"₹{abs(v):,.0f} cr" if v == v else "fund size not on file"
+cr = lambda v: f"₹{IN(abs(v)):,.0f} cr" if v == v else "fund size not on file"
 add_up = lambda s: s.sum(min_count=1)
 pct = lambda v: f"{v:.2f}%"
 
@@ -205,7 +207,7 @@ def look(q, f, d, c, due=None, by=None, ln=None, sym=None, perf=None, every=Fals
         if bb not in c.index:
             return {"house rating": "not rated"}
         r = c.loc[bb]
-        return {"house rating": str(r["rating"]), **({"house target": f"₹{r['tp']:,.0f}", "upside": f"{r['upside']:+.0f}%"} if r["tp"] == r["tp"] and r["upside"] == r["upside"] else {})}
+        return {"house rating": str(r["rating"]), **({"house target": f"₹{IN(r['tp']):,.0f}", "upside": f"{r['upside']:+.0f}%"} if r["tp"] == r["tp"] and r["upside"] == r["upside"] else {})}
 
     def traded(x, what):
         t = x.dropna(subset=["trade_cr"])
@@ -235,14 +237,14 @@ def look(q, f, d, c, due=None, by=None, ln=None, sym=None, perf=None, every=Fals
         """Each house's own total against its benchmarks, the furthest under first."""
         if re.search(r"\bhouses?\b|\bamcs?\b", t_):
             h = H.by_house(d, g).dropna(subset=["bps"]).sort_values("bps", ascending="overweight" not in t_)
-            lst(f"Each house against its benchmarks in {what}{of}", [{"house": r.House, "gap": f"{r.bps:+,.0f} bps", "in rupees": ("over by " if r.gap_cr >= 0 else "under by ") + cr(r.gap_cr)} for r in h.itertuples()], 40)
+            lst(f"Each house against its benchmarks in {what}{of}", [{"house": r.House, "gap": f"{IN(r.bps):+,.0f} bps", "in rupees": ("over by " if r.gap_cr >= 0 else "under by ") + cr(r.gap_cr)} for r in h.itertuples()], 40)
     if "value" in want:
         value(f, t_, d, val, lst, of, sym)
     for co in f["stock"][:3]:
         g, n = d[d["Company"] == co], short(co)
         held, k = g[g["w"] > 0], g[g["kind"] != "stand-in"]
         bb = next(iter(whole.loc[whole["Company"] == co, "BB"].dropna()), None)
-        put(f"{n}{of}, complete", [{"stock": n, **rated(bb), **priced(val, bb), "funds holding": f"{len(held)} funds", "houses holding": f"{held['house'].nunique()} houses", "held in all": cr(add_up(held["held_cr"])), **({"shares held": f"{add_up(held['shares']):,.0f} by the funds that print a count"} if "shares" in held and add_up(held["shares"]) > 0 else {}), "funds overweight": f"{(k['gap'] > H.NEAR).sum()} funds",
+        put(f"{n}{of}, complete", [{"stock": n, **rated(bb), **priced(val, bb), "funds holding": f"{len(held)} funds", "houses holding": f"{held['house'].nunique()} houses", "held in all": cr(add_up(held["held_cr"])), **({"shares held": f"{IN(add_up(held['shares'])):,.0f} by the funds that print a count"} if "shares" in held and add_up(held["shares"]) > 0 else {}), "funds overweight": f"{(k['gap'] > H.NEAR).sum()} funds",
                                      "funds underweight": f"{(k['gap'] < -H.NEAR).sum()} funds", "net change last month": ("bought " if g["trade_cr"].sum() >= 0 else "sold ") + cr(g["trade_cr"].sum()), **day(co)}])
         by_house(k, n)
         t = H.callers(d, co)
@@ -355,7 +357,7 @@ def priced(val, bb):
     if val is None or bb not in val.index:
         return {}
     r = val.loc[bb]
-    return {k: v for k, v, x in (("price in the ratings sheet", f"₹{r['cmp']:,.0f}", r["cmp"]), ("market cap", f"₹{r['mcap_bn'] * 100:,.0f} cr", r["mcap_bn"])) if x == x}
+    return {k: v for k, v, x in (("price in the ratings sheet", f"₹{IN(r['cmp']):,.0f}", r["cmp"]), ("market cap", f"₹{IN(r['mcap_bn'] * 100):,.0f} cr", r["mcap_bn"])) if x == x}
 
 
 def value(f, t, d, val, lst, of, sym):
@@ -370,7 +372,7 @@ def value(f, t, d, val, lst, of, sym):
             return "not on file"
         if col.startswith("pe_") and v <= 0:
             return "loss"
-        return f"{v:,.1f}x" if unit == "x" else f"₹{v:,.1f}" if unit == "₹" else f"{v:,.1f}%"
+        return f"{IN(v):,.1f}x" if unit == "x" else f"₹{IN(v):,.1f}" if unit == "₹" else f"{IN(v):,.1f}%"
     for co in f["stock"][:3]:
         bb = next(iter(d.loc[d["Company"] == co, "BB"].dropna()), None)
         if val is not None and bb in val.index:
@@ -383,7 +385,7 @@ def value(f, t, d, val, lst, of, sym):
         if s in F.index:
             r = F.loc[s]
             row = {"stock": short(co), "P/E, last 12 months": show(r, "pe_ttm", "x"), "P/E, next year": show(r, "pe_fwd", "x"), "P/B": show(r, "pb", "x"), "EV/EBITDA": show(r, "ev_ebitda", "x")}
-            lst(f"{VALUE} of {short(co)}: no house rating, so analysts' consensus from Yahoo, which has no FY29", [row])
+            lst(f"{VALUE} of {short(co)}: analysts' consensus from Yahoo, which has no FY29", [row])
     if f["stock"] or val is None or val.empty:
         return
     bbs = d[(d["w"] > 0) & (d["Sector"].isin(f["sector"]) if f["sector"] else True)].groupby("BB")["held_cr"].sum()
@@ -498,7 +500,7 @@ safe = lambda t: t.replace("$", "\\$").replace("~", "\\~")
 def show(tables):
     for title, rows in tables:
         st.markdown(f"**{safe(title)}**")
-        st.dataframe(pd.DataFrame(rows).rename(columns=lambda k: k[0].upper() + k[1:]).fillna(""), hide_index=True, width="stretch", height=min(460, 38 + 35 * len(rows)))
+        rupee.dataframe(pd.DataFrame(rows).rename(columns=lambda k: {"house rating": "Rating", "house target": "Target"}.get(k, k[0].upper() + k[1:])).fillna(""), hide_index=True, width="stretch", height=min(460, 38 + 35 * len(rows)))
 
 
 def links(f, n):
@@ -570,4 +572,4 @@ def page():
         st.rerun()
     H.html('<p class="mu wh-n">' + ("Gemini words the answers. It is sent your question and the tables shown, with fund managers' published names, never PMS or AIF holdings. With a free key, Google may read this. "
                                     "Each sentence is checked against the tables, but a true figure can still sit beside the wrong word, so look before you quote. " if ai else
-                                    "Tables about a stock or a sector list everybody, index funds aside; the others list the biggest rows. ") + "Ratings and targets are the house's.</p>")
+                                    "Tables about a stock or a sector list everybody, index funds aside; the others list the biggest rows. ") + "Ratings and targets are the ones named at the top of this page.</p>")

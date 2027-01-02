@@ -15,6 +15,7 @@ import streamlit as st
 
 import desk as DK
 import provider_ctx as PC
+import ratings as RT
 
 NO_MANAGER = " · manager not parsed"   # providers/invesco_holdings.py: a fund whose managers are not read yet
 
@@ -141,11 +142,11 @@ def box(key, placeholder=None, scope=None):
     st.rerun()
 
 
-HOLDER = "🔍  Search any stock, sector, fund, manager or house"
+HOLDER = "Search any stock, sector, fund, manager or house"
 
 
-@PC.shared(show_spinner=False, max_entries=2)
-def _everything(mt, stamp, cov):
+@RT.cached(max_entries=3)
+def _everything(mt, stamp):
     """{label: what it opens} for the bar on the home pages."""
     import who
     rows = entries()
@@ -157,7 +158,7 @@ def _everything(mt, stamp, cov):
 
 def everything():
     import who
-    return _everything(_mtimes(), who._stamp("ratings_book.csv.gz"), os.path.getmtime(who.E.COVERAGE_PATH) if os.path.exists(who.E.COVERAGE_PATH) else 0)
+    return _everything(_mtimes(), who._stamp("ratings_book.csv.gz"))
 
 
 def _open(key):

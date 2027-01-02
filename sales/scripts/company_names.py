@@ -83,7 +83,7 @@ def build(log=print):
         top = votes.most_common(1)
         return top[0][0] if top and str(top[0][0]).startswith("INE") and top[0][0] not in isin_sym and top[0][1] >= .8 * sum(votes.values()) else None
 
-    pl = set(pd.read_csv(os.path.join(HERE, "pl_coverage.csv"), usecols=["ticker"], dtype=str)["ticker"].str.strip())
+    rtg = set(pd.read_csv(os.path.join(HERE, "assets", "company_names.csv"), usecols=["BB code"], dtype=str)["BB code"].dropna().str.strip())
     group, unsure = defaultdict(list), []
     for co in seen:
         s = symbol(co)
@@ -98,8 +98,8 @@ def build(log=print):
         use = Counter({n: sum(seen[n][0].values()) for n in names})
         coded = Counter({n: sum(c for b, c in seen[n][1].items() if b) for n in names})
         name = label.get(g) or (coded.most_common(1)[0][0] if max(coded.values()) else nse_name.get(g) or (use.most_common(1)[0][0] if max(use.values()) else names[0]))
-        # PL's own code for it first: the PL rating is joined on the code, and 'JSP IN' in one house and 'JINDALST IN' in the next lost it in one
-        bb = next((b for b in [*codes, *(b for b, s in bb_sym.items() if s == g)] if b in pl), None) or next((b for b, s in bb_sym.items() if s == g), None) or (codes.most_common(1)[0][0] if codes and (g.startswith("?INE") or not g.startswith("?")) else "")
+        # the code in use so far first: the rating is joined on the code, and 'JSP IN' in one house and 'JINDALST IN' in the next lost it in one
+        bb = next((b for b in [*codes, *(b for b, s in bb_sym.items() if s == g)] if b in rtg), None) or next((b for b, s in bb_sym.items() if s == g), None) or (codes.most_common(1)[0][0] if codes and (g.startswith("?INE") or not g.startswith("?")) else "")
         rows += [dict(spelling=n, Company=name, **{"BB code": bb if bb != "-" else ""}, symbol="" if g.startswith("?") else g) for n in sorted(names)]
     df = pd.DataFrame(rows).sort_values(["Company", "spelling"])
     df = df[(df["spelling"] != df["Company"]) | (df["BB code"] != "") | (df["symbol"] != "")]

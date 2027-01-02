@@ -15,10 +15,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent))
 import closes                                                                    # noqa: E402
+import newer                                                                     # noqa: E402
 
 BOX = HERE / "data/cache"
 FROM = HERE / "data/research.db"
-_at, _lock = {"day": None, "file": None}, threading.Lock()
+_at, _lock = {"day": None, "file": None, "more": None}, threading.Lock()
 
 
 def real():
@@ -72,7 +73,7 @@ def write(got):
     """The sessions after the saved ones, as a small database beside the stored figures."""
     con = real()(f"file:{FROM.as_posix()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
-    dst = BOX / f"closes-{got['day']}-{got['read'][:16].replace(':', '')}.db"
+    dst = BOX / f"closes-{got['day']}-{got['read'][:16].replace(':', '')}-{int(time.time())}.db"
     dst.unlink(missing_ok=True)
     new = real()(dst)
     try:
@@ -109,6 +110,7 @@ def write(got):
             if p and r["price"] and p[1] > (r["price_date"] or ""):
                 x.update(moved(r, p[0], p[1], p[3]))
             new.execute(f"INSERT INTO valuation_snapshot VALUES ({','.join('?' * len(vc))})", [x[c] for c in vc])
+        newer.lay(con, new)
         new.commit()
     finally:
         new.close(), con.close()
@@ -119,20 +121,21 @@ def write(got):
 # Studies of past years (lab, labs, labpage, claims, whatif) stay as they came with the figures: they print the day they were made.
 PRICED = set("""moves boat_flows boat_facts pm_list pm_daily company_universe px_all counts val_now mandate_ix mandate mcap owned pm_fund pm_ship ffund streaks chartmark caps pm_next fno hx hrisk ixold
     why_tagged why_day why_seg why_recut readings reading versus fday bestfunds finds fnames fsources tech fscan fwhat proof proofacc proofgrown proofweeks shortlist trades mirror span quant quantmap edge impactcost times listtrend
-    dcf dcf1 dcfmkt fwd fwd1 results ranks bk_today bk_board bk_past eb_prices patterns chain_set chain_all""".split())
+    month_ends boat_market boat_navs ixd ixday nifty500days alldays sensex_w sensex_f sensex_q lchart rec book3 bonds bondfelt eco mreach mtold drivers driver dcf dcf1 dcfmkt fwd fwd1 results ranks bk_today bk_board bk_past eb_prices patterns chain_set chain_all""".split())
 FIRST = ["page?", "f_macro?f={}", "f_day?f={}", "f_span?f={}&n=6", "fund?key={}", "next?key={}", "cover?key={}", "portfolio?key={}", "f_reading?f={}", "f_trades?f={}", "f_list?f={}", "f_quant?f={}", "f_breakouts?f={}"]
 _mine = threading.local()                                                        # the thread that prepares the next closes sees them before anybody else does
 
 
 def reset():
     """New saved figures came in: what was laid over the old ones is no longer right."""
-    _at.update(day=None, file=None)
+    _at.update(day=None, file=None, more=None)
 
 
 def renew(server):
     """When a new session has closed: read its prices, work out behind the readers' backs what rests on them, and only then show both at once. Takes some minutes. True when something changed."""
-    got = closes.latest()
-    if not got or _at["day"] == got["day"]:
+    newer.hourly()                                                               # flows, yields, the ECB and fund NAVs: a slow or silent source only delays this thread
+    got, more = closes.latest(), newer.stamp()
+    if not got or (_at["day"], _at["more"]) == (got["day"], more):
         return False
     with _lock:
         t, B, was = time.time(), server.boat, _at["file"]
@@ -152,7 +155,7 @@ def renew(server):
             _mine.file = B.BUILD.at = None
         with B.STORE["lock"]:
             B.STORE["now"] = new
-            _at.update(file=f, day=got["day"])
+            _at.update(file=f, day=got["day"], more=more)
         with server.HOTL:
             server.HOT.clear()
         sweep(f, was)
@@ -183,6 +186,12 @@ def over(con, db):
         con.execute("ATTACH ? AS live", (str(f),))
         con.execute(f"CREATE TEMP VIEW price_daily AS SELECT rowid AS rowid, {_at['cols']} FROM main.price_daily UNION ALL SELECT NULL, {_at['cols']} FROM live.price_daily")
         con.execute("CREATE TEMP VIEW valuation_snapshot AS SELECT rowid AS rowid, * FROM live.valuation_snapshot")
+        con.execute("CREATE TEMP VIEW index_daily AS SELECT rowid AS rowid, * FROM main.index_daily UNION ALL SELECT 1000000000 + rowid, * FROM live.index_daily")
+        for t in ("macro_series", "fund_nav"):
+            con.execute(f"CREATE TEMP VIEW {t} AS SELECT * FROM main.{t} UNION ALL SELECT * FROM live.{t}")
+    elif f and db.endswith("data/nav.db"):
+        con.execute("ATTACH ? AS live", (str(f),))
+        con.execute("CREATE TEMP VIEW nav AS SELECT code, d, nav FROM main.nav UNION ALL SELECT n.code, n.d, n.nav FROM live.nav n WHERE n.d > (SELECT max(d) FROM main.nav)")
     elif f and db.endswith("data/ohlc.db"):
         con.execute("ATTACH ? AS live", (str(f),))
         con.execute("CREATE TEMP VIEW ohlc AS SELECT isin, date, o, h, l, c, v, val FROM main.ohlc UNION ALL SELECT isin, date, o, h, l, c, v, val FROM live.ohlc")

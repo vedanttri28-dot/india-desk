@@ -309,6 +309,7 @@ code,house,fund,scheme,type,amc
 139529,boi,Aggressive Hybrid Fund,BANK OF INDIA AGGRESSIVE HYBRID FUND,Aggressive Hybrid,Bank of India Mutual Fund
 139783,mahindra,ELSS Tax Saver Fund,Mahindra Manulife ELSS Tax Saver Fund,ELSS- Tax Saver,Mahindra Manulife Mutual Fund
 139870,motilal,Balanced Advantage Fund,Motilal Oswal Balanced Advantage Fund,Dynamic Asset Allocation or Balanced Advantage,Motilal Oswal Mutual Fund
+139992,sundaram,Long Term Micro Cap Tax Advantage Fund - Series IV,SUNDARAM LONG TERM MICRO CAP TAX ADVANTAGE FUND SERIES IV,ELSS,Sundaram Mutual Fund
 140172,edelweiss,Large & Mid Cap Fund,Edelweiss Large & Mid Cap Fund,Large & Mid Cap,Edelweiss Mutual Fund
 140225,edelweiss,Mid Cap Fund,Edelweiss Mid Cap Fund,Mid Cap,Edelweiss Mutual Fund
 140351,edelweiss,Equity Savings Fund,Edelweiss Equity Savings Fund,Equity Savings,Edelweiss Mutual Fund
@@ -318,8 +319,10 @@ code,house,fund,scheme,type,amc
 140488,sbimf,Long Term Advantage Fund - Series IV,SBI Long Term Advantage Fund - Series IV,ELSS,SBI Mutual Fund
 141068,quantum,Value Fund,Quantum Value Fund,Value,Quantum Mutual Fund
 141070,quantum,ELSS Tax Saver Fund,Quantum ELSS Tax Saver Fund,ELSS,Quantum Mutual Fund
+141139,sundaram,Long Term Micro Cap Tax Advantage Fund - Series V,SUNDARAM LONG TERM MICRO CAP TAX ADVANTAGE FUND SERIES V,ELSS,Sundaram Mutual Fund
 141224,mahindra,Multi Cap Fund,Mahindra Manulife Multi Cap Fund,Multi Cap,Mahindra Manulife Mutual Fund
 141247,union,Largecap Fund,Union Largecap Fund,Large Cap,Union Mutual Fund
+141565,sundaram,Long Term Micro Cap Tax Advantage Fund - Series VI,SUNDARAM LONG TERM MICRO CAP TAX ADVANTAGE FUND SERIES VI,ELSS,Sundaram Mutual Fund
 141644,axis,Balanced Advantage Fund,Axis Balanced Advantage Fund,Balanced Advantage Fund/ Dynamic Asset Allocation,Axis Mutual Fund
 141862,groww,ELSS Tax Saver Fund,Groww ELSS Tax Saver Fund,ELSS- Tax Saver,Groww Mutual Fund
 141923,hdfc,Housing Opportunities Fund,HDFC Housing Opportunities Fund,Sectoral/ Thematic,HDFC Mutual Fund
@@ -328,8 +331,10 @@ code,house,fund,scheme,type,amc
 142035,union,Balanced Advantage Fund,Union Balanced Advantage Fund,Dynamic Asset Allocation or Balanced Advantage,Union Mutual Fund
 142109,mahindra,Mid Cap Fund,Mahindra Manulife Mid Cap Fund,Mid Cap,Mahindra Manulife Mutual Fund
 142139,sbimf,Long Term Advantage Fund - Series V,SBI Long Term Advantage Fund - Series V,ELSS,SBI Mutual Fund
+142151,sundaram,Long Term Tax Advantage Fund Series III,Sundaram Long Term Tax Advantage Fund Series III,ELSS,Sundaram Mutual Fund
 142282,dsp,Arbitrage fund,DSP Arbitrage fund,Arbitrage,DSP Mutual Fund
 142383,edelweiss,Recently Listed IPO Fund,Edelweiss Recently Listed IPO Fund,Sectoral/ Thematic,Edelweiss Mutual Fund
+143077,sundaram,Long Term Tax Advantage Fund Series IV,Sundaram Long Term Tax Advantage Fund Series IV,ELSS,Sundaram Mutual Fund
 143162,navi,Navi Aggressive Hybrid Fund,Navi Aggressive Hybrid Fund,Aggressive Hybrid,Navi Mutual Fund
 143176,sbimf,Long Term Advantage Fund - Series VI,SBI Long Term Advantage Fund - Series VI,ELSS,SBI Mutual Fund
 143536,invesco,Aggressive Hybrid Fund,Invesco India Aggressive Hybrid Fund,Aggressive Hybrid,Invesco Mutual Fund
@@ -358,7 +363,7 @@ code,house,fund,scheme,type,amc
 145677,boi,Small Cap Fund,BANK OF INDIA SMALL CAP FUND,Small Cap,Bank of India Mutual Fund
 145695,mirae,Equity Savings Fund,Mirae Asset Equity Savings Fund,Equity Savings,Mirae Asset Mutual Fund
 145723,tata,Arbitrage Fund,Tata Arbitrage Fund,Arbitrage,Tata Mutual Fund
-145820,shriram,ELSS Tax Saver Fund,Shriram ELSS Tax Saver Fund,ELSS,Shriram Mutual Fund
+145820,shriram,ELSS Tax Saver Fund,Shriram ELSS Tax Saver Fund,ELSS- Tax Saver,Shriram Mutual Fund
 145890,licmf,Arbitrage Fund,LIC MF Arbitrage Fund,Arbitrage,LIC Mutual Fund
 145896,icicimf,India Opportunities Fund,ICICI Prudential India Opportunities Fund,Sectoral/ Thematic,ICICI Prudential Mutual Fund
 146007,tata,Balanced Advantage Fund,Tata Balanced Advantage Fund,Dynamic Asset Allocation or Balanced Advantage,Tata Mutual Fund
@@ -680,7 +685,7 @@ code,house,fund,scheme,type,amc
 153059,tata,India Innovation Fund,Tata India Innovation Fund,Sectoral/ Thematic,Tata Mutual Fund
 153069,icicimf,Equity Minimum Variance Fund,ICICI Prudential Equity Minimum Variance Fund,Sectoral/ Thematic,ICICI Prudential Mutual Fund
 153072,bajaj,Consumption Fund,Bajaj Finserv Consumption Fund,Thematic,Bajaj Finserv Mutual Fund
-153077,shriram,Multi Sector Rotation Fund,Shriram Multi Sector Rotation Fund,Sectoral/ Thematic,Shriram Mutual Fund
+153077,shriram,Multi Sector Rotation Fund,Shriram Multi Sector Rotation Fund,Thematic,Shriram Mutual Fund
 153085,axis,Momentum Fund,Axis Momentum Fund,Thematic,Axis Mutual Fund
 153091,samco,Arbitrage Fund,Samco Arbitrage Fund,Arbitrage,Samco Mutual Fund
 153093,samco,Multi Asset Allocation Fund,Samco Multi Asset Allocation Fund,Multi Asset Allocation,Samco Mutual Fund
@@ -820,4 +825,12 @@ code,house,fund,scheme,type,amc
 154741,icicimf,Contra Fund,ICICI Prudential Contra Fund,Contra,ICICI Prudential Mutual Fund
 154785,carnelian,Small Cap Fund,Carnelian Small Cap Fund,Small Cap,Carnelian Mutual Fund
 154796,samco,Equity Savings Fund,Samco Equity Savings Fund,Equity Savings,Samco Mutual Fund
+154806,bajaj,Business Cycle Fund,Bajaj Finserv Business Cycle Fund,Thematic,Bajaj Finserv Mutual Fund
 154840,,Choice Large & Mid Cap Fund,Choice Large & Mid Cap Fund,Large & Mid Cap,Choice Mutual Fund
+154877,abakkus,Dynamic Asset Allocation Fund,Abakkus Dynamic Asset Allocation Fund,Balanced Advantage Fund/ Dynamic Asset Allocation,Abakkus Mutual Fund
+154906,baroda,Balanced Hybrid Fund,Baroda BNP Paribas Balanced Hybrid Fund,Balanced Hybrid,Baroda BNP Paribas Mutual Fund
+154912,whiteoak,Contra Fund,WhiteOak Capital Contra Fund,Contra,WhiteOak Capital Mutual Fund
+154924,mirae,Contra Fund,Mirae Asset Contra Fund,Contra,Mirae Asset Mutual Fund
+154945,trust,Trustmf Balanced Advantage Fund,TRUSTMF BALANCED ADVANTAGE FUND,Balanced Advantage Fund/ Dynamic Asset Allocation,Trust Mutual Fund
+154957,shriram,Large & Mid Cap Fund,Shriram Large & Mid Cap Fund,Large & Mid Cap,Shriram Mutual Fund
+154960,canara,Arbitrage Fund,Canara Robeco Arbitrage Fund,Arbitrage,Canara Robeco Mutual Fund

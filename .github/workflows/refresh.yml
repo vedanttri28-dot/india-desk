@@ -1,4 +1,4 @@
-# Brings the newest figures into sales/ and equities/, and remakes flows.json and market.json from them. Code is not copied: since the redesign the two dashboards are changed here.
+# Brings the newest figures into sales/ and equities/, and remakes flows.json and market.json from them. newer.json and the Sales NAVs are read here from their public sources. Code is not copied: since the redesign the two dashboards are changed here.
 name: refresh
 on:
   schedule: [{cron: "17 */3 * * *"}]
@@ -17,7 +17,7 @@ jobs:
           git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/india-equity-desk-client.git /tmp/equities
           test -f /tmp/sales/app.py && test -f /tmp/equities/streamlit_app.py
           # figures only, and nothing is deleted. The pl_ files were taken out of this app and must not come back
-          rsync -a --exclude 'pl_*' --include '*/' --include '*.csv' --include '*.gz' --include '*.pq' --include '*.json' --include '*.png' --include '*.svg' --exclude '*' /tmp/sales/data /tmp/sales/assets sales/
+          rsync -a --exclude 'pl_*' --exclude 'nav.pq' --exclude 'nav_schemes.csv' --include '*/' --include '*.csv' --include '*.gz' --include '*.pq' --include '*.json' --include '*.png' --include '*.svg' --exclude '*' /tmp/sales/data /tmp/sales/assets sales/
           rsync -a /tmp/equities/data /tmp/equities/config /tmp/equities/db equities/
           git add -A -f sales equities
           git diff --cached --quiet && echo "same=1" >> "$GITHUB_ENV" || true
@@ -31,8 +31,14 @@ jobs:
       - name: Closes and broker views for Sales. Stops at once when the research side has nothing newer
         continue-on-error: true
         run: python make_market.py
+      - name: Flows, yields, ECB rates, NSE's indices and fund NAVs for the days after the saved figures. A source that does not answer costs only itself
+        continue-on-error: true
+        run: python newer.py
+      - name: Month-end NAVs for Sales, from AMFI, once a day
+        continue-on-error: true
+        run: if [ "$(date -u +%H)" -ge 18 ]; then cd sales && python scripts/navs.py; fi
       - run: |
-          git add -A flows.json market.json
+          git add -A flows.json market.json newer.json sales/assets/nav.pq sales/assets/nav_schemes.csv
           git diff --cached --quiet && exit 0
           git config user.name refresh && git config user.email refresh@users.noreply.github.com
           git commit -qm "Newest version of the two dashboards" && git push -q

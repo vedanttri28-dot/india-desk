@@ -125,12 +125,29 @@ def box(page):
     t = words(re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", page))
     m = re.search(r"Policy Repo Rate : .{200,2500}?# as on (\w+ \d{1,2}, \d{4})", t)
     if not m:
-        raise SystemExit("RBI's front page no longer has the rates box in the form we know")
+        return tables(page)
     b, on = m.group(0), datetime.strptime(m.group(1), "%B %d, %Y").date()
     n = lambda rx: (lambda q: float(q.group(1)) if q else None)(re.search(rx, b))
     call = re.search(r"Call Rates : ([\d.]+)% - ([\d.]+)%", b)
     return {"on": on.isoformat(), "text": b, "repo": n(r"Policy Repo Rate : ([\d.]+)%"), "sdf": n(r"Standing Deposit Facility Rate : ([\d.]+)%"), "crr": n(r"CRR : ([\d.]+)%"), "tbill91": n(r"91 day T-bills : ([\d.]+)%"),
             "call": [float(call[1]), float(call[2])] if call else None, "bonds": [[c, int(y), float(v)] for c, y, v in re.findall(r"([\d.]+)% GS (\d{4}) : ([\d.]+)% ?#", b)]}
+
+
+def tables(page):
+    """The same box on the page as it is since the end of December 2026: each table is data inside the page, with a label, a value and the day under it."""
+    def table(name):
+        m = re.search(r'\{"label":"' + name + r'","viewAll".*?"notes":\[(.*?)\].*?"rows":\[(.*?)\]', page, re.S)
+        on = m and re.search(r"(?<!\w)%s as on (\w+ \d{1,2}, \d{4})" % ("#" if "Securities" in name else r"\*"), m[1])
+        return (dict(re.findall(r'"label":"([^"]+)","value":"([^"]*)"', m[2])) if m else {}), on and datetime.strptime(on[1], "%B %d, %Y").date()
+    G, on = table("Government Securities Market")
+    if not G or not on:
+        raise SystemExit("RBI's front page no longer has the rates box in the form we know")
+    t = words(re.sub(r"(?is)<script.*?</script>|<style.*?</style>", " ", page))
+    n = lambda rx: (lambda q: float(q.group(1)) if q else None)(re.search(rx, t))
+    rate = lambda d, k: next((float(q[0]) for x, v in d.items() if x.lower().startswith(k) and (q := re.findall(r"[\d.]+", v))), None)
+    call = re.findall(r"[\d.]+", table("Money Market")[0].get("Call Rates", ""))
+    return {"on": on.isoformat(), "text": json.dumps(G, ensure_ascii=False), "repo": n(r"Policy Repo Rate ([\d.]+)%"), "sdf": n(r"Standing Deposit Facility \(SDF\) Rate ([\d.]+)%"), "crr": n(r"\bCRR\)? ([\d.]+)%"), "tbill91": rate(G, "91 day"),
+            "call": [float(x) for x in call] if len(call) == 2 else None, "bonds": [[m[1], int(m[2]), float(v.strip(" %"))] for x, v in G.items() if (m := re.fullmatch(r"([\d.]+)% GS (\d{4})", x))]}
 
 
 def daily(s=None):
@@ -247,6 +264,8 @@ def _selftest():
     assert 6.6 < duration(7.25) < 7 and issues("<th colspan=4>25 Dec 2026</th><a href=WSSView.aspx?Id=5>x</a>") == [("2026-12-25", 5)]
     b = box("Policy Repo Rate : 6.00% Standing Deposit Facility Rate : 5.75% " + "x " * 60 + "CRR : 3.00% Money Market Call Rates : 4.80% - 6.30% * 6.94% GS 2036 : 7.2472% # 7.63% GS 2056 : 7.7813% # 91 day T-bills : 6.1077%* # as on December 23, 2026 Capital")
     assert b["on"] == "2026-12-23" and b["repo"] == 6 and b["bonds"][0] == ["6.94", 2036, 7.2472] and b["call"] == [4.8, 6.3] and b["tbill91"] == 6.1077
+    b = box('Policy Repo Rate 6.00% <script>{"label":"Government Securities Market","viewAll":{"url":"x"},"notes":["* cut-off at the last auction","# as on January 1, 2027"],"rows":[{"label":"6.20% GS 2029","value":"6.9","mark":"#"},{"label":"6.94% GS 2036","value":"7.2699%","mark":"#"},{"label":"91 day T-bills","value":"6.1%","mark":"*"}]}</script>')
+    assert b["on"] == "2027-01-01" and b["repo"] == 6 and b["bonds"][1] == ["6.94", 2036, 7.2699] and b["tbill91"] == 6.1
     con = sqlite3.connect(":memory:")
     con.execute("CREATE TABLE index_daily (date, index_name, close)"); con.execute("CREATE TABLE macro_series (series_id, period, value, announced_at)")
     con.executemany("INSERT INTO index_daily VALUES (?,?,?)", [("2026-12-18", INDEX, 100), ("2026-12-21", INDEX, 99.3), ("2026-12-22", INDEX, 99.3), ("2026-12-23", INDEX, 98.6)])

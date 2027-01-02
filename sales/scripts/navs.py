@@ -113,6 +113,9 @@ def build(start=None, log=print):
     out = pd.concat([old[~old["month"].isin(set(new["month"]))], new[["code", "month", "nav", "date"]]], ignore_index=True)
     out = out.drop_duplicates(["code", "month"], keep="last").sort_values(["code", "month"]).astype({"code": "int32", "nav": "float32"})
     out.to_parquet(PQ, index=False, compression="zstd")
+    if os.path.exists(NAMES):                                                        # a fund AMFI no longer lists, or lists without its plan, keeps its line: its past NAVs are still shown
+        was = pd.read_csv(NAMES)
+        names = pd.concat([names, was[~was["code"].isin(set(names["code"])) & ~was["scheme"].isin(set(names["scheme"]))]]).sort_values("code")
     names.to_csv(NAMES, index=False)
     log(f"nav.pq: {out['code'].nunique()} funds, {out['month'].min()} to {out['date'].max()}, {len(out)} month-ends; months with none: {[m for m, d in got.items() if not len(d)]}")
 

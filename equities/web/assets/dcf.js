@@ -157,7 +157,7 @@ VIEW.dcf = {
   },
 };
 
-window.DCF = {flow, cases, state, keep, cr, rs, pickr};                          // forward.js carries the same case through all three statements
+window.DCF = {flow, value, cases, state, keep, cr, rs, pickr};                          // forward.js carries the same case through all three statements
 
 /* ---------- the whole category ---------- */
 VIEW.dcfs = {

@@ -234,7 +234,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <link rel="stylesheet" href="assets/trades.css">
 <link rel="stylesheet" href="assets/span.css">
 <link rel="stylesheet" href="assets/dcf.css">
-<link rel="stylesheet" href="assets/forward.css">
+<link rel="stylesheet" href="assets/forward.css"><link rel="stylesheet" href="assets/model.css">
 <link rel="stylesheet" href="assets/results.css">
 <link rel="stylesheet" href="assets/habits.css">
 <link rel="stylesheet" href="assets/buyers.css">
@@ -483,11 +483,11 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 </div></template></div>
 <div class="page" x-cloak x-show="tab === 'forward'"><template x-if="tab === 'forward'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1 x-text="arg ? (nameOf(arg) || 'This company') + ' in five years' : 'Three statements, five years on'"></h1><p class="hsub">Profit, balance sheet and cash flow carried forward and tied to each other. Switch the case or change any term, and take it away in Excel.</p></div><p x-show="arg"><button class="link" @click="to('forward')">All companies</button> <button class="link" @click="to('dcf', arg)">Its DCF</button> <button class="link" @click="to('file', arg)">Its company page</button></p></header>
-  <div x-ins="insO(arg ? 'forward' : 'forwards', arg ? [arg] : [])"></div>
+  <template x-if="arg"><div><div x-ins="insO('model', [arg, 'pl'])"></div><details class="idet"><summary>The shorter page: cases beside each other, returns by price, and where each term comes from</summary><div x-ins="insO('forward', [arg])"></div></details></div></template><template x-if="!arg"><div x-ins="insO('forwards', [])"></div></template>
 </div></template></div>
 <div class="page" x-cloak x-show="tab === 'dcf'"><template x-if="tab === 'dcf'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1 x-text="arg ? 'What is ' + (nameOf(arg) || 'this company') + ' worth?' : 'What is it worth?'"></h1><p class="hsub">A DCF, the cash a company should make in future counted in today's money. Switch the case or change any term, and see where each term comes from.</p></div><p x-show="arg"><button class="link" @click="to('dcf')">All companies</button> <button class="link" @click="to('file', arg)">Its company page</button></p></header>
-  <div x-ins="insO(arg ? 'dcf' : 'dcfs', arg ? [arg] : [])"></div>
+  <template x-if="arg"><div><div x-ins="insO('model', [arg, 'dcf'])"></div><details class="idet"><summary>The shorter page: cases beside each other, what the price needs, and terms brokers have published</summary><div x-ins="insO('dcf', [arg])"></div></details></div></template><template x-if="!arg"><div x-ins="insO('dcfs', [])"></div></template>
 </div></template></div>
 
 <div class="page" x-cloak x-show="tab === 'assume'"><template x-if="tab === 'assume'"><div>
@@ -1822,7 +1822,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/desks.js"></script>
 <script src="assets/assume.js"></script>
 <script src="assets/dcf.js"></script>
-<script src="assets/forward.js"></script>
+<script src="assets/forward.js"></script><script src="assets/model.js"></script>
 <script src="assets/results.js"></script>
 <script src="assets/habits.js"></script>
 <script src="assets/buyers.js"></script>

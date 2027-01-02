@@ -47,11 +47,12 @@ import timeline
 import today as T
 import trades
 import whatif
+import workbook
 from core import mechanical
 
 ROOT = Path(__file__).resolve().parents[1]
 OWN = N.mark(Path(__file__))
-NAMES = {"f_times", "f_mirror", "f_proof", "f_claims", "f_lab", "f_labs", "f_next", "f_screener", "f_bonds", "f_list", "f_sites", "f_sales", "f_quant", "f_edge", "f_team", "f_assume", "f_dcf", "f_forward", "f_results", "f_season", "f_habits", "f_buyers", "f_breakouts", "f_patterns", "f_deeds", "f_sides", "f_marks", "f_chain", "f_calls", "f_checks", "f_ipo", "f_ranks", "f_guide", "f_ask", "f_span", "f_trades"}
+NAMES = {"f_times", "f_mirror", "f_proof", "f_claims", "f_lab", "f_labs", "f_next", "f_screener", "f_bonds", "f_list", "f_sites", "f_sales", "f_quant", "f_edge", "f_team", "f_assume", "f_dcf", "f_forward", "f_model", "f_results", "f_season", "f_habits", "f_buyers", "f_breakouts", "f_patterns", "f_deeds", "f_sides", "f_marks", "f_chain", "f_calls", "f_checks", "f_ipo", "f_ranks", "f_guide", "f_ask", "f_span", "f_trades"}
 BOOK = ROOT / "data/screener.db"
 PARTS = [("analysis", "Pros, cons and growth"), ("peers", "Peers"), ("quarters", "Quarterly results"), ("profit-loss", "Profit and loss"), ("balance-sheet", "Balance sheet"), ("cash-flow", "Cash flow"), ("ratios", "Ratios"), ("shareholding", "Shareholding"), ("documents", "Documents"), ("chart", "Price chart")]
 
@@ -174,6 +175,8 @@ def route(con, name, key, one):
         return results.page(con, key)
     if name == "f_season":
         return results.lines(con, i) if ok else results.deals(con) if one("who") == "deals" else results.whole(con, key)
+    if name == "f_model":
+        return workbook.page(con, key, i if ok else None)
     if name in ("f_assume", "f_dcf", "f_forward", "f_calls", "f_checks"):
         return {"f_assume": assume, "f_dcf": dcf, "f_forward": forward, "f_calls": calls, "f_checks": checks}[name].page(con, key, i if ok else None)
     if name == "f_guide":

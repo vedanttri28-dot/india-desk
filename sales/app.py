@@ -1697,9 +1697,9 @@ def live_book():
                 '</tbody></table></div>')
     c1, c2 = st.columns(2, gap="large")
     with c1:
-        html(tbl(df.sort_values("pct", ascending=False).head(6), "Up most today"))
+        html(tbl(df[df["pct"] >= 0].sort_values("pct", ascending=False), "Up today"))
     with c2:
-        html(tbl(df.sort_values("pct").head(6), "Down most today"))
+        html(tbl(df[df["pct"] < 0].sort_values("pct"), "Down today"))
     al = []
     for r in df.itertuples(index=False):
         if r.rating in ("BUY", "ACCUMULATE") and C.nz(r.up) and r.up <= 0:
@@ -1710,7 +1710,7 @@ def live_book():
             al.append(("cool", f"{short(r.Company)} near its 52-week high", f"₹{IN(r.px):,.1f} vs high ₹{IN(r.hi):,.1f}"))
         elif r.lo and r.px <= r.lo * 1.02:
             al.append(("cool", f"{short(r.Company)} near its 52-week low", f"₹{IN(r.px):,.1f} vs low ₹{IN(r.lo):,.1f}"))
-    body = "".join(f'<li class="{k}"><b>{C.esc(h)}</b><span>{C.esc(d)}</span></li>' for k, h, d in al[:8])
+    body = "".join(f'<li class="{k}"><b>{C.esc(h)}</b><span>{C.esc(d)}</span></li>' for k, h, d in al)
     html('<div class="col-k">Alerts</div><ul class="alerts">'
          + (body or '<li class="cool"><b>No alerts</b><span>No holding is through its target or at a 52-week '
             'extreme.</span></li>') + '</ul>')
@@ -1999,9 +1999,15 @@ def call_of_the_day():
                           on_click=go, args=("Manager X-Ray", "manager", r.FM))
                 st.button("Call sheet →", key="ft_cs", on_click=go, args=("Call Sheet", "manager", r.FM))
         if len(sig := _flows('signals', start, end, LENS, BENCH)):
-            nav_pills("cc_signals", [(f"{'▲' if cls == 'up' else '▼'} {short(r['Company'])}", "Deep-Dive", "stock", r["Company"])
-                                     for r, cls in [(sig.iloc[-1], "up"), (sig.iloc[0], "dn")]],
-                      label="Open the house's top buy and sell")
+            moved = sig[sig["net_pp"] != 0].sort_values("net_pp", key=abs, ascending=False).set_index("Company")["net_pp"]
+
+            def _open_traded():
+                v, ss["cc_signals"] = ss.get("cc_signals"), None
+                if v:
+                    go("Deep-Dive", "stock", v)
+
+            st.selectbox(f"Open any of the {len(moved)} companies the house traded", list(moved.index), index=None, key="cc_signals", on_change=_open_traded,
+                         placeholder="Type a name", format_func=lambda c: f"{'Bought' if moved[c] > 0 else 'Sold'} {short(c)} · {C.pp(moved[c])}")
     with right:
         aum = {f: D.fund_aum(f) for f in funds_now}
         known = {f: a for f, a in aum.items() if a}
@@ -2009,8 +2015,8 @@ def call_of_the_day():
         sig = _flows('signals', start, end, LENS, BENCH)
         mods = [("Total AUM", C.cr(sum(known.values())), f"{len(known)} of {len(aum)} funds disclose"),
                 ("Active share · avg", C.pct(np.mean(asv), 1) if asv else "—", "distance from the index")]
-        for label, row, cls in [("Top buy", sig.iloc[-1] if len(sig) else None, "up"),
-                                ("Top sell", sig.iloc[0] if len(sig) else None, "dn")]:
+        for label, row, cls in [("Largest buy", sig.iloc[-1] if len(sig) else None, "up"),
+                                ("Largest sell", sig.iloc[0] if len(sig) else None, "dn")]:
             if row is None or (cls == "up" and row["net_pp"] <= 0) or (cls == "dn" and row["net_pp"] >= 0):
                 mods.append((label, "—", "nothing material"))
             else:
@@ -2963,7 +2969,7 @@ def call_sheet_ui(funds, key, who, sector=None, stock=None, default_scope=False)
          f'<th class="num">Holds</th><th class="num">Index</th><th>vs index</th><th>Rating</th><th>Rating against position</th>'
          f'</tr></thead><tbody>{"".join(body)}</tbody></table></div>')
     drift_review(everything, key)
-    acts = view[view["ask"].isin(["BUY", "ACCUMULATE", "REDUCE", "SELL"])].sort_values(["order"]).head(12)
+    acts = view[view["ask"].isin(["BUY", "ACCUMULATE", "REDUCE", "SELL"])].sort_values(["order"])
     nav_pills(f"{key}_open", [(f"{'▲' if a in ('BUY', 'ACCUMULATE') else '▼'} {short(c)}", "Deep-Dive", "stock", c)
                               for c, a in zip(acts["Company"], acts["ask"])], label="Open a stock")
 
@@ -2980,7 +2986,7 @@ def sector_bars(funds, key, who):
     _, secs = _call_sheet(funds, end, BENCH)
     if secs.empty:
         return
-    s = secs[(secs["fund_wt"] > 0.3) | (secs["bench_wt"] > 0.3)].sort_values("fund_wt").tail(14)
+    s = secs[(secs["fund_wt"] > 0.3) | (secs["bench_wt"] > 0.3)].sort_values("fund_wt")
     fig = pgo.Figure()
     fig.add_bar(y=s.index, x=s["bench_wt"], orientation="h", name="Index", marker_color="rgba(91,101,119,.45)",
                 hovertemplate="%{y}: index %{x:.1f}%<extra></extra>")
@@ -4135,7 +4141,7 @@ def _history_every(fm, funds):
         d_last = last.index.get_level_values("Date").max()
         cur = last.xs(d_last, level="Date").fillna(0)
         cur = cur[cur.abs().max(axis=1) >= 10]
-        cur = cur.reindex(cur.abs().max(axis=1).sort_values(ascending=False).index).head(16)
+        cur = cur.reindex(cur.abs().max(axis=1).sort_values(ascending=False).index)
         chart(_heat(cur.T, list(cur.index), list(cur.columns),
                     f"Sector over / underweight in each fund at {pd.Timestamp(d_last):%b %Y} (bps)"),
               key="hist_every_sec")
@@ -4265,9 +4271,9 @@ def page_manager():
 
     # Top holdings + sector tilts
     p = D.positions(core, fund, end, BENCH)
-    html(C.section("Top holdings", "their ten biggest positions · weight, number of shares and gap to the index · click to open"))
+    html(C.section("Every holding", "largest first · weight, number of shares and gap to the index · click to open"))
     if len(p):
-        th = p[p["fund_wt"] > 0].sort_values("fund_wt", ascending=False).head(10)
+        th = p[p["fund_wt"] > 0].sort_values("fund_wt", ascending=False)
         nav_pills("xr_hold", [(f"{short(r.Company)} · {r.fund_wt:.1f}%{n_words(r.shares, r.fund_wt, r.via_etf)} · {IN((r.active_wt) * 100):+,.0f} bps", "Deep-Dive", "stock",
                                r.Company) for r in th.itertuples(index=False)])
 
@@ -4278,7 +4284,7 @@ def page_manager():
     tilts = D.sector_tilts(core, fund, end, BENCH)
     with left:
         t = tilts[(tilts["fund_wt"] > 0.05) | (tilts["bench_wt"] > 0.5)]
-        t = t.reindex(t["active_pp"].abs().sort_values(ascending=False).index).head(14).sort_values("active_pp")
+        t = t.reindex(t["active_pp"].abs().sort_values(ascending=False).index).sort_values("active_pp")
         fig = pgo.Figure(pgo.Bar(
             y=t["Sector"], x=t["active_pp"] * 100, orientation="h", customdata=[["sector", s] for s in t["Sector"]],
             marker=dict(color=[GREEN if a > 0 else RED for a in t["active_pp"]], line_width=0), opacity=.9,
@@ -4298,7 +4304,7 @@ def page_manager():
                     go("Deep-Dive", "sector", s)
 
         chart(fig, key="tilt", on_select=_on_tilt)
-        big = t.reindex(t["active_pp"].abs().sort_values(ascending=False).index).head(6)
+        big = t.reindex(t["active_pp"].abs().sort_values(ascending=False).index)
         nav_pills("xr_tilts", [(f"{r.Sector} · {r.stocks} stock{'' if r.stocks == 1 else 's'} · {IN((r.active_pp) * 100):+,.0f} bps", "Deep-Dive", "sector", r.Sector)
                                for r in big.itertuples(index=False)])
     with right:
@@ -4315,14 +4321,14 @@ def page_manager():
         chart(fig)
 
     # Did it work
-    html(C.section("Did it work?", "their biggest real buys and sells, and whether the stock then beat their benchmark", shut=True))
+    html(C.section("Did it work?", "every real buy and sell with a known outcome, largest first, and whether the stock then beat their benchmark", shut=True))
     tt = TV[(TV["Fund"] == fund) & TV["verdict"].isin(["Hit", "Miss"])]
     cb, cs_ = st.columns(2, gap="large")
     tt = tt.astype({"trade_pp": float})          # an empty table (one month on file) has no number type
-    buys = tt[tt["trade_pp"] > 0].nlargest(5, "trade_pp")
-    sells = tt[tt["trade_pp"] < 0].nsmallest(5, "trade_pp")
-    for col, side, dd in [(cb, "Top 5 buys", buys), (cs_, "Top 5 sells", sells)]:
-        with col:
+    buys = tt[tt["trade_pp"] > 0].sort_values("trade_pp", ascending=False)
+    sells = tt[tt["trade_pp"] < 0].sort_values("trade_pp")
+    for col, side, dd in [(cb, f"Bought: {len(buys)}", buys), (cs_, f"Sold: {len(sells)}", sells)]:
+        with col, st.container(height=560 if len(dd) > 7 else "content", border=False):
             html(f'<p class="rail-k" style="margin-top:0">{side}</p>')
             html("".join(C.hm_row(r, short) for r in dd.itertuples(index=False))
                  or '<p class="note">None with a known outcome in this window.</p>')
@@ -4596,7 +4602,7 @@ def who_to_call_on_stock(co, v):
     html(f'<div class="lux-wrap cs-wrap"><table class="lux cs"><thead><tr><th>Fund · manager</th><th class="num">Fund</th>'
          f'<th class="num">Its benchmark</th><th>vs index</th><th>Rating against position</th></tr></thead><tbody>{body}</tbody></table></div>')
     acts = df[df["ask"].isin(["BUY", "ACCUMULATE", "REDUCE", "SELL"])]
-    nav_pills("dd_call", [(f"{r.Fund} · {ASK_STYLE.get(r.ask, ASK_STYLE[''])[1]}", "Explorer", "fund", r.Fund) for r in acts.head(10).itertuples(index=False)],
+    nav_pills("dd_call", [(f"{r.Fund} · {ASK_STYLE.get(r.ask, ASK_STYLE[''])[1]}", "Explorer", "fund", r.Fund) for r in acts.itertuples(index=False)],
               label="Open their call sheet")
 
 
@@ -4674,9 +4680,9 @@ def sector_view():
     call_sheet_ui(D.active_funds(core, end), "sec_cs", "the fund house", sector=sec)
 
     comp, _ = _composition(start, end, LENS, BENCH)
-    top = comp[comp["Sector"] == sec].sort_values("Weight", ascending=False).head(14)
+    top = comp[comp["Sector"] == sec].sort_values("Weight", ascending=False)
     nav_pills("sec_stocks", [(f"{short(r.Company)} · {r.Weight:.2f}%{n_words(r.shares)} · {IN((r.avg_pp) * 100):+,.0f} bps", "Deep-Dive", "stock", r.Company)
-                             for r in top.itertuples(index=False)], label="Biggest names · avg weight · shares held by all funds · net buying")
+                             for r in top.itertuples(index=False)], label="Every company held · avg weight · shares held by all funds · net buying")
     if len(own):
         mg = own.groupby("FM")["active"].mean().sort_values()
         nav_pills("sec_mgrs", [(f"{m} · {IN((a) * 100):+,.0f} bps", "Manager X-Ray", "manager", m) for m, a in mg.items()],
@@ -5389,7 +5395,7 @@ def add_month_panel(raw_df):
                           cls="dn" if jumps else "")]))
     if jumps:
         rupee.dataframe(pd.DataFrame(jumps, columns=["Fund", "Company", "Was %", "Now %"]), hide_index=True, width="stretch")
-    raw("rows to add", rows.head(200))
+    raw("rows to add", rows)
     seen, ss["_add_seen"] = ss.get("_add_seen"), (up.file_id, int(pd.util.hash_pandas_object(raw_df[gone], index=False).sum()))
     if st.button("Save", type="primary"):
         if seen != ss["_add_seen"]:
@@ -5591,7 +5597,7 @@ def peer_valuation(co, v):
     if len(peers) < 2:
         return
     peers["me"] = peers["BB code"] == bb
-    peers = pd.concat([peers[peers["me"]], peers[~peers["me"]].sort_values("mcap_bn", ascending=False).head(5)])
+    peers = pd.concat([peers[peers["me"]], peers[~peers["me"]].sort_values("mcap_bn", ascending=False)])
     f1 = lambda x, suf="x": f"{x:.1f}{suf}" if C.nz(x) else "—"
     body = "".join(f'<tr style="{"background:rgba(168,123,7,.08)" if r.me else ""}"><td><div class="cs-co">{C.esc(short(r.Company))}</div></td>'
                    f'<td>{C.esc(str(r.rating).upper()) if C.nz(r.rating) else "—"}</td><td class="num">{f1(r.pe_trailing)}</td>'
@@ -5664,11 +5670,11 @@ def page_callsheet():
         sell = mf.iloc[0] if len(mf) and mf["avg_pp"].iloc[0] < -0.005 else None
         html(C.kpi_row([
             C.kpi("AUM", C.cr(sum(known)) if known else "—", f"disclosed for {len(known)} of {len(funds)} funds"),
-            C.kpi("Recent top buy", C.esc(short(buy["Company"])) if buy is not None else "—",
+            C.kpi("Largest recent buy", C.esc(short(buy["Company"])) if buy is not None else "—",
                   f'<span class="up">{C.pp(buy["avg_pp"])}</span> avg per fund{C.moved(buy["change"])} · {FLOW_LABEL}' if buy is not None
                   else "nothing material", small=True,
                   cls=("up" if buy is not None else "") + (" long" if buy is not None and len(short(buy["Company"])) > 16 else "")),
-            C.kpi("Recent top sell", C.esc(short(sell["Company"])) if sell is not None else "—",
+            C.kpi("Largest recent sell", C.esc(short(sell["Company"])) if sell is not None else "—",
                   f'<span class="dn">{C.pp(sell["avg_pp"])}</span> avg per fund{C.moved(sell["change"])} · {FLOW_LABEL}' if sell is not None
                   else "nothing material", small=True,
                   cls=("dn" if sell is not None else "") + (" long" if sell is not None and len(short(sell["Company"])) > 16 else "")),

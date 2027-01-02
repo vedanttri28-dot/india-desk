@@ -401,11 +401,7 @@ def over_under(d, g, what, key, first, why):
     """House by house, then fund by fund on each side, the side to call first."""
     known, h = g[g["kind"] != "stand-in"], by_house(d, g)
     h = h[h["bps"].abs() >= 1].sort_values("bps", ascending=False)
-    many = len(h) > 24
-    if many:
-        h = pd.concat([h.head(12), h.tail(12)])
-    head(f"{what}: each house against its benchmarks", "all its funds together, by fund size · basis points over (green) or under (red)"
-         + (" · the 12 furthest each way" if many else ""))
+    head(f"{what}: each house against its benchmarks", "all its funds together, by fund size · basis points over (green) or under (red)")
     if len(h):
         bars(list(h["House"]), list(h["bps"]), [f"{IN(v):+,.0f} bps" for v in h["bps"]], [GREEN if v > 0 else RED for v in h["bps"]], f"wh_{key}_bar",
              hover=[f"<b>{_esc(r.House)}</b><br>{IN(r.bps):+,.0f} bps · {cr(r.gap_cr)} against its benchmarks" for r in h.itertuples()])
@@ -543,10 +539,10 @@ def changes():
         html('<p class="mu wh-n">A month was not published, so these cover a longer spell: ' + _esc(", ".join(f"{r.House} ({r.Since} to {r.Month})" for r in x.itertuples())) + ".</p>")
     g = t.groupby("Company").agg(cr=("trade_cr", "sum"), up=("trade", lambda s: (s > 0).sum()), dn=("trade", lambda s: (s < 0).sum()), n=("change", SH.total)).sort_values("cr")
     a, b = st.columns(2, gap="large")
-    for col, x, name, colr in ((a, g.tail(12)[::-1], "Most bought", GREEN), (b, g.head(12), "Most sold", RED)):
+    for col, x, name in ((a, g[g["cr"] > 0][::-1], "bought"), (b, g[g["cr"] < 0], "sold")):      # every company, never a top few
         with col:
-            bars([short(i) for i in x.index], list(x["cr"]), list(map(cr, x["cr"])), [colr] * len(x), f"wc_{name}", title=name,
-                 hover=[f"<b>{_esc(short(i))}</b><br>{cr(r.cr)} · {SH.text(r.n, True)} shares<br>{r.up} funds bought, {r.dn} sold" for i, r in x.iterrows()])
+            html(f'<p class="pill-k">Net {name}: {len(x):,} companies</p>')
+            rupee.dataframe(pd.DataFrame({"Company": [short(i) for i in x.index], "Net": x["cr"], "Shares": x["n"], "Funds buying": x["up"], "Funds selling": x["dn"]}), hide_index=True, width="stretch", height=520, key=f"wc_{name}", column_config={"Net": CR, "Shares": QTY})
     s = t.groupby("Sector")["trade_cr"].sum().sort_values(ascending=False)
     s = s[s.abs() > 50]
     head("Money moving between sectors", "net real buying across every house")
@@ -554,14 +550,14 @@ def changes():
     head("New buys and full exits", "a stock a fund did not hold the month before, or no longer holds")
     n = t[t["action"].isin(["New", "Exit"])].assign(Stock=lambda x: x["Company"].map(short), cr=lambda x: x["trade_cr"].abs(), rtg=lambda x: x["BB"].map(c["rating"]).fillna("—"))
     k = st.segmented_control("Show", ["New buys", "Full exits"], default="New buys", key="wc_k") or "New buys"
-    n = n[n["action"] == ("New" if k == "New buys" else "Exit")].sort_values("cr", ascending=False).head(200)
+    n = n[n["action"] == ("New" if k == "New buys" else "Exit")].sort_values("cr", ascending=False)
     table(n, "wc_new", {"Stock": "Stock", "rtg": "Rating", "House": "House", "Fund": "Scheme", "FM": "Manager", "cr": "Size", "change": "Shares", "w": "Weight now"}, {"Size": CR, "Shares": QTY, "Weight now": PCT}, height=420)
     head("Crowded names, and stocks rated Buy that few own", "how many funds hold each stock · few holders and a Buy rating means a story most managers have not heard")
     act = d[["house", "Fund"]].drop_duplicates().shape[0]
     o = d[d["w"] > 0].groupby("Company").agg(BB=("BB", "first"), funds=("Fund", "size"), houses=("house", "nunique"), cr=("held_cr", "sum"), n=("shares", SH.total))
     a, b = st.columns(2, gap="large")
     with a:
-        x = o.sort_values("funds", ascending=False).head(15).reset_index()
+        x = o.sort_values("funds", ascending=False).reset_index()
         rupee.dataframe(pd.DataFrame({"Most owned": x["Company"].map(short), "Funds": x["funds"], "Houses": x["houses"], "Held": x["cr"], "Shares": x["n"], "Rating": x["BB"].map(c["rating"]).fillna("—")}),
                      hide_index=True, width="stretch", column_config={"Held": CR, "Shares": QTY, "Funds": num(help=f"of {act} funds")})
     with b:

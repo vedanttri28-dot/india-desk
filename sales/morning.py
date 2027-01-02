@@ -150,6 +150,6 @@ def panel():
     H.lead(f"{H.many(len(t), 'call')} for today. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
     H.head("Ten calls for today", "the best call at each house · a call moves up when something happened: a new broker rating, results due, a price move or a block deal")
     H.table(t, "mo_ten",
-            {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"},
+            {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme", **H.price_note(t)},
             {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

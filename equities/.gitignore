@@ -11,3 +11,4 @@
 __pycache__/
 *.pyc
 .streamlit/secrets.toml
+/data/cache/closes-*.db

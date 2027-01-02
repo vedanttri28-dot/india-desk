@@ -85,7 +85,7 @@ def calls():
     """The ratings in use, by BB code."""
     c = E.load_coverage()
     c = c.assign(rating=c["rating"].astype(str).str.upper().str.strip())
-    return c.drop_duplicates("ticker").set_index("ticker")[["company", "rating", "cmp", "cmp_date", "tp", "upside", "pe_current"]]
+    return c.drop_duplicates("ticker").set_index("ticker")[["company", "rating", "cmp", "cmp_date", "tp", "upside", "pe_current", "price_note"]]
 
 
 @PC.shared(show_spinner=False, max_entries=2)
@@ -249,7 +249,7 @@ def best_calls(d, c):
     x = d[(d["fits"] == 1) & (d["kind"] != "stand-in") & d["BB"].isin(c.index) & d["aum"].notna()].copy()
     if x.empty:
         return x
-    x["rating"], x["upside"] = x["BB"].map(c["rating"]), x["BB"].map(c["upside"])
+    x["rating"], x["upside"], x["price_note"] = x["BB"].map(c["rating"]), x["BB"].map(c["upside"]), x["BB"].map(c["price_note"] if "price_note" in c else {})
     x = x[(x["rating"].isin(BUY) & (x["upside"] > 0)) | x["rating"].isin(SELL)]
     x = sized(x.reset_index(drop=True))
     x["own_to"] = x["to"]
@@ -312,11 +312,16 @@ def best_today():
     show_calls(x[x["house"] == h].drop_duplicates("Company").head(15), "wh_more")
 
 
+def price_note(x):
+    """One more column for a table of calls, when some price in it is not the newest."""
+    return {"price_note": "Price"} if x["price_note"].fillna("").any() else {}
+
+
 def show_calls(x, key):
     x = x.assign(Stock=x["Company"].map(short), ask=[("Buy " if v > 0 else "Trim ") + f"₹{IN(abs(v)):,.0f} cr" for v in x["ask_cr"]],
                  gb=(x["gap"] * 100).round(), basis=[basis(r) or "the gap to its index" for r in x.itertuples()], last=[last_move(r) for r in x.itertuples()])
     table(x, key, {"House": "House", "Stock": "Stock", "ask": "Size of the call", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside",
-                   "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded", "basis": "Sized by"},
+                   "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded", "basis": "Sized by", **price_note(x)},
           {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY})
     html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "Size of the call" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
 
@@ -331,7 +336,7 @@ def one_stock(d, c, co):
     F, sym = D.forward()
     y = F.loc[sym[co]] if sym.get(co) in F.index else None
     pe = (r["pe_current"], D.vlabel("pe_current") + ", analysts' average") if r is not None and r["pe_current"] > 0 else (y["pe_fwd"], "consensus, next year") if y is not None and y["pe_fwd"] == y["pe_fwd"] else None
-    stat([("Rating", r["rating"] if r is not None else "Not covered", (f"target ₹{IN(r['tp']):,.0f}" + (f" · {r['upside']:+.0f}% from ₹{IN(r['cmp']):,.0f} on {r['cmp_date']}" if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
+    stat([("Rating", r["rating"] if r is not None else "Not covered", (f"target ₹{IN(r['tp']):,.0f}" + (f" · {r['upside']:+.0f}% from ₹{IN(r['cmp']):,.0f} on {r['cmp_date']}" + (f" · {r['price_note']}" if r.get("price_note") else "") if r["upside"] == r["upside"] else "") + (f" · {MK.STALE.lower()}" if MK.odd(r["rating"], r["upside"]) else "")) if r is not None and r["tp"] == r["tp"] else "", "up" if r is not None and r["rating"] in BUY else "dn" if r is not None and r["rating"] in SELL else ""),
           ("Forward P/E", f"{pe[0]:.1f}x" if pe else "—", pe[1] if pe else "no estimate published", ""),
           ("Held by", many(held['house'].nunique(), "house"), f"{many(len(held), 'fund')}, ₹{IN(held['held_cr'].sum()):,.0f} cr", ""),
           ("Shares held", SH.text(SH.total(held["shares"])), "by the funds that print a count", ""),

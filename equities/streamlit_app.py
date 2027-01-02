@@ -44,6 +44,7 @@ except ImportError:                                                            #
     from backports import zstd
 import streamlit as st
 sys.path.append(str(Path(__file__).resolve().parent))
+import fresh
 import wording
 from streamlit.components.v1 import declare_component
 
@@ -63,7 +64,7 @@ LATE = ("data/library.db", "data/ohlc.db", "data/statements.db", "data/long.db")
 
 @st.cache_resource(show_spinner=False)
 def shelf():
-    return {"lock": threading.Lock(), "open": threading.Event(), "late": threading.Event(), "built": None, "code": None, "busy": False, "looked": 0, "tries": {}, "said": "", "done": 0, "all": 1}
+    return {"lock": threading.Lock(), "open": threading.Event(), "late": threading.Event(), "built": None, "code": None, "busy": False, "looked": 0, "tries": {}, "said": "", "done": 0, "all": 1, "turn": threading.Lock(), "priced": 0, "pricing": False}
 
 
 def desk(patience=1.2):
@@ -77,11 +78,34 @@ def desk(patience=1.2):
         if not H["busy"] and (not H["open"].is_set() or time.time() - H["looked"] > EVERY) and time.time() - H["looked"] > 20:
             H.update(busy=True, looked=time.time())
             threading.Thread(target=bring, args=(H, man), daemon=True).start()
-    return H if H["open"].wait(patience) else None
+    if H["open"].wait(patience):
+        with H["lock"]:
+            go = not H["pricing"] and not H["busy"] and time.time() - H["priced"] > 600
+            if go:
+                H.update(pricing=True, priced=time.time())
+        if go:
+            threading.Thread(target=reprice, args=(H,), daemon=True).start()
+        return H
+    return None
+
+
+def reprice(H):
+    """Look for a newer close than the pages show, and put it under them (fresh.py)."""
+    try:
+        H["late"].wait(240)
+        with H["turn"]:
+            if H["open"].is_set():
+                fresh.renew(sys.modules["server"])
+                give_back()
+    except Exception:                                                          # the pages keep the closes they have, each with its day
+        traceback.print_exc()
+    finally:
+        H["pricing"] = False
 
 
 def bring(H, man):
     """Fetch, open, and only then let go of the old. From cold the first page does not wait for the big files it does not need."""
+    turn = False
     try:
         cold = not H["open"].is_set()
         if cold:                                                               # nobody is shown the old figures any more: let go of them before the new ones are fetched, not after (27 Dec 2026: 500 MB less at the worst moment)
@@ -107,6 +131,8 @@ def bring(H, man):
         if cold:
             H["late"].clear()
         else:
+            H["turn"].acquire()                                                # never while newer closes are being worked in
+            turn = True
             H["open"].clear()                                                  # a few seconds in which the page says that new figures are being opened
         shut(H)
         place(new, first if cold else [*first, *late])
@@ -124,6 +150,8 @@ def bring(H, man):
         H["said"] = "The figures could not be fetched just now. Trying again." if not H["open"].is_set() else ""
         print("figures not taken:", type(e).__name__, str(e)[:200], flush=True)
     finally:
+        if turn:
+            H["turn"].release()
         shutil.rmtree(HERE / "next", ignore_errors=True)
         give_back()
         H["busy"] = False
@@ -280,8 +308,10 @@ def opened(H, man):
         def connect(db, *a, **k):
             if str(db).split("?")[0].endswith(tuple(LATE)):
                 shelf_.get("late").wait(240)
-            return sqlite3.real(db, *a, **k)
+            return fresh.over(sqlite3.real(db, *a, **k), db)
         sqlite3.connect = connect
+    fresh.reset()
+    H["priced"] = 0
     shelf_.update(late=H["late"])
     import server
     import markets
@@ -292,7 +322,7 @@ def opened(H, man):
     def status(con, t):
         px = today.one(con, "SELECT max(date) FROM price_daily WHERE kind = 'stock'")
         old = not px or (t.date() - today.date.fromisoformat(px)).days > 5
-        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old else [], "updated": built, "prices": px and today.day(px, False)}
+        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old else [], "updated": built, "prices": px and today.day(px), "newer": bool(fresh.day()[1])}
     today.status = status
     markets.BING = False                                                       # Bing's feed and Yahoo's live prices are for one person's own reading, so they stay on the owner's PC; publishers' own feeds are open to all
     markets.one_quote = markets.bars = lambda *a, **k: None

@@ -394,7 +394,7 @@ def table():
     pick = st.pills("Show", ["Buy", "Accumulate", "Hold", "Reduce", "Sell", MK.STALE], selection_mode="multi", key="rt_show", label_visibility="collapsed")
     t = t.assign(newest=pd.to_datetime(t["newest"], errors="coerce") if "newest" in t else pd.NaT, rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=MK.notes(t.assign(rating=r)))
     if pick:
-        t = t[t["rating"].isin(pick) | (t["note"].isin(pick))]
+        t = t[t["rating"].isin(pick) | (t["note"].str.startswith(MK.STALE) & (MK.STALE in pick))]
     cols = {"company": "Company", "ticker": "BB code", "rated_sector": "Sector", "rating": "Rating", "brokers": "Brokers", "buys": "Buy", "holds": "Hold", "sells": "Sell", "cmp": "CMP", "cmp_date": "Price date", "tp": "Target",
             "tp_median": "Median target", "tp_high": "Highest", "tp_low": "Lowest", "upside": "Upside", "rated_on": "As of", "newest": "Newest broker call", "analyst": "Analyst", "link": "Report", "note": "Note"}
     cols = {k: v for k, v in cols.items() if k in t and (t[k].notna() & (t[k].astype(str) != "")).any()}
@@ -411,7 +411,9 @@ def brokers(bb, name):
     v = named(bb) if source() == STREET else []
     if not v:
         return
-    now = (MK.read()["close"].get(MK.codes().get(bb)) or [None])[0]
+    i = MK.codes().get(bb)
+    now = (MK.read()["close"].get(i) or [None])[0]
+    now = now and now / MK.read().get("cut", {}).get(i, 1)                     # targets set before a split are on the old share count
     st.markdown(f'<div class="lp-sec"><h3>What each broker last said on {name}</h3><span class="m">read from public headlines of the last year, not checked against the reports</span></div>', unsafe_allow_html=True)
     rupee.dataframe(pd.DataFrame([{"Broker": x["broker"], "Rating": x["rating"] or "", "Target": x["target"], "Upside": (x["target"] / now - 1) * 100 if x["target"] and now else None, "Date": pd.Timestamp(x["on"]),
                                 "Headline": x["url"]} for x in v]), hide_index=True, width="stretch", key="rt_named",

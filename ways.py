@@ -9,8 +9,8 @@ import signin
 
 CSS = """div{position:fixed;right:132px;bottom:max(14px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:8px}button{height:40px;padding:0 16px;border-radius:8px;border:1px solid #0b1f3a;background:#0b1f3a;color:#fff;
 font:600 15px Archivo,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgb(0 0 0/.25)}button:hover{background:#1b3354}button:focus-visible{outline:2px solid #0b1f3a;outline-offset:3px}.out{background:#fdfbf7;color:#1f1b16;border-color:#cfc8ba}.out:hover{background:#efe9df}
-.equities .out,.sales{display:none}.sales.tabs{display:flex}@media(min-width:1100px){.equities.in{display:none}}@media(max-width:1099px){.equities .out{display:block}}
-@media(max-width:760px){.sales{display:flex}.sales:not(.tabs) .out{display:none}div{right:auto;left:12px}button{padding:0 14px;height:44px}.equities{bottom:calc(74px + env(safe-area-inset-bottom))}}"""
+.equities .out,.sales{display:none}@media(min-width:1100px){.equities.in{display:none}}@media(max-width:1099px){.equities .out{display:block}}
+@media(max-width:760px){.sales:not(.tabs){display:flex}.sales:not(.tabs) .out{display:none}div{right:auto;left:12px}button{padding:0 14px;height:44px}.equities{bottom:calc(74px + env(safe-area-inset-bottom))}}"""
 SIDE = """<style>.st-key-signed{padding-bottom:6px}.st-key-signed p{font-size:14px}.st-key-signed button{min-height:36px}.st-key-to_home{margin-bottom:10px}.st-key-to_home button{min-height:40px;justify-content:flex-start}</style>"""
 JS = """export default function (c) {
   const out = c.parentElement.querySelector(".out"), b = out.parentElement, home = b.lastElementChild, want = c.data.stock; b.className = c.data.at; home.onclick = () => c.setTriggerValue("home", true); out.onclick = () => c.setTriggerValue("out", true); out.title = "Signed in as " + c.data.who;
@@ -42,17 +42,19 @@ def add(at, home):
     way = st.components.v2.component("way_home", html='<div><button class="out">Log out</button><button>Home screen</button></div>', css=CSS, js=JS)
     with st.container(key="way"):
         did = way(key="way_home", data={"at": at + (" tabs" if at == "sales" and st.query_params.get("provider", "home") == "home" else ""), "stock": stock, "who": signin.who(at)}, on_home_change=lambda: None, on_out_change=lambda: None)
-    left = back = False
+    left, back = False, st.session_state.get("go_home", False)
+    out = st.session_state.get("go_out", False)
+    st.session_state.update(go_home=False, go_out=False)
     if at == "sales":
         import editor
         editor.KEEP = tuple(dict.fromkeys((*editor.KEEP, signin.KEY, "left")))      # Sales forgets everything else when the fund house changes
         with st.sidebar, st.container(key="to_home"):
-            back = st.button("Home screen", key="go_front", icon=":material/arrow_back:", help="Back to the first page, to choose Equities or Sales", width="stretch")
+            back = back | st.button("Home screen", key="go_front", icon=":material/arrow_back:", help="Back to the first page, to choose Equities or Sales", width="stretch")
         with st.sidebar, st.container(key="signed"):
             st.html(SIDE)
             st.markdown(f"Signed in as {signin.who(at)}")
             left = st.button("Log out", key="log_out")
-    left = left or did.out
+    left = left or out or did.out
     if left:
         signin.out()
     if left or back or did.home:

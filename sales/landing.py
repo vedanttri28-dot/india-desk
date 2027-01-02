@@ -576,6 +576,11 @@ def _roster(key, _mtime):
 @st.dialog("Month log", width="large")
 def month_log(key):
     """Every month on file for one house. Drawn only when it is opened, so 45 closed logs cost the page nothing."""
+    if key not in PC.PROVIDERS:                          # a house with no month yet is not open as a provider
+        from providers.amc_registry import AMCS
+        st.markdown(f"**{AMCS[key]['name']}**")
+        st.markdown("No month is on file yet, so there is nothing to list." + (" Add one with Upload files and it will show here." if ED.admin() else ""))
+        return
     ms, s = DK.months_status(key, PC.PROVIDERS[key]["data"]), house_stats(key, _mtime(key))
     st.markdown(f"**{PC.PROVIDERS[key]['name']}** · {_due(s['last'])}")
     if ms.empty:
@@ -706,6 +711,10 @@ def _render():
     now = pd.Timestamp.now(tz="Asia/Kolkata")
     html(f'<div class="lp-top"><div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span> · <span class="dk-clock">{now:%H:%M}</span> IST{MK.asof()}</div></div>')
     with st.container(key="top_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
+        if "go_home" in ss:                              # set by the app around this page (ways.py), which knows the first page
+            with st.container(key="top_home", horizontal=True, width="content", gap="xsmall"):
+                st.button("Home screen", key="top_go_home", icon=":material/arrow_back:", help="Back to the first page, to choose Equities or Sales", on_click=lambda: ss.update(go_home=True))
+                st.button("Log out", key="top_go_out", on_click=lambda: ss.update(go_out=True))
         with st.container(key="top_nav", horizontal=True, gap=None):
             for k, t in VIEWS.items():
                 if k == "log" and not (ED.person() or ED.people()):    # nobody can sign in here, so nobody could open it

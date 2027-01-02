@@ -633,6 +633,9 @@ table.cs tr.cs-sec td .gd {{ font-family: var(--serif); font-size: 1rem; }}
 .st-key-top_head {{ background: rgba(246,243,236,.97) !important; backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4); }}
 .st-key-top_nav {{ position: relative; }}
+.stApp div.st-key-top_head > div:has(.st-key-top_home) {{ flex: none !important; width: auto !important; }} .st-key-top_home button {{ min-height: 38px !important; padding: 0 12px !important; white-space: nowrap; }} .st-key-top_home button p {{ font-size: .9rem !important; font-weight: 600 !important; }}
+@media (max-width:1500px) {{ .stApp div.st-key-top_head > div:has(.st-key-top_home) {{ flex: 1 0 100% !important; order: -1; padding-top: 8px; }} }}
+@media (max-width:1000px) {{ .stApp div.st-key-top_head > div:has(.st-key-top_home) {{ padding-left: 16px; }} }}
 .stApp div.st-key-top_head div.st-key-top_nav .stButton button {{ padding: 10px 11px !important; }}
 /* thirteen tabs on one line from a small laptop upwards */
 @media (min-width:1001px) {{ .st-key-top_head > div:has(.st-key-top_nav) {{ flex: 1 1 0 !important; min-width: 0; }} .stApp div.st-key-top_head div.st-key-top_nav .stButton button {{ padding: 10px clamp(4px, calc(1.25vw - 10px), 7.5px) !important; }} .stApp div.st-key-top_head div.st-key-top_nav .stButton button p {{ font-size: clamp(12px, calc(4px + .62vw), 12.8px) !important; }} }}

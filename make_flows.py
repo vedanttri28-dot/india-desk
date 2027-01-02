@@ -8,6 +8,23 @@ import together
 SMALL = 5                                                          # crore: a smaller trade cannot be seen in the picture
 
 
+def outside():
+    """What the equity funds of the mutual fund houses keep outside Indian shares: cash, bonds, foreign shares, futures margin. One free finding, shown before the username."""
+    import pandas as pd
+    import provider_ctx as PC
+    L = []
+    for h, p in PC.PROVIDERS.items():
+        f = f"data/{h}/fund_factsheet.csv"
+        if p.get("kind", "AMC") == "AMC" and os.path.exists(f):
+            x = pd.read_csv(f)
+            L.append(x.assign(h=p.get("short") or p["name"], m=pd.to_datetime(x["Month"], format="%b %Y")))
+    d = pd.concat(L).dropna(subset=["AUM_mn", "Equity_pct"])
+    d = d[(d["m"] == d["m"].max()) & (d["Classification"] == "Equity")]
+    d = d.assign(cr=d["AUM_mn"] / 10, out=d["AUM_mn"] / 10 * (100 - d["Equity_pct"]).clip(0, 100) / 100)
+    g = d.groupby("h")[["out", "cr"]].sum().sort_values("out", ascending=False)
+    return {"month": d["m"].max().strftime("%b %Y"), "funds": len(d), "houses": len(g), "cr": round(d["cr"].sum()), "out": round(d["out"].sum()), "top": [[h, round(r.out), round(100 * r.out / r.cr, 1)] for h, r in g.head(5).iterrows()]}
+
+
 def make():
     import pandas as pd
     import provider_ctx as PC
@@ -34,6 +51,7 @@ def make():
     first = x[(pd.PeriodIndex(x["Month"], freq="M") - 1).strftime("%Y-%m") != x["Since"]].groupby("house")["Since"].min()      # a month was not published: these trades cover longer
     return {"month": d.groupby("house")["Month"].max().mode()[0],
             "houses": [[h, name(h), first.get(h, "")] for h in houses],
+            "outside": outside(),
             "stocks": [[isin[c], W.short(c), c] for c in stocks],
             "sums": [[full["house"].get(h, [0] * 5) for h in houses], [full["Company"].get(c, [0] * 5) for c in stocks]], "moved": moved,      # bought, sold, how many bought, how many sold, net
             "trades": [[h_at[r.house], s_at[r.Company], round(r.trade_cr)] for r in g.itertuples()]}

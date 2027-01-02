@@ -4,22 +4,22 @@ import {WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, InstancedBufferGeo
 
 const FOV = 30, MAX = 160, PLAY = 12000;                            // after this long without a hand on it, the picture rests and costs nothing
 
-function studio(renderer) {                                        // what the metal reflects: a dark room with long strip lights
+function studio(renderer) {                                        // what the ribbons reflect: a bright room with soft strip lights
   const s = new Scene(), g = new PlaneGeometry(1, 1), lamp = (x, y, z, w, h, c, k) => { const m = new Mesh(g, new MeshBasicMaterial({color: new Color(c).multiplyScalar(k), side: DoubleSide})); m.position.set(x, y, z); m.scale.set(w, h, 1); m.lookAt(0, 0, 0); s.add(m); };
-  s.background = new Color("#08090a");
-  lamp(0, 9, 4, 16, 2.2, "#fff4e2", 9); lamp(-10, 1, 5, 1.6, 12, "#ffffff", 6); lamp(10, 3, 3, 2.4, 9, "#dfe9ff", 5); lamp(2, -8, 6, 14, 1.2, "#ffe2b8", 3); lamp(0, 2, 12, 5, 1, "#ffffff", 5);
+  s.background = new Color("#cfd3da");
+  lamp(0, 9, 4, 16, 2.2, "#ffffff", 4); lamp(-10, 1, 5, 1.6, 12, "#ffffff", 6); lamp(10, 3, 3, 2.4, 9, "#dfe9ff", 5); lamp(2, -8, 6, 14, 1.2, "#ffffff", 2); lamp(0, 2, 12, 5, 1, "#ffffff", 5);
   const p = new PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
 }
 
 export async function make(canvas, giveup) {
   const renderer = new WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true});
-  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = .72;
+  renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 10, 9000), group = new Group(); scene.add(group); scene.environment = studio(renderer);
-  const sun = new DirectionalLight("#fff1da", 1.4); sun.position.set(-.4, 1, .8); scene.add(sun);
+  const sun = new DirectionalLight("#ffffff", 1.6); sun.position.set(-.4, 1, .8); scene.add(sun);
   const geo = new InstancedBufferGeometry(), strip = new PlaneGeometry(1, 1, 96, 4); geo.index = strip.index; geo.attributes.position = strip.attributes.position; geo.attributes.normal = strip.attributes.normal; geo.attributes.uv = strip.attributes.uv;
   const A = {}; for (const [k, n] of [["iFrom", 4], ["iTo", 4], ["iKind", 4], ["iLit", 1]]) { A[k] = new InstancedBufferAttribute(new Float32Array(MAX * n), n); geo.setAttribute(k, A[k]); }
   const U = {uX: {value: [0, 1]}, uD: {value: 1000}, uMix: {value: 1}, uTime: {value: 0}, uGrow: {value: 0}};
-  const mat = new MeshStandardMaterial({metalness: 1, roughness: .46, side: DoubleSide});
+  const mat = new MeshStandardMaterial({metalness: .25, roughness: .42, side: DoubleSide});
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = `attribute vec4 iFrom; attribute vec4 iTo; attribute vec4 iKind; attribute float iLit;
@@ -33,7 +33,7 @@ export async function make(canvas, giveup) {
       .replace("#include <begin_vertex>", `vec3 transformed = mid(t, q) + across * side * q.z * .5; vT = t; vS = side; vKind = iKind; vLit = iLit;`);
     s.fragmentShader = `uniform float uTime; uniform float uGrow; varying float vT; varying float vS; varying vec4 vKind; varying float vLit;\n` + s.fragmentShader
       .replace("#include <color_fragment>", `float way = vKind.x > 0. ? 1. - vT : vT; if (way > uGrow) discard;       // a purchase grows from the house, a sale from the stock
-        diffuseColor.rgb = vKind.x > 0. ? vec3(.13, .46, .29) : vec3(.60, .17, .16); diffuseColor.rgb *= mix(.09, 1., vLit);`)
+        diffuseColor.rgb = vKind.x > 0. ? vec3(.045, .30, .15) : vec3(.52, .075, .06); diffuseColor.rgb = mix(vec3(.80, .78, .72), diffuseColor.rgb, vLit);`)
       .replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness + .018 * sin(vS * 23. + vKind.y * 40.) + .012 * sin(vS * 61. + vKind.y * 9.);`)                                              // brushed along its length
       .replace("#include <emissivemap_fragment>", `float run = fract(way * 1.1 - uTime * (.07 + .04 * vKind.y) + vKind.y * 7.), glint = smoothstep(.72, .93, run) * (1. - smoothstep(.93, 1., run)); glint *= glint * (1. - vS * vS * .7);
         totalEmissiveRadiance += (vKind.x > 0. ? vec3(.30, .72, .50) : vec3(.92, .42, .38)) * glint * .16 * vLit;`);
@@ -44,7 +44,7 @@ export async function make(canvas, giveup) {
   const v = new Vector3(), ease = t => 1 - (1 - t) ** 4;
   function size(w, h) {
     W = w; H = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, rate)); renderer.setSize(W, H, false);
-    const d = H / 2 / Math.tan(FOV * Math.PI / 360); U.uD.value = d; cam.aspect = W / H; cam.position.set(0, 0, d); cam.near = d * .1; cam.far = d * 3; cam.updateProjectionMatrix(); scene.fog = new Fog("#0b0c0e", d * .96, d * 1.32);
+    const d = H / 2 / Math.tan(FOV * Math.PI / 360); U.uD.value = d; cam.aspect = W / H; cam.position.set(0, 0, d); cam.near = d * .1; cam.far = d * 3; cam.updateProjectionMatrix(); scene.fog = new Fog("#f6f3ec", d * .96, d * 1.32);
   }
   function frame(t) {
     raf = 0; if (gone) return;

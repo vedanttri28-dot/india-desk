@@ -55,7 +55,7 @@ class Together(unittest.TestCase):
         self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
         import provider_ctx as PC
         self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
-        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved"}, {3}))          # and no rating
+        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved", "outside"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
 
     def test_front_page_totals_are_those_of_what_changed(self):
@@ -136,6 +136,21 @@ class Together(unittest.TestCase):
         self.assertIn(__import__("signin").NO, " ".join(str(x.proto.body) for x in t.get("html")))
         say(" SALES ")
         self.assertEqual(([x.value for x in t.markdown], len(t.text_input), len(t.exception)), (["in as sales"], 0, 0))
+
+    def test_the_free_panel_gives_one_finding_and_names_the_rest(self):
+        import json
+        import signin as S
+        d = json.load(open(os.path.join(HERE, "flows.json"), encoding="utf-8"))
+        o = d["outside"]
+        self.assertTrue(o["funds"] > 300 and 0 < o["out"] < o["cr"] * .2 and len(o["top"]) == 5 and sum(t[1] for t in o["top"]) < o["out"])
+        self.assertEqual([S.rupees(n) for n in (5, 1234, 123456, 12345678)], ["5", "1,234", "1,23,456", "1,23,45,678"])
+        for half in S.LOOK:
+            page = S.free(half)
+            self.assertIn("Log in to see the rest", page)
+            self.assertEqual(page.count("<li"), len(S.finding(half)[2]))
+            self.assertTrue(all(x in page for x in S.REST[half]))
+        self.assertFalse([h[1] for h in d["houses"] if h[1] in S.free("sales") and h[1] not in {t[0] for t in o["top"]}])      # no other house is named for free
+        self.assertFalse([s[1] for s in d["stocks"] if len(s[1]) > 5 and s[1] in S.free("equities")])
 
 
 if __name__ == "__main__":

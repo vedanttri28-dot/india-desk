@@ -16,6 +16,8 @@ APP = os.path.join(ROOT, "app.py")
 
 
 def run(qp=None, timeout=900):
+    for m in ("signin", "doors"):                # the What changed page loads the joined app's front; these tests open Sales by itself
+        sys.modules.pop(m, None)
     at = AppTest.from_file(APP, default_timeout=timeout)
     for k, v in (qp or {}).items():
         at.query_params[k] = v
@@ -122,7 +124,7 @@ class Gate(unittest.TestCase):
         self.assertEqual({p.to_period("M") for p in pd.to_datetime(d["Date"], dayfirst=True)}, {months[0]})
 
     def test_every_home_view(self):
-        for view in ("call", "results", "log", "managers", "changes", "markets", "impact", "ask"):
+        for view in ("call", "results", "log", "managers", "changes", "markets", "impact", "ask", "file"):
             with self.subTest(view):
                 at = run({"provider": "home", "view": view})
                 self.assertFalse(at.exception, at.exception)

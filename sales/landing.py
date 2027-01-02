@@ -689,7 +689,7 @@ def _waiting_cards(keys):
                 month_buttons(k)
 
 
-VIEWS = {"houses": "Fund houses", "call": "Who to call", "street": "Broker views", "ask": "Ask", "managers": "Managers & funds", "navs": "NAVs", "results": "Result season", "changes": "What changed", "history": "History", "markets": "Markets & news", "impact": "News impact", "desk": "Ratings desk", "log": "My calls"}
+VIEWS = {"houses": "Fund houses", "call": "Who to call", "street": "Broker views", "ask": "Ask", "managers": "Managers & funds", "navs": "NAVs", "results": "Result season", "changes": "What changed", "history": "History", "markets": "Markets & news", "impact": "News impact", "desk": "Ratings desk", "file": "Read a file", "log": "My calls"}
 
 
 def _view(v):
@@ -771,6 +771,9 @@ def _render():
     elif v == "results":
         import season
         season.season(by_size)
+    elif v == "file":
+        import filereader
+        filereader.page()
     elif v == "log":
         import calllog
         calllog.page()

@@ -308,6 +308,8 @@ def prices(con, U):
     ix = []
     for name in dict.fromkeys(["Nifty 50", "Nifty 500", *M.SECTORS, *M.SIZES]):
         r = con.execute("SELECT date, close FROM index_daily WHERE index_name = ? AND close > 0 ORDER BY date DESC LIMIT 44", (name,)).fetchall()
+        more = con.execute("SELECT date, close FROM price_daily WHERE entity = ? AND close > 0 AND date > ? ORDER BY date DESC", (M.LEAD[name], r[0][0])).fetchall() if r and name in M.LEAD else []
+        r = more + r                                                               # NSE's index file comes out in the evening: until then these two stand on the close the shares' source gives
         if len(r) > 21:
             ix.append({"key": "x:" + name, "name": name, "last": r[0][1], "chg": round(100 * (r[0][1] / r[1][1] - 1), 2), "month": month([x[0] for x in r[::-1]], [x[1] for x in r[::-1]]), "at": r[0][0], "line": [x[1] for x in r[::-1]]})
     return {"shares": sh, "goods": g.get("Energy", []) + g.get("Metals", []) + g.get("Crops", []), "india": g.get("India", []), "nse": ix, "world": g.get("Americas", []) + g.get("Europe", []) + g.get("Asia", []), "money": g.get("Currencies", []) + g.get("Rates", []), "at": w["at"], "live": M.LIVE.every < 1e8}
@@ -367,7 +369,8 @@ def board(con, key, more=()):
         q = q and {**q, **now.get(q["id"], {})}
         g1[k] = {"name": S[k][1], "group": S[k][2], "force": S[k][4], "up": S[k][7], "down": S[k][8], "n": used[k], "line": F[S[k][4]]["line"] if S[k][4] else None, "gauge": q, "shares": r[k]}
     v = R.versus(con, key)
-    return {"found": True, "prices": px, "fresh": now, "bench": R.P.LEVEL.get(v["bench"]["name"], v["bench"]["name"]), "news": news, "subjects": g1, "groups": [g for g in GROUPS if any(v["group"] == g for v in g1.values())], "ind": india(con), "wide": {s: [T.SECTORS.get(s, T.clean(s)), mem[s]] for s in {w for x in news for w in x["wide"]}},
+    bench = R.P.LEVEL.get(v["bench"]["name"], v["bench"]["name"])
+    return {"found": True, "one": M.now_(con, {i: (u[2], u[3]) for i, u in U.items()}, bench), "prices": px, "fresh": now, "bench": bench, "news": news, "subjects": g1, "groups": [g for g in GROUPS if any(v["group"] == g for v in g1.values())], "ind": india(con), "wide": {s: [T.SECTORS.get(s, T.clean(s)), mem[s]] for s in {w for x in news for w in x["wide"]}},
             "people": {i: [u[0], u[1], u[2], u[3], u[5]] for i, u in U.items()}, "late": late, "days": DAYS, "at": T.now().isoformat(timespec="minutes"), "papers": sorted({x["source"] for x in news}),
             "src": {"px": ["Shares and Indian indices", "NSE closing prices" + ("; today's share prices from Yahoo Finance, up to 15 minutes late" if any(s["live"] for s in px["shares"]) else ""), "https://www.nseindia.com/all-reports", "filed"], "out": ["Commodities, currencies and world indices", "Yahoo Finance, up to 15 minutes late" if M.LIVE.every < 1e8 else "Yahoo Finance, last close", "https://finance.yahoo.com", "outside"]}}
 

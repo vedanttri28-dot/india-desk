@@ -3,7 +3,7 @@
    figures other pages already load; nothing is computed on this page and nothing is stored outside this browser. */
 "use strict";
 {
-const {ls} = kit, sg = v => v > 0 ? "+" : v < 0 ? "−" : "", one = v => `${sg(v)}${Math.abs(v)}`;
+const {ls} = kit, sg = v => v > 0 ? "+" : v < 0 ? "−" : "", one = v => `${sg(v)}${Math.abs(v)}`, pc2 = v => `${sg(v)}${Math.abs(v).toFixed(2)}%`;
 const SEC = {"My day": "day", Timeline: "time", "Look up": "look", "My fund": "fund", Decide: "deal", Companies: "co", Rivals: "riv", Market: "mkt", Records: "rec"}, ICON = {"My day": "n_today", Timeline: "trend", "Look up": "n_library", "My fund": "n_fund", Decide: "n_trade", Companies: "n_file", Rivals: "n_houses", Market: "n_markets", Records: "n_score"};
 
 window.homePart = get => ({
@@ -25,9 +25,9 @@ window.homePart = get => ({
 
   get hmTiles() {
     const f = this.pg.fund, n = this.pg.next, c = this.hmC, m = this.bd.find(r => /NIFTY50$/.test(r.key)) || this.bd[0], D = this.dks;
-    const y = this.pg.day, W = this.insW, me = x => W ? W[x[0]]?.[0] || 0 : x[5], t = y && y.rows.filter(x => x[17] === y.at && x[6] != null).reduce((s, x) => s + me(x) * x[6] / 100, 0);
+    const y = this.pg.day, W = this.insW, me = x => W ? W[x[0]]?.[0] || 0 : x[5], t = this.lqf;
     return [
-      {k: "day", name: "Start my day", icon: "n_today", now: y ? `Fund ${one(+t.toFixed(2))}% on ${y.weekday}` : "What changed since you last looked"},
+      {k: "day", name: "Start my day", icon: "n_today", now: t ? `Fund ${pc2(t[0])}, ${this.lqs}` : "What changed since you last looked"},
       {k: "fund", name: "Check my fund", icon: "n_fund", now: f?.now?.gap != null ? `${one(f.now.gap)} points since ${f.now.from.replace(/ \d{4}$/, "")}` : "Benchmark, risk, results, alerts"},
       {k: "time", name: "See my timeline", icon: "trend", now: "Every bet, beside a rival's"},
       {k: "deal", name: "Decide a trade", icon: "n_trade", now: n?.ask?.length ? `${n.ask.length} questions to settle` : "Buy, sell, compare, try out"},
@@ -41,10 +41,10 @@ window.homePart = get => ({
     const f = this.pg.fund, n = this.pg.next, s = this.pg.season, sh = this.pg.ship, y = this.pg.day, c = this.hmC, S = c?.symbol || "a company", i = c?.isin || "", go = (...a) => () => this.to(...a);
     const risk = f?.risky?.[0], A = (this.al?.rows || []).filter(a => this.isOpen(a)), hi = A.filter(a => a.level === "High").length, md = A.filter(a => a.level === "Medium").length;
     const near = this.bd.slice(0, 4).map(r => `${r.name} ${this.chg(r)}`).join(", "), top = (n?.build || []).filter(r => r.way > 0).slice(0, 3).map(r => this.coName(r.symbol)).join(", ");
-    const W = this.insW, me = x => W ? W[x[0]]?.[0] || 0 : x[5], M = (y?.rows || []).filter(x => x[17] === y.at && x[6] != null && me(x) > 0).sort((a, b) => Math.abs(me(b) * b[6]) - Math.abs(me(a) * a[6])), pt = x => `${x[2]} ${x[6] < 0 ? "fell" : "rose"} ${Math.abs(x[6]).toFixed(1)}%`, day0 = y ? M.reduce((t, x) => t + me(x) * x[6] / 100, 0) : null, st = (y?.stories || []).filter(x => x.mine.length), rv = y?.rivals || [], DID = {N: "bought into", X: "sold all its", A: "added to", T: "cut"}, w = "Reading last night's figures.";
+    const W = this.insW, me = x => W ? W[x[0]]?.[0] || 0 : x[5], M = (y?.rows || []).filter(x => x[17] === y.at && x[6] != null && me(x) > 0).sort((a, b) => Math.abs(me(b) * b[6]) - Math.abs(me(a) * a[6])), pt = x => `${x[2]} ${x[6] < 0 ? "fell" : "rose"} ${Math.abs(x[6]).toFixed(1)}%`, day0 = this.lqf, st = (y?.stories || []).filter(x => x.mine.length), rv = y?.rivals || [], DID = {N: "bought into", X: "sold all its", A: "added to", T: "cut"}, w = "Reading last night's figures.";
     return {
       day: [
-        ["What moved my fund, and why?", M[0] ? `The fund moved ${one(+day0.toFixed(2))}% on ${y.weekday}. ${pt(M[0])}${M[0][13] ? `: ${M[0][13].text.replace(/[.?!]+$/, "")}` : ", and nothing filed or printed explains it"}.` : y ? "No prices for your shares yet." : w, go("moved")],
+        ["What moved my fund, and why?", M[0] ? `${day0 ? `The fund moved ${pc2(day0[0])}, ${this.lqs}. ` : ""}${pt(M[0])}${M[0][13] ? `: ${M[0][13].text.replace(/[.?!]+$/, "")}` : ", and nothing filed or printed explains it"}.` : y ? "No prices for your shares yet." : w, go("moved")],
         ["What has the market not joined up yet?", st[0]?.title || (y ? "No story touches your shares today." : w), st[0] ? go("gaps", "s", st[0].id) : go("gaps")],
         ["Is there another one?", st[1]?.title || (y ? "Every story, with the case against it." : w), st[1] ? go("gaps", "s", st[1].id) : go("gaps")],
         ["What should I buy, hold back on or sell?", "Six questions answered for every company, from results, price, news, chart and other funds.", go("read")],

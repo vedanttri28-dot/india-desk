@@ -581,7 +581,7 @@ function desk1(d, o) {                                 // the arithmetic every p
   const reach = n => { const S1 = new Set(n.named); n.seg.forEach(s => (bySeg[s] || []).forEach(i => S1.add(i))); n.wide.forEach(s => d.wide[s][1].forEach(i => S1.add(i))); n.subj.forEach(([k]) => Object.keys(d.subjects[k]?.shares || {}).forEach(i => S1.add(i))); return [...S1].filter(i => me(i) > 0); };
   for (const n of d.news) { n.hit = reach(n); n.w = sum(n.hit.map(me)); const [k, s] = n.subj.find(x => x[1] && d.subjects[x[0]]) || []; n.eff = k ? feel(k, s) : null; }
   const now = k => { const g = d.subjects[k].gauge, L = d.news.filter(n => n.subj.some(x => x[0] === k && x[1])), bal = sum(L.map(n => n.subj.find(x => x[0] === k)[1])), f = k === "rupee" ? -1 : 1; return g && g.m1 != null && Math.abs(g.m1) >= (g.pts ? .1 : 1) ? {s: Math.sign(g.m1) * f, by: "price"} : Math.abs(bal) >= 2 && Math.abs(bal) * 3 >= L.length ? {s: Math.sign(bal), by: "news", n: Math.abs(bal), of: L.length} : {s: 0}; };
-  return {me, bm, held, px, bySeg, feel, now, P};
+  return {me, bm, held, px, bySeg, feel, now, P, f: o.f, W};
 }
 const arrow = (v, t) => `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : "mut"}">${v > 0 ? "▲" : v < 0 ? "▼" : "●"} ${t}</span>`;
 const effect = (n, X) => n.eff && n.eff.up + n.eff.down >= .05 ? [n.eff.up >= .05 ? arrow(1, `helps ${num(n.eff.up)}%`) : "", n.eff.down >= .05 ? arrow(-1, `hurts ${num(n.eff.down)}%`) : ""].filter(Boolean).join(" ") + ` <span class="mut">of your fund</span>` : n.w >= .05 ? `<span class="mut">Reaches ${num(n.w)}% of your fund${fw()}</span>` : "";
@@ -662,5 +662,9 @@ window.insightPart = get => ({
   },
   hist(d) { const t = this.trl; if (t.i + d >= 0 && t.i + d < t.a.length) d < 0 ? history.back() : history.forward(); },
 });
-window.INS = {rv, plusOf, kin, WT, fwt, fw, fwh, race, didOver, SAYFILES, level, $, $$, esc, none, num, sg, pc, big, tone, pct, mon, day, by, sum, plur, list, use, link, FILE, sh, srcs, more, seg, chips, tg, pick, box, table, heat, fc, empty, asked, ask, S, put, VIEW, plot, PLOT, ctag, vtag, own, quote, sorters, typed, earned, total, spanOf, nameIn, DID, didCls, spark, desk1, arrow, effect, news1, moved1, UNIT, GO, SUBJ, DEEP, clock, cap1};      // for india.js, case.js, times.js and ahead.js
+const oneDay = (q, W) => {                               // markets.py one_day, for a list kept in this browser: weight times move, cash not moving
+  if (!q || !W) return q?.mine || null; let s = 0, seen = 0, all = 0; for (const [i, w] of Object.entries(W)) if (w[0] > 0) { all += w[0]; if (q.rows[i]) { s += w[0] * q.rows[i][1] / 100; seen += w[0]; } }
+  return seen ? [+(s * all / seen).toFixed(2), 100 * seen / all] : null;
+};
+window.INS = {oneDay, rv, plusOf, kin, WT, fwt, fw, fwh, race, didOver, SAYFILES, level, $, $$, esc, none, num, sg, pc, big, tone, pct, mon, day, by, sum, plur, list, use, link, FILE, sh, srcs, more, seg, chips, tg, pick, box, table, heat, fc, empty, asked, ask, S, put, VIEW, plot, PLOT, ctag, vtag, own, quote, sorters, typed, earned, total, spanOf, nameIn, DID, didCls, spark, desk1, arrow, effect, news1, moved1, UNIT, GO, SUBJ, DEEP, clock, cap1};      // for india.js, case.js, times.js and ahead.js
 }

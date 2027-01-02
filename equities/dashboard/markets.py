@@ -295,16 +295,40 @@ SHARE = Shares()
 shares = SHARE.get
 
 
-def now_(con, U):
-    """The newest prices, and what they do to one fund and its benchmark. U: isin -> (weight in the benchmark, weight in the fund), in percent."""
+LEAD = {"Nifty 50": "NIFTY50", "Nifty 500": "NIFTY500"}                         # the two indices the shares' source closes too: NSE's index file comes out only in the evening
+
+
+def one_day(w, rows):
+    """What one session did to a whole fund, in percent: each weight (percent of the fund) times its share's move. Cash counts as not moving. Shares without a price are taken to have done what the priced ones did.
+    Every page that prints a fund's day prints this. (the move, the part of the share weight that has a price), or None."""
+    w = {i: x for i, x in w.items() if x > 0}
+    all_, seen = sum(w.values()), sum(x for i, x in w.items() if i in rows)
+    return [round(sum(x * rows[i][1] for i, x in w.items() if i in rows) / 100 * all_ / seen, 2) + 0.0, round(100 * seen / all_, 1)] if seen else None
+
+
+def now_(con, U, bench=None):
+    """The newest session, and what it did to one fund and its benchmark, both from the same close to the same close. U: isin -> (weight in the benchmark, weight in the fund), in percent."""
     q = SHARE.all(con)
+    last = con.execute("SELECT max(date) FROM price_daily WHERE kind = 'stock'").fetchone()[0]
+    to = max([x["at"][:10] for x in q.values()] + [last])
+    q = {i: x for i, x in q.items() if x["at"][:10] == to}
+    was = before(to)
     rows = {i: [round(x["last"], 2), round(100 * (x["last"] / x["prev"] - 1), 2)] for i, x in q.items()}
-    def sum_(k):
-        w = {i: u[k] for i, u in U.items() if u[k] > 0}
-        seen = sum(w[i] for i in w if i in rows)
-        return [round(sum(w[i] * rows[i][1] for i in w if i in rows) / seen, 2) + 0.0, round(seen, 1)] if seen else None
-    at = max((x["at"] for x in q.values()), default=None)
-    return {"rows": rows, "at": at, "open": trading(), "mine": sum_(1), "index": sum_(0), "day": SHARE.px.get("day")}
+    if to == last:                                                             # nothing newer than our own closes: the move between the last two of them
+        C = {}
+        for i, d, c in con.execute("SELECT entity, date, close FROM price_daily WHERE kind = 'stock' AND close > 0 AND date IN (?, ?)", (to, was)):
+            C.setdefault(i, {})[d] = c
+        rows = {i: [round(c[to], 2), round(100 * (c[to] / c[was] - 1), 2)] for i, c in C.items() if len(c) == 2 and abs(c[to] / c[was] - 1) < .25}
+    ix = index_move(con, bench, was, to)
+    return {"rows": rows, "at": max((x["at"] for x in q.values()), default=to), "open": trading(), "mine": one_day({i: u[1] for i, u in U.items()}, rows), "index": ix or one_day({i: u[0] for i, u in U.items()}, rows), "official": bool(ix), "from": was, "to": to, "day": last}
+
+
+def index_move(con, name, a, b):
+    """[the index's own move from the close of a to the close of b], or None unless both are on file."""
+    c = dict(con.execute("SELECT date, close FROM index_daily WHERE index_name = ? AND date IN (?, ?) AND close > 0", (name, a, b)))
+    if len(c) < 2 and name in LEAD:
+        c = dict(con.execute("SELECT date, close FROM price_daily WHERE entity = ? AND date IN (?, ?) AND close > 0", (LEAD[name], a, b)))
+    return [round(100 * (c[b] / c[a] - 1), 2) + 0.0, 100.0] if len(c) == 2 else None
 
 
 def official_prev(con, name, on):

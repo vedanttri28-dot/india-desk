@@ -140,6 +140,17 @@ class Together(unittest.TestCase):
             seen[who] = [b.label for b in t.button]
         self.assertEqual(seen, {"sales": ["Log"], "admin": ["Fetch months", "Upload files", "Export Excel", "Log"]})
 
+    def test_one_fund_has_one_move(self):
+        sys.path[:0] = [os.path.join(HERE, "equities/dashboard")]
+        try:
+            import markets
+        except ImportError:
+            self.skipTest("no figures here")
+        rows = {"A": [1, 2.0], "B": [1, -1.0]}
+        self.assertEqual(markets.one_day({"A": 50.0, "B": 40.0}, rows), [.6, 100.0])      # ten in cash did not move
+        self.assertEqual(markets.one_day({"A": 50.0, "C": 50.0}, rows), [2.0, 50.0])      # a share without a price is taken to have done what the others did
+        self.assertIsNone(markets.one_day({"C": 1.0}, rows))
+
     def test_username_screen(self):
         from streamlit.testing.v1 import AppTest
         t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()

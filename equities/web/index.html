@@ -872,10 +872,11 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 </div>
 
 <div class="page" x-cloak x-show="tab === 'news'">
-  <h1>News flow</h1><p class="hint">Headlines that touch the watchlist, the avoid list or a moving sector. Click one to see how it could travel.</p>
-  <template x-if="d?.news_rate"><p class="src" style="margin-bottom:14px" x-text="d.news_rate.text + ' ' + d.news_rate.more + (d.news_rate.fixed ? ' ' + d.news_rate.fixed.short : '')"></p></template>
-  <div class="seg sub" role="group" aria-label="View"><button :aria-pressed="!arg" @click="to('news')">What matters</button><button :aria-pressed="arg === 'all'" @click="to('news', 'all')">Everything</button></div>
-  <div x-show="!arg">
+  <h1>News flow</h1><p class="hint" x-text="arg === 'matters' ? 'Saved headlines that touch the watchlist, the avoid list or a moving sector. Click one to see how it could travel.' : arg === 'all' ? 'Every saved headline and the sectors it touches.' : 'Every headline as the papers publish it, your fund first. It is read again each minute.'"></p>
+  <template x-if="arg && d?.news_rate"><p class="src" style="margin-bottom:14px" x-text="d.news_rate.text + ' ' + d.news_rate.more + (d.news_rate.fixed ? ' ' + d.news_rate.fixed.short : '')"></p></template>
+  <div class="seg sub" role="group" aria-label="View"><button :aria-pressed="!arg" @click="to('news')">Live</button><button :aria-pressed="arg === 'matters'" @click="to('news', 'matters')">How news could travel</button><button :aria-pressed="arg === 'all'" @click="to('news', 'all')">Every link</button></div>
+  <template x-if="tab === 'news' && !arg"><div x-ins="insO('flow', [arg, sub])"></div></template>
+  <div x-show="arg === 'matters'">
     <div class="bar"><div class="seg" role="group" aria-label="Period"><button :aria-pressed="span === 'today'" @click="span = 'today'">Today</button><button :aria-pressed="span === 'week'" @click="span = 'week'">This week</button></div>
       <label class="check"><input type="checkbox" x-model="reg"> Show all regulatory</label></div>
     <template x-if="d && !feed.length"><p style="padding:14px 0" x-text="span === 'today' ? 'Nothing today. Try this week.' : 'Nothing this week.'"></p></template>
@@ -1827,6 +1828,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/buyers.js"></script>
 <script src="assets/winners.js"></script>
 <script src="assets/breakouts.js"></script>
+<script src="assets/newsflow.js"></script>
 <script src="assets/deeds.js"></script>
 <script src="assets/sides.js"></script>
 <script src="assets/marks.js"></script>

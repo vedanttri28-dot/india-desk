@@ -42,7 +42,7 @@ const asked = (d, o) => o?.me ? `<p class="iask">${use("info")}<span>A draft has
 const KEPT = new Map();
 async function ask(name, p = {}) {
   const k = name + "?" + new URLSearchParams(p), had = KEPT.get(k);
-  if (had && Date.now() - had.t < (name === "f_news" || name === "f_macro" ? 60e3 : 180e3)) return had.v;
+  if (had && Date.now() - had.t < (name === "f_news" || name === "f_macro" || name === "f_flow" ? 60e3 : 180e3)) return had.v;
   try { const v = await getJson("/api/plain/" + k); KEPT.set(k, {t: Date.now(), v}); return v; } catch (e) { if (had) return had.v; throw e; }
 }
 const SET = ls.get("insight", {}), S = (k, d) => SET[k] ?? d, put = (k, v) => { SET[k] = v; ls.set("insight", SET); };      // the choices a page remembers

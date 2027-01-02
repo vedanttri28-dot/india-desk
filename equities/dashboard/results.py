@@ -1,5 +1,8 @@
 """Results season for one fund: what each company it holds just reported, what the share did, and what that did to the fund.
 
+  whole(con, key)   the pop up's lists: every company with its newest quarter, and how many funds bought and sold it
+  deals(con)        every change in every fund's holdings over the newest month, one line each
+  lines(isin)       thirteen quarters of one company, line by line
   page(con, key)    every holding and benchmark name of the fund with its newest quarter, the fund's look-through profit growth beside its benchmark's, and who reports next
 
 Quarters come from the saved accounts page, the reaction from NSE closes. Brokers' figure for the quarter is used only when our copy of it is older than the filing.
@@ -17,6 +20,7 @@ import assume as A
 import boat as B
 import company as C
 import dcf as D
+import everybody as E_
 import model as M
 import notes as N
 import today as T
@@ -182,10 +186,58 @@ def page(con, key):
                     want = want and {**want, "q": nq, "g": grow(want["s"], was)}
             ahead.append({"isin": i, "name": N.person(i, con) or f[i]["name"], "w": n["w"] or 0, "b": n["b"] or 0, "on": n["next"], "sure": bool(n["sure"]), "days": n["days"], "want": want})
     ahead.sort(key=lambda r: (r["days"], -r["w"]))
-    out = {"found": True, "name": S["name"], "season": season, "say": say, "mine": a, "bench": b, "hit": round(hit, 2), "rows": sorted(rows, key=lambda r: (r["q"] != season, -max(r["w"], r["b"]))), "ahead": ahead[:40], "last": max((r["at"] for r in held if r["at"]), default=""),
+    out = {"found": True, "name": S["name"], "season": season, "say": say, "mine": a, "bench": b, "hit": round(hit, 2), "rows": sorted(rows, key=lambda r: (r["q"] != season, -max(r["w"], r["b"]))), "ahead": ahead, "last": max((r["at"] for r in held if r["at"]), default=""),
            "src": [["Quarterly figures", "company filings as collected by Screener", "https://www.screener.in", "outside"], ["Filing dates", "NSE", "https://www.nseindia.com/companies-listing/corporate-filings-financial-results", "filed"], ["Reaction", "NSE closes, against the other shares of its industry", "ours"], ["Brokers' sales for a quarter", "Yahoo averages, our own dated copy", "outside"]]}
     T.assert_plain(out, skip=C.SKIP + ("url", "src", "at", "last", "kind"))
     return out
+
+
+LINES = ("Sales", "Revenue", "Expenses", "Operating Profit", "Financing Profit", "OPM %", "Financing Margin %", "Other Income", "Interest", "Depreciation", "Profit before tax", "Tax %", "Net Profit", "EPS in Rs", "Gross NPA %", "Net NPA %")
+
+
+def lines(con, i):
+    q = D.tables(i).get("quarters") if i in B.facts(con) else None
+    if not q:
+        return {"found": False, "why": "No quarterly figures on file."}
+    return {"found": True, "q": q["_"], "rows": [[k, [q[k].get(c) for c in q["_"]]] for k in LINES if isinstance(q.get(k), dict) and q[k]]}
+
+
+def deals(con):
+    """Nothing is left out for being small: a change under 3% of the holding is marked 0 and the page says what that means. Houses that print weights only have no share counts, so no line."""
+    import buyers as BU
+    def build():
+        t, F, L, f = BU.change(con, 1), E_.frame(con), E_.funds(con), B.facts(con)
+        t = t[t.d.notna() & (t.d != 0) & t.exact]
+        fs, cs = sorted(set(t.f)), sorted(set(t.i))
+        fa, ca = {x: n for n, x in enumerate(fs)}, {x: n for n, x in enumerate(cs)}
+        rows = [[fa[r.f], ca[r.i], 2 if r.flow else int(r.side), BU.r1(r.cr), "new" if r.new else "out" if r.out else None if not r.q0 or r.q0 != r.q0 else BU.r1(100 * r.d / r.q0), BU.r2(r.w0), BU.r2(r.w1)] for r in t.itertuples()]
+        rows.sort(key=lambda r: -abs(r[3] or 0))
+        ms = F["months"]
+        own = dict(con.execute("SELECT isin, max(name) FROM fund_position WHERE period = ? OR period = ? GROUP BY isin", (ms[-2], ms[-1])))       # smaller companies, whose accounts we do not hold, go by the name in the funds' files
+        who = lambda i: N.person(i, con) or (f[i]["name"] if i in f else str(own.get(i) or i).strip())
+        return {"found": True, "from": T.month(ms[-2]), "to": T.month(ms[-1]), "funds": [[L[x]["hname"], L[x]["fund"], 0 if L[x]["passive"] else 1] for x in fs], "shares": [[F["shares"][x], who(F["shares"][x]), int(F["shares"][x] in f)] for x in cs], "rows": rows}
+    return B.mem(("results_deals", OWN, E_.mark(), M.mark(con)), build)
+
+
+def whole(con, key):
+    """Every company that has filed, whether the fund holds it or not."""
+    p = page(con, key)
+    if not p["found"]:
+        return p
+    d, f, mine_ = deals(con), B.facts(con), {r["isin"]: r for r in p["rows"]}
+    act, n = {x for x, z in enumerate(d["funds"]) if z[2]}, {}
+    for a, c, side, cr, *_ in d["rows"]:
+        if a in act:
+            k = n.setdefault(d["shares"][c][0], [0, 0, 0.0])
+            k[0] += side > 0
+            k[1] += side < 0
+            k[2] += cr or 0
+    rows = []
+    for i, q in every(con).items():
+        r = mine_.get(i) or {"isin": i, "name": N.person(i, con) or f[i]["name"], "sector": f[i]["sector"], "w": 0, "b": 0, **{k: v for k, v in q.items() if k not in ("sym", "year")}, "hit": None}
+        t = n.get(i, [0, 0, 0.0])
+        rows.append({**r, "buy": t[0], "sell": t[1], "net": r1(t[2])})
+    return {"found": True, "season": p["season"], "month": d["to"], "rows": sorted(rows, key=lambda r: -(r["cap"] or 0))}
 
 
 def _selftest(con=None):
@@ -198,6 +250,10 @@ def _selftest(con=None):
         return
     d = page(con, "s-uti-utitransportationandlogistics")
     assert d["found"] and len(d["rows"]) > 30 and d["season"][:3] in ("Mar", "Jun", "Sep", "Dec")
+    w, x = whole(con, "s-uti-utitransportationandlogistics"), deals(con)
+    assert len(w["rows"]) == len(every(con)) and sum(r["w"] > 0 for r in w["rows"]) == sum(r["w"] > 0 for r in d["rows"])      # nobody is left off
+    assert len(x["rows"]) > 5000 and all(0 <= r[0] < len(x["funds"]) and 0 <= r[1] < len(x["shares"]) and (r[3] or 0) * (1 if r[2] >= 0 else -1) >= 0 for r in x["rows"] if r[2])
+    assert len(lines(con, "INE002A01018")["q"]) >= 9 and not lines(con, "INE000000000")["found"]
 
 
 if __name__ == "__main__":

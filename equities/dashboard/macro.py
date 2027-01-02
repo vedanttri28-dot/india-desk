@@ -205,6 +205,24 @@ def names_rx(con, U):
     return out
 
 
+def flow(con, key):
+    """News flow: every headline we can reach now, each with the companies it names and what of them the fund owns, and the filings of the fund's own companies."""
+    import mine
+    U = shares_of(con, key)
+    sym, f = {i: u[5] for i, u in U.items()}, B.facts(con)
+    every = {**{i: [N.person(i, con) or x["name"]] for i, x in f.items() if x.get("symbol")}, **U}
+    rx = names_rx(con, every)
+    rows, late = press(con)
+    out = []
+    for r in rows:
+        co = [i for x, i in rx if x.search(r["text"])][:4]
+        seg = touching(r["text"])[0]
+        out.append({**{k: r[k] for k in ("id", "text", "url", "source", "at")}, "on": T.day(r["at"][:10]), "about": [[S[k][1], way(k, r["text"], m)] for k, m in about(r["text"])],
+                    "co": [[i, every[i][0], round(U[i][3] or 0, 2) if i in U else 0, round(U[i][2] or 0, 2) if i in U else 0] for i in co], "mine": any(i in U and U[i][3] for i in co), "cat": any(i in U for i in co) or bool(seg)})
+    filed = mine.news(con, key)
+    return {"found": True, "name": B.base(con)["schemes"].get(key, {}).get("name"), "rows": out, "late": late, "days": DAYS, "filed": filed.get("rows", []) if filed.get("found") else [], "to": out[0]["at"] if out else None}
+
+
 def shares_of(con, key, more=()):
     """isin -> [name, segment, benchmark weight, own weight, rivals holding it, symbol]: the category plus any share the reader typed in."""
     import front

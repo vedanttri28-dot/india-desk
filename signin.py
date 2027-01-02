@@ -6,7 +6,7 @@ import re
 
 import streamlit as st
 
-USERS = {"equities": "equities", "sales": "sales"}
+USERS = {"equities": "equities", "sales": "sales", "admin": "both"}   # admin opens both halves, and alone sees Fetch months, Upload files and Export Excel
 KEY = "signed_in"                                                  # section -> username, kept while the tab is open
 NO = "That username doesn't open this section"
 CSS = """<style>@font-face{font-family:Archivo;src:url(app/static/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
@@ -32,12 +32,17 @@ header[data-testid="stHeader"],footer,[data-testid="stToolbar"],[data-testid="st
 def opens(name, section):
     """The username as we keep it, when it opens this section, or None."""
     name = re.sub(r"\s+", " ", name or "").strip().lower()
-    return name if USERS.get(name) == section else None
+    return name if USERS.get(name) in (section, "both") else None
 
 
 def who(section):
     name = st.session_state.get(KEY, {}).get(section)
     return opens(name, section)                                    # a name taken off the list is out at its next click
+
+
+def admin():
+    """Is the person on this page signed in as admin?"""
+    return any(USERS.get(n) == "both" for n in st.session_state.get(KEY, {}).values())
 
 
 def out():
@@ -66,7 +71,7 @@ def ask(section, home):
     if go:
         name = opens(said, section)
         if name:
-            st.session_state[KEY] = {**st.session_state.get(KEY, {}), section: name}
+            st.session_state[KEY] = {**st.session_state.get(KEY, {}), **{s: name for s in ("equities", "sales") if s == section or USERS[name] == "both"}}
             st.rerun()
         st.html(f'<div class="gt"><p class="no" role="alert">{NO}</p></div>')
     if st.button("Back to the front page", key="gate_back"):

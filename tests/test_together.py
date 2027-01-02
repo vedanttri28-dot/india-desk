@@ -113,6 +113,19 @@ class Together(unittest.TestCase):
             self.assertEqual((S.opens(said, "equities"), S.opens(said, "sales")), ("equities", None))
         self.assertEqual((S.opens(" sales ", "sales"), S.opens("SALES", "equities"), S.opens("", "sales"), S.opens(None, "sales"), S.opens("nobody", "sales")), ("sales", None, None, None, None))
 
+    def test_admin_opens_both_and_alone_sees_the_month_buttons(self):
+        import signin as S
+        self.assertEqual((S.opens("Admin", "sales"), S.opens(" ADMIN ", "equities")), ("admin", "admin"))
+        from streamlit.testing.v1 import AppTest
+        seen = {}
+        for who in ("sales", "admin"):
+            t = AppTest.from_string(f"import sys\nsys.path[:0] = [r'{HERE}', r'{HERE}/sales']\nimport signin, landing\nlanding.month_buttons('hdfc')")
+            t.session_state[S.KEY] = {"sales": who}
+            t.run(timeout=60)
+            self.assertEqual(len(t.exception), 0)
+            seen[who] = [b.label for b in t.button]
+        self.assertEqual(seen, {"sales": ["Log"], "admin": ["Fetch months", "Upload files", "Export Excel", "Log"]})
+
     def test_username_screen(self):
         from streamlit.testing.v1 import AppTest
         t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()

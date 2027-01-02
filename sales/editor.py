@@ -76,6 +76,13 @@ def name():
     return n if role in ("editor", "owner") else ""
 
 
+def admin():
+    """May this person fetch, upload and export whole months? Behind the username screen only admin may. Sales opened by itself has no such screen, so there it is left to name()."""
+    import sys
+    gate = sys.modules.get("signin")
+    return gate.admin() if gate else True
+
+
 def owner():
     return _who()[1] == "owner"
 
@@ -141,9 +148,9 @@ def door(what):
     return False
 
 
-def download(*a, on=None, **kw):
-    """st.download_button for an editor; a visitor gets nothing. on: the column it goes in."""
-    return bool(name()) and (on or st).download_button(*a, **kw)
+def download(*a, on=None, bulk=False, **kw):
+    """st.download_button for an editor; a visitor gets nothing. on: the column it goes in. bulk: a whole table of the data, for admin only."""
+    return bool(name()) and (not bulk or admin()) and (on or st).download_button(*a, **kw)
 
 
 def gate(what):

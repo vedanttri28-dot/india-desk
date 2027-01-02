@@ -1722,7 +1722,7 @@ def raw(title, df, filename=None):
     with st.expander(f"Show Raw Data · {title}"):
         rupee.dataframe(df, hide_index=True, width="stretch", height=380)
         if filename:
-            ED.download("Download CSV", df.to_csv(index=False).encode(), filename, key=f"dl_{filename}")
+            ED.download("Download CSV", df.to_csv(index=False).encode(), filename, key=f"dl_{filename}", bulk=True)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -4904,7 +4904,7 @@ def valuation_by_year():
          'click a column header to sort.</p>')
     full = cov.reset_index()
     ED.download("Download the ratings in use (all {} columns)".format(full.shape[1]),
-                       full.to_csv(index=False).encode(), "ratings_full.csv", key="dl_cov_full")
+                       full.to_csv(index=False).encode(), "ratings_full.csv", key="dl_cov_full", bulk=True)
 
 
 def forward_everyone(cur):
@@ -5483,7 +5483,7 @@ def page_data():
                                             "last added · the other house is never shown or touched here"))
     rupee.dataframe(DK.months_status(PROVIDER, DS.data_file()), hide_index=True, width="stretch", height=260)
 
-    if not ED.name():
+    if not (ED.name() and ED.admin()):
         pass
     elif PROVIDER in DK.FETCHED:
         fetch_panel(PROVIDER)

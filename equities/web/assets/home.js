@@ -54,7 +54,7 @@ window.homePart = get => ({
         ["Take me through the whole day", "Before the open, while the market is open, and after the close.", go("today")]],
       look: [
         ["Find a word in articles, filings, calls and annual reports", "Every page that uses it, with the page number and the date it became public.", go("library")],
-        ["Who is taking market share from whom?", "Cars, two-wheelers, trucks, three-wheelers and tractors sold each month, by maker, beside what you own.", go("sales")],
+        ["Who is taking market share from whom?", "Every industry your fund is in, by company and by quarter, beside what you own.", go("sales")],
         ["What is the price of something, and what moves with it?", "Copper, crude, the rupee, any share or index.", go("markets")],
         ["Which website has the figure I need?", "Vehicle sales, freight, ports, fuel, foreign money and ratings, and direct links to any company's page elsewhere.", go("sites")],
         ["Where does a number come from?", "Every source we use, how far back it goes, and how each measure is worked out.", go("sources")],

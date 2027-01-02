@@ -402,7 +402,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 </div></template></div>
 
 <div class="page" x-cloak x-show="tab === 'ahead'"><template x-if="tab === 'ahead'"><div>
-  <header class="hh" :style="hero1"><div class="h1r"><h1>What if oil, the rupee, bond yields or the market move?</h1><p class="hsub">What each one would do to you and to your rivals, and what the World Bank and the RBI expect.</p></div></header><div class="gapb"></div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1>Stress test</h1><p class="hsub">What a move in the market, oil, metals, the rupee or interest rates would do to the chosen fund and its rivals, and how demand looks in its own industries.</p></div></header><div class="gapb"></div>
   <div x-ins="insO('ahead', [arg, sub])"></div>
 </div></template></div>
 
@@ -441,8 +441,9 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 </div></template></div>
 
 <div class="page" x-cloak x-show="tab === 'sales'"><template x-if="tab === 'sales'"><div>
-  <header class="hh" :style="hero1"><div class="h1r"><h1>Vehicle sales</h1><p class="hsub">Which makers are taking market share from which, and how much of them you own beside your rivals.</p></div></header><div class="gapb"></div>
-  <div x-ins="insO('sales')"></div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1>Who is winning market share</h1><p class="hsub">Every industry the chosen fund is in, every listed company in it, and who is taking sales from whom.</p></div></header><div class="gapb"></div>
+  <div x-ins="insO('turf')"></div>
+  <details class="idet" data-wheels><summary>Vehicles sold each month, by maker, from the dealers' association</summary><div x-ins="insO('sales')"></div></details>
 </div></template></div>
 
 <div class="page" x-cloak x-show="tab === 'chain'"><template x-if="tab === 'chain'"><div>
@@ -665,6 +666,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <div class="mhd sph"><div><p class="crumb" x-show="spa"><a href="#/supply">Whole economy</a> <span x-text="spn && sp.stages[spn.stage]"></span></p><h1 x-text="spn ? spn.name : 'Supply chain'"></h1>
     <p class="hint" x-text="!spn ? 'Who sells to whom in India. Point at a sector to light up its arrows. Click it to see only its own suppliers and buyers.' : spn.makes ? spn.makes.length > 1 ? 'Mostly: ' + spn.makes.join('; ') : '' : 'The end of the chain.'"></p></div>
     <p class="acts"><label class="sr" for="spk">Choose a sector</label><select id="spk" class="pickr" :value="spa || ''" @change="to('supply', $event.target.value)"><option value="">Whole economy</option><template x-for="(g, gi) in sp?.stages || []" :key="g"><optgroup :label="g"><template x-for="k in Object.keys(sp.nodes).filter(k => sp.nodes[k].stage === gi)" :key="k"><option :value="k" x-text="sp.nodes[k].name" :selected="k === spa"></option></template></optgroup></template></select></p></div>
+  <template x-if="!spa"><div x-ins="insO('forfund', ['supply'])"></div></template>
   <div class="board" data-board="supply">
     <section class="pan" data-p="flow" data-t="Who sells to whom" data-i="n_supply" data-w="12" data-h="15"><div class="px"><span class="lg2" x-show="spa"><i class="a"></i>Coming in <i class="b"></i>Going out</span><span class="src" x-show="!spa && sp" x-text="'The 80 largest of ' + sp?.flows.length + ' links'"></span>
       <span class="spst" x-show="spa"><div class="seg s" role="group"><button :aria-pressed="sps === 1" @click="sps = 1">Direct</button><button :aria-pressed="sps === 2" @click="sps = 2">Two steps</button></div></span><div class="seg s" role="group"><button :aria-pressed="spv === 'd1'" @click="setSpv('d1')">1D</button><button :aria-pressed="spv === 'w1'" @click="setSpv('w1')">1W</button><button :aria-pressed="spv === 'm1'" @click="setSpv('m1')">1M</button><button :aria-pressed="spv === 'y1'" @click="setSpv('y1')">1Y</button></div></div>
@@ -711,7 +713,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 
 <div class="page" x-cloak x-show="tab === 'drivers'">
   <header class="hh" :style="hero1"><div class="h1r"><h1>Outside forces</h1><p class="hsub">What moves shares from outside the company, who feels it, and what our numbers project.</p></div><div class="htb" role="group" aria-label="View"><button :aria-pressed="!arg || arg === 'f'" @click="to('drivers')">What is moving</button><button :aria-pressed="arg && arg !== 'f'" @click="to('drivers', 'p')">What it could do to sectors</button></div></header><div class="gapb"></div>
-  <template x-if="tab === 'drivers' && (!arg || arg === 'f')"><div x-ins="insO(arg === 'f' ? 'force' : 'forces', [arg, sub])"></div></template>
+  <template x-if="tab === 'drivers' && !arg"><div x-ins="insO('forfund', ['drivers'])"></div></template><template x-if="tab === 'drivers' && (!arg || arg === 'f')"><div x-ins="insO(arg === 'f' ? 'force' : 'forces', [arg, sub])"></div></template>
   <div x-show="arg && arg !== 'f'"><p class="hint">Pick something that moves markets. See who is exposed, how sectors behaved before, and what our numbers project.</p>
   <form class="ctl" @submit.prevent="drv[0] && to('drivers', drv[0].key)"><label class="grow">Find a driver<input type="search" x-model="dq" placeholder="crude, rupee, gold, monsoon" autocomplete="off"></label></form>
   <div class="opts" role="group" aria-label="Driver"><template x-for="k in drv" :key="k.key"><button :class="k.firing && 'fire'" :aria-pressed="arg === k.key" @click="to('drivers', k.key)" x-text="k.name"></button></template><p x-show="drivers.length && !drv.length">No driver matches. Try crude, rupee, yields, gas, monsoon or GST.</p></div>
@@ -783,6 +785,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <div class="page" x-cloak x-show="tab === 'sectors'">
   <h1>Sectors</h1><p class="hint" x-text="sx ? (sx.firing.length ? 'Moving today: ' + sx.firing.join('. ') + '. ' : 'No driver is moving unusually today. ') + sx.fresh + '.' : 'Loading sectors.'"></p>
   <div class="seg sub" role="group" aria-label="View"><button :aria-pressed="!arg" @click="to('sectors')">Tiles</button><button :aria-pressed="arg === 'matrix'" @click="to('sectors', 'matrix')">Full matrix and markets</button></div>
+  <template x-if="tab === 'sectors'"><div x-ins="insO('forfund', ['sectors'])"></div></template>
   <div x-show="!arg">
     <div class="ctl"><div class="seg" role="group" aria-label="Period"><template x-for="k in [['today','Today'],['week','This week'],['month','This month']]" :key="k[0]"><button :aria-pressed="sspan === k[0]" @click="sspan = k[0]; loadSectors()" x-text="k[1]"></button></template></div>
       <label>Confidence<select x-model="sconf"><option value="">Any</option><option value="M">Medium or high</option><option value="H">High only</option></select></label>
@@ -891,6 +894,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 
 <div class="page" x-cloak x-show="tab === 'links'"><h1>Transmission</h1>
   <div class="seg sub" role="group" aria-label="View"><button :aria-pressed="arg !== 'all'" @click="to('links')">World map</button><button :aria-pressed="arg === 'all'" @click="to('links', 'all')">Every link</button></div>
+  <template x-if="tab === 'links'"><div x-ins="insO('forfund', ['links'])"></div></template>
   <div x-show="arg !== 'all'">
     <p class="hint">Pick a world event and see which sectors it should touch first, which come next, and the companies most exposed. Click a box to open it.</p>
     <p x-show="mfl" class="warnline">Could not load the map. <button class="link" @click="loadMap()">Try again</button></p><p x-show="!mp && !mfl" class="hint">Drawing the map.</p>
@@ -1817,7 +1821,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/india.js"></script>
 <script src="assets/case.js"></script>
 <script src="assets/times.js"></script>
-<script src="assets/ahead.js"></script>
+<script src="assets/ahead.js"></script><script src="assets/turf.js"></script>
 <script src="assets/quant.js"></script>
 <script src="assets/desks.js"></script>
 <script src="assets/assume.js"></script>

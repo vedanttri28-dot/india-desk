@@ -243,7 +243,7 @@ def see_outside_moves(con, k, S, **_):
     r = whatif.page(con, k)
     me, b, R_ = next((f for f in r.get("funds") or [] if f["me"]), None) or {}, r.get("b") or [], r.get("rbi") or {}
     way = lambda x: f"{x['b']} ({'clear' if x['sure'] else 'not distinguishable from zero'})"
-    return {"source": S.add("What if oil moves", "ahead"), "weeks_used": r.get("weeks"), "meaning": "% move of the fund for a 1% move of the force (for the yield: for 1 point), over the past, not a forecast",
+    return {"source": S.add("Stress test", "ahead"), "weeks_used": r.get("weeks"), "meaning": "% move of the fund for a 1% move of the force (for the yield: for 1 point), over the past, not a forecast",
             "forces": [{"force": f["name"], "now": f["now"], "unit": f["unit"], "on": f["on"], "fund_moves": way(me["own"][j]) if me.get("own") else None, "benchmark_moves": way(b[j]) if j < len(b) else None, "against_benchmark": way(me["gap"][j]) if me.get("gap") else None, "world_bank_forecast": f.get("bank") and dict(zip(f["bank"]["y"], f["bank"]["v"]))} for j, f in enumerate(r.get("forces") or [])],
             "in_words": [x[1] for x in r.get("say") or []], "rbi_forecast": R_ and {"source": S.add(f"RBI policy statement, {R_['on']}", R_["url"]), "policy_rate_%": R_["repo"], "quarters": R_["x"], "inflation_%": R_["cpi"], "growth_%": R_["gdp"]}}
 

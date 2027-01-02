@@ -121,3 +121,4 @@ footer .act{background:none!important;box-shadow:none!important}
 .deep :is(th,.tile .k,.st){text-transform:none;letter-spacing:0}.deep .tile .v{font-family:var(--mono);font-weight:400;letter-spacing:-.035em;font-size:20px}.deep td.n{font-family:var(--mono);letter-spacing:-.035em}
 @media (max-width:620px){.seg.sub{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg.sub button{flex:none;white-space:nowrap}}
 ::placeholder{color:var(--dim);opacity:1}.cap tbody tr:nth-child(n+13 of tr){display:none}@media print{.cap tbody tr:nth-child(n+13 of tr){display:table-row}}:is(p,li){text-wrap:pretty}
+.unt{display:inline-block;margin:0 0 12px;padding:3px 9px;border-radius:6px;background:var(--raise2);color:var(--soft);font-size:13px;line-height:1.4}.unt:empty{display:none}

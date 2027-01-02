@@ -3,10 +3,13 @@ the page's files and every answer pass through neutral(). Nothing is worked out 
 import json
 import re
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+import untested  # noqa: E402
 SAY = {
     "Buy, wait or sell?": "Flags to look at", "Buy, wait or sell": "Flags to look at", "whether the case is to buy, wait or sell": "which flags to look at",
     "the case to buy, wait or sell": "the flags to look at", "behind buy, wait or sell": "behind the flags", "a buy, wait or sell": "a flags", "buy, wait or sell": "flags to look at",
@@ -33,7 +36,8 @@ def enabled():
 
 
 def neutral(text):
-    return RX.sub(lambda m: SAY[m[0]], text)
+    t = RX.sub(lambda m: SAY[m[0]], text)
+    return t if untested.label() else t.replace(untested.LABEL, "")
 
 
 def answer(b):

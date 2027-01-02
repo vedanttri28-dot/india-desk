@@ -76,7 +76,7 @@ window.homePart = get => ({
         ["What do my own trades say about me?", "When you buy, when you sell, what you hold on to, and what each habit brought.", go("mirror")],
         ["Show me every fund's return against the benchmark", "All funds of your kind, by month, then by sector, then by share.", go("rivals")]],
       deal: [
-        ["Which trades did the model find for my fund?", "What to sell, what to buy instead, the reasons, the case against and what would prove each one wrong.", go("hedging")],
+        ["Which ideas did the model find for my fund?", "Where fund money moved, which flags stand out, the case against and what would prove each one wrong. Untested so far.", go("hedging")],
         ["Which shares does the model like, and which would it avoid?", "Every name since 17 December 2026, the reason, the result so far, and which mutual funds are buying or selling it.", go("hedging", "list")],
         ["Which shares have the strongest case right now?", "Each claim with its figures, its documents and the case against it.", go("ideas")],
         ["What should I settle first?", n?.ask?.[0]?.title || "The gaps that stand out, ranked.", go("next")],

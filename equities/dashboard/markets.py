@@ -550,21 +550,28 @@ def heat(con):
     """Every Nifty 500 stock: size, sector and move over four spans, for the map and the movers."""
     days, v = frame(con)
     nm, val = names(con), {r[0]: r[1:] for r in con.execute("SELECT isin, pe, roe FROM valuation_snapshot")}
-    rows = []
+    rows, more = [], {}                                                        # more: the sessions closed since the table was built (fresh.py lays them over price_daily)
+    for i, d, c, adj in con.execute("SELECT entity, date, close, adj_close FROM price_daily WHERE kind = 'stock' AND date >= ? AND close > 0 ORDER BY date", (days[-1],)):
+        more.setdefault(i, []).append((d, c, adj or c))
+    last = max((L[-1][0] for L in more.values()), default=days[-1])
     for k, a in v.items():
         if k[:2] != "s:" or k[2:] not in nm:
             continue
         i, n = k[2:], nm[k[2:]]
+        L = more.get(i, [])
+        if L and L[-1][0] > days[-1]:                                                  # moves from the adjusted closes, so a split since then is not read as a fall
+            on = {d: x for d, _, x in L}
+            a = np.append(a, [a[len(days) - 1] * on[d] / on[days[-1]] if d in on and days[-1] in on else np.nan for d in sorted({x[0] for x in more.get("INE009A01021", L)} - {days[-1]})])
         pe, roe = val.get(i, (None, None))
         rows.append({"isin": i, "symbol": n["symbol"], "name": n["name"], "sector": n["sector"], "mcap": round(n["mcap"]), "d1": ret(a, 1), "w1": ret(a, 5), "m1": ret(a, 21), "y1": ret(a, 250),
-                     "pe": pe and round(pe, 1), "roe": roe and round(roe, 1), "last": None if np.isnan(a[-1]) else round(float(a[-1]), 2)})
+                     "pe": pe and round(pe, 1), "roe": roe and round(roe, 1), "last": round(float(L[-1][1]), 2) if L else None if np.isnan(a[-1]) else round(float(a[-1]), 2)})
     rows.sort(key=lambda r: -r["mcap"])
     q = SHARE.all(con)
     for r in rows:                                                             # the day's move and the price follow the market; the longer spans stay on closes
-        if r["isin"] in q:
+        if r["isin"] in q and q[r["isin"]]["at"][:10] >= last:          # never an older quote over a newer close
             x = q[r["isin"]]
             r["last"], r["d1"] = round(x["last"], 2), round(100 * (x["last"] / x["prev"] - 1), 2)
-    return {"asof": max((x["at"][:10] for x in q.values()), default=days[-1]), "rows": rows}
+    return {"asof": max([last, *(x["at"][:10] for x in q.values())]), "rows": rows}
 
 
 def pulse(con):

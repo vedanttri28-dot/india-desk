@@ -34,7 +34,7 @@ OWN = N.mark(Path(__file__))
 LEAN, WEAK, KNOWN, MOST, LOOK, HELD, SESS, SLOW = .34, .15, 3, 5, 9, .25, 20, 30       # a sale needs a smaller lean: it has to pay for a purchase, and the committee still decides
 SLOWER = "1% of the fund would take {} sessions to buy at a tenth of its usual trading"
 FILE = ROOT / "data/processed/learner.json"
-SAYS = {"rank": ("ranks in the top fifth of the Nifty 500", "ranks in the bottom fifth of the Nifty 500"), "proof": ("more filed figures speak for it than against it", "more filed figures speak against it than for it"), "read": ("our daily reading says buy", "our daily reading says sell"),
+SAYS = {"rank": ("ranks in the top fifth of the Nifty 500", "ranks in the bottom fifth of the Nifty 500"), "proof": ("more filed figures speak for it than against it", "more filed figures speak against it than for it"), "read": ("our daily reading has mostly good flags", "our daily reading has mostly bad flags"),
         "funds": ("more mutual funds bought it than sold it over three months", "more mutual funds sold it than bought it over three months"), "books": (None, "four or more questions are open on its accounts"), "list": ("it is on the model's list of shares it likes", "it is on the model's list to avoid")}
 r1, r2 = (lambda x: None if x is None or x != x else round(float(x), 1)), (lambda x: None if x is None or x != x else round(float(x), 2))
 
@@ -118,7 +118,7 @@ def one(con, key, i, side, row, V, q, size):
             return None, why.rstrip(".")[0].lower() + why.rstrip(".")[1:]
     else:
         if r.get("case") == "buy":
-            return None, "today's reading says buy"
+            return None, "today's reading has mostly good flags"
         if m["case"] in ("for", "wait"):
             return None, "the case for it is stronger today"
     mine, other = (m["bull"], m["bear"]) if side > 0 else (m["bear"], m["bull"])
@@ -161,9 +161,9 @@ def record(con, key):
         ch = lambda s: (lambda p: 100 * (p[-1] / p[0] - 1) if p[0] and p[-1] else None)(path(con, s, d))
         a, b, m = ch(i), ch(j) if j else None, 100 * (ix[d[-1]] / ix[d[0]] - 1)
         g = None if a is None or (j and b is None) else b - a if j else a - m if act in ("buy", "add") else m - a
-        rows.append({"on": T.day(on), "act": act, "isin": i, "name": N.person(i, con) or i, "into": j, "to": (N.person(j, con) or j) if j else None, "gain": r1(g), "n": len(d) - 1, "over": len(d) == SESS + 1})
+        rows.append({"on": T.day(on), "act": act, "isin": i, "name": N.person(i, con) or i, "into": j, "to": (N.person(j, con) or j) if j else None, "gain": r1(g), "ret": r1(a), "ret2": r1(b), "idx": r1(m), "n": len(d) - 1, "over": len(d) == SESS + 1, "to_day": T.day(d[-1])})
     first = min((x[0] for x in L), default=None)
-    return {"rows": rows[:60], "first": first and T.day(first), "due": first and T.day(add_sessions(first, SESS + 1).__str__())}
+    return {"rows": rows[:60], "first": first and T.day(first), "due": first and T.day(add_sessions(first, SESS + 1).__str__()), "of": SESS}
 
 
 def skill(con):
@@ -185,7 +185,11 @@ def page(con, key):
     if not mark(con) or not mark(con)[2]:
         return {"found": False, "why": "The methods have not voted yet. They do so after the last close of each week."}
     d = B.mem(("trades", OWN, C.OWN, P.OWN, quant.OWN, M.mark(con), mark(con), key, F.last_day(con)), lambda: _page(con, key))
-    return {**d, "record": record(con, key)} if d["found"] else d
+    if not d["found"]:
+        return d
+    fl = B.flows(con)                                              # what the funds' own files say was done with each share: the heading states it, so it is never our guess
+    ids = {c["isin"] for t in d["trades"] for c in ((t["out"], t["in"]) if t["act"] == "switch" else (t,))}
+    return {**d, "record": record(con, key), "flowed": T.month(fl["month"]), "flow": {i: [r1(r["net"]), r["buy"], r["sell"]] for i in ids if (r := fl["rows"].get(i)) and (r["buy"] or r["sell"])}}
 
 
 def _page(con, key):

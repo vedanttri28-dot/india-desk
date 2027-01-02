@@ -226,12 +226,16 @@ def _due(last):
         return "No month on file yet"
     due = (DK.now_ist().tz_localize(None) - pd.Timedelta(days=12)).to_period("M") - 1
     have = pd.Timestamp(last).to_period("M")
-    return f"Up to date: {have.strftime('%b %Y')} is the latest month" if have >= due else f"{(have + 1).strftime('%b %Y')} is out and not on file yet: fetch it or add the Excel"
+    return f"Up to date: {have.strftime('%b %Y')} is the latest month" if have >= due else f"{(have + 1).strftime('%b %Y')} is out and not on file yet" + (": fetch it or add the Excel" if ED.admin() else "")
 
 
 def month_buttons(key):
-    """Fetch, add the files yourself, export, or open the month log: the same four under every house. Everybody sees them; each window asks
+    """Fetch, add the files yourself, export, or open the month log: the same four under every house. Only admin sees the first three (signin.USERS); each window also asks
     a visitor to sign in before anything happens (editor.door)."""
+    if not ED.admin():
+        if st.button("Log", key=f"dk_{key}_log", width="stretch", help="Every month on file, and when it was added"):
+            month_log(key)
+        return
     a, b = st.columns(2, gap="small")
     c, d = st.columns(2, gap="small")
     if a.button("Fetch months", key=f"dk_{key}_fetch", width="stretch", disabled=DK.job(key)["running"],
@@ -649,8 +653,8 @@ def waiting_houses(every=False):
     wait = [k for k in AMCS if k not in PC.PROVIDERS]
     if not wait:
         return
-    html('<div class="lp-sec"><h3>No data yet</h3><span class="m">houses whose holdings a script cannot read, and why · '
-         'add an Excel sheet and the house opens with every page</span></div>')
+    html('<div class="lp-sec"><h3>No data yet</h3><span class="m">houses whose holdings a script cannot read, and why'
+         + (' · add an Excel sheet and the house opens with every page' if ED.admin() else '') + '</span></div>')
     groups = {}
     for k in wait:
         groups.setdefault(KIND_GROUP[AMCS[k].get("kind", "AMC")], []).append(k)

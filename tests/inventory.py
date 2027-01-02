@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-VIEWS = ("houses", "call", "ask", "managers", "navs", "results", "changes", "history", "markets", "impact", "desk", "log")
+VIEWS = ("houses", "call", "street", "ask", "managers", "navs", "results", "changes", "history", "markets", "impact", "desk", "log")
 PAGES = ("command", "callsheet", "explore", "xray", "deepdive", "valuation", "compare", "news", "data")          # app.SLUG
 HOUSES = ("icici", "sbi", "hdfc")
 WAITING = re.compile(r"(Reading|Loading|Fetching)[^<]{0,80}…")

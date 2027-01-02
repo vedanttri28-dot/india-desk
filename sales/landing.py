@@ -684,7 +684,7 @@ def _waiting_cards(keys):
                 month_buttons(k)
 
 
-VIEWS = {"houses": "Fund houses", "call": "Who to call", "ask": "Ask", "managers": "Managers & funds", "navs": "NAVs", "results": "Result season", "changes": "What changed", "history": "History", "markets": "Markets & news", "impact": "News impact", "desk": "Ratings desk", "log": "My calls"}
+VIEWS = {"houses": "Fund houses", "call": "Who to call", "street": "Broker views", "ask": "Ask", "managers": "Managers & funds", "navs": "NAVs", "results": "Result season", "changes": "What changed", "history": "History", "markets": "Markets & news", "impact": "News impact", "desk": "Ratings desk", "log": "My calls"}
 
 
 def _view(v):
@@ -746,6 +746,9 @@ def _render():
             import morning
             morning.panel()
             who.best_today()
+    elif v == "street":
+        import street
+        street.page()
     elif v == "ask":
         import ask
         ask.page()

@@ -342,7 +342,7 @@ def show_calls(x, key):
     html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "Against its index" is the gap x the fund\'s AUM: a position, not a forecast or advice. A diversified fund is never listed past 10% in one stock.</p>')
 
 
-def one_stock(d, c, co):
+def one_stock(d, c, co, named=True):
     whose = {RT.STREET: "The consensus", RT.MINE: "Your file"}.get(RT.source(), "The desk")
     g = d[d["Company"] == co]
     held, bb = g[g["w"] > 0], next(iter(g["BB"].dropna()), None)
@@ -365,7 +365,8 @@ def one_stock(d, c, co):
     side = 1 if r is not None and r["rating"] in SELL else -1
     over_under(d, g, short(co), "stock", first=side, why=(f"{whose} rates it a sell: start with the overweight funds." if side == 1 else f"{whose} rates it a buy: start with the underweight funds.")
                if r is not None and r["rating"] in BUY + SELL and not thin else f"{RT.backed(r['brokers'])}: too few to make a call, so this is information, not an ask." if thin else f"No buy or sell rating on it, so this is information, not an ask.")
-    RT.brokers(bb, short(co))
+    if named:
+        RT.brokers(bb, short(co))
     import callnotes
     callnotes.section(co)
 

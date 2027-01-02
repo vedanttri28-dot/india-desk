@@ -634,6 +634,8 @@ table.cs tr.cs-sec td .gd {{ font-family: var(--serif); font-size: 1rem; }}
   -webkit-backdrop-filter: blur(14px) saturate(1.4); }}
 .st-key-top_nav {{ position: relative; }}
 .stApp div.st-key-top_head div.st-key-top_nav .stButton button {{ padding: 10px 11px !important; }}
+/* thirteen tabs on one line from a small laptop upwards */
+@media (min-width:1001px) {{ .st-key-top_head > div:has(.st-key-top_nav) {{ flex: 1 1 0 !important; min-width: 0; }} .stApp div.st-key-top_head div.st-key-top_nav .stButton button {{ padding: 10px clamp(4px, calc(1.25vw - 10px), 7.5px) !important; }} .stApp div.st-key-top_head div.st-key-top_nav .stButton button p {{ font-size: clamp(12px, calc(4px + .62vw), 12.8px) !important; }} }}
 .st-key-top_nav .stButton button {{ background: transparent !important; border: none !important;
   border-bottom: 2px solid transparent !important; border-radius: 6px 6px 0 0 !important;
   transition: background-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease) !important; }}

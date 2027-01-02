@@ -744,7 +744,7 @@ def warm_loop():
 
 # ---------- answers kept for a moment ----------
 HOT, HOTL, AGE = {}, threading.Lock(), {"page": 30, "pulse": 20, "alerts": 60, "fnews": 60, "sync": 0, "f_guide": 0, "f_ask": 0, "f_day": 60, "f_news": 60, "f_macro": 60}      # seconds an answer counts as new; others 120
-LIVE = {"board", "chart", "find", "wire", "talk", "lookup", "comove", "world", "heat"}                        # markets.py keeps its own
+LIVE = {"board", "chart", "find", "wire", "talk", "lookup", "comove", "world", "heat", "f_live"}                        # markets.py keeps its own
 
 
 def plain_hot(name, query):

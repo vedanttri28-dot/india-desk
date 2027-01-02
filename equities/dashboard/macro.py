@@ -257,7 +257,7 @@ def month(ds, x, last=None, at=None, pts=False):
 
 
 def prices(con, U):
-    """Shares, commodities, indices and money. World prices are live on the owner's PC and last closes in the clients' copy; the page prints which."""
+    """Shares, commodities, indices and money. Shares and world prices follow the market; the page prints the time of each."""
     w = M.world(con)
     g = {}
     for r in w["rows"]:

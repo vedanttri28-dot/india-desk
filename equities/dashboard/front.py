@@ -24,7 +24,7 @@ import today as T
 import why as W
 
 HERE = Path(__file__).resolve().parent
-NAMES = {"f_day", "f_ideas", "f_note", "f_rivals", "f_drivers", "f_driver", "f_chart", "f_what", "f_reading", "f_read", "f_sources", "f_news", "f_names", "f_market", "f_scan", "f_macro"}
+NAMES = {"f_day", "f_ideas", "f_note", "f_rivals", "f_drivers", "f_driver", "f_chart", "f_what", "f_reading", "f_read", "f_sources", "f_news", "f_names", "f_market", "f_scan", "f_macro", "f_live"}
 MORE = set(re.findall(r'"(f_\w+)"', re.search(r"^NAMES = .*", (HERE / "more.py").read_text(encoding="utf-8"), re.M)[0]))      # answered by more.py, which holds the list: a new page there leaves this file, and so the desk's prepared figures, alone
 NAMES |= MORE
 LEAD = ["costs-turned", "ev-capacity", "indigo-fuel", "maruti-fire", "quick-commerce", "tyres", "tractors", "tankers", "ports-shift", "trucks", "magnets", "rules-slip"]
@@ -364,7 +364,7 @@ def route(con, name, one):
     ok = re.fullmatch(r"IN[A-Z0-9]{10}", i or "")
     fn = {"f_day": lambda: day_(con, key), "f_ideas": lambda: ideas(con, key), "f_note": lambda: note(con, key, one("id")), "f_rivals": lambda: R.versus(con, key, one("r") or ""), "f_drivers": lambda: D.board(con, key), "f_driver": lambda: D.one(con, key, one("id")),
           "f_chart": lambda: H.chart(con, i) if ok else {"found": False}, "f_what": lambda: what(con, key, i), "f_reading": lambda: readings(con, key, bool(one("all"))), "f_read": lambda: X.one(con, key, i) if ok else {"found": False},
-          "f_sources": lambda: sources(con, key), "f_news": lambda: news(con, one("q")), "f_scan": lambda: scan(con, key), "f_macro": lambda: page1(con, key, one("x")), "f_names": lambda: names(con, key),
+          "f_sources": lambda: sources(con, key), "f_news": lambda: news(con, one("q")), "f_scan": lambda: scan(con, key), "f_macro": lambda: page1(con, key, one("x")), "f_names": lambda: names(con, key), "f_live": lambda: {"found": True, **M.now_(con, {i: (u[2], u[3]) for i, u in universe(con, key).items()})},
           "f_market": lambda: {"found": True, "rows": market(con, key), "on": T.day(last_day(con)), "src": [["Prices and volumes", "NSE closing prices", "https://www.nseindia.com/all-reports", "filed"], ["Reasons", "Company filings to the NSE; Economic Times and Mint headlines", None, "filed"]]}}
     if name in MORE:
         import more

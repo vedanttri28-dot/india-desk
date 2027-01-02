@@ -138,9 +138,54 @@ def one_quote(tk, days="5d"):
         return None
 
 
+def batch(tickers):
+    """Last price, the close before and the time of many Yahoo tickers, 200 a request: 501 shares take three requests and about a second. ticker -> (last, prev, time)."""
+    from yfinance.data import YfData
+    out, L = {}, list(tickers)
+    for k in range(0, len(L), 200):
+        r = YfData().get(url="https://query1.finance.yahoo.com/v7/finance/quote", params={"symbols": ",".join(L[k:k + 200]), "fields": "regularMarketPrice,regularMarketPreviousClose,regularMarketTime"}, timeout=15)
+        for q in r.json()["quoteResponse"]["result"]:
+            a, b, t = q.get("regularMarketPrice"), q.get("regularMarketPreviousClose"), q.get("regularMarketTime")
+            if a and b and t:
+                out[q["symbol"]] = (float(a), float(b), datetime.fromtimestamp(t, IST).isoformat(timespec="minutes"))
+    return out
+
+
+def before(day):
+    """The NSE session before that day."""
+    d = datetime.fromisoformat(day[:10]).date() - timedelta(days=1)
+    while closed_on(d.isoformat()):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+def trading():
+    """Is the NSE open, or shut so lately that late prices are still coming in?"""
+    t = T.now()
+    return not closed_on(t.date().isoformat()) and 9 * 60 <= t.hour * 60 + t.minute < 16 * 60 + 15
+
+
+ANY = True                                                                     # may a reader type any Yahoo ticker? Off in the published copy
+
+
 class Live:
-    """World quotes. A page asking for them starts a refresh in the background and gets the newest set we have at once."""
-    every = 150
+    """World quotes. A page asking for them starts a refresh in the background and gets the newest set we have at once.
+    Every 15 minutes each market is read with its line of the day; in between one request a minute moves the last prices. Futures wait for the full read: see one_quote."""
+    every, full = 60, 900
+    whole = 0.0
+
+    def step(self):
+        got = batch(M[k][0] for k in self.q if k in M and M[k][0] and not M[k][0].endswith("=F"))
+        new = dict(self.q)
+        for k, v in self.q.items():
+            g = got.get(M[k][0]) if k in M else None
+            if not g or g[2] <= v["at"]:
+                continue
+            if g[2][:10] != v["at"][:10] and k not in ("USDINR", "EURINR", "GBPINR", "DXY", "EURUSD", "USDJPY", "USDCNY", "BTC", "ETH"):
+                self.whole = 0.0                                               # a new session: its line and the close before it come with the next full read
+                continue
+            new[k] = {**v, "last": g[0], "at": g[2], "line": [*v["line"], g[0]][-64:]}
+        self.q = new
 
     def __init__(self):
         self.q, self.at, self.busy, self.lock = {}, 0.0, False, threading.Lock()
@@ -152,6 +197,10 @@ class Live:
 
     def pull(self):
         try:
+            if self.q and time.time() - self.whole < self.full:
+                self.step()
+                self.at = time.time()
+                return
             with ThreadPoolExecutor(8) as p:
                 got = dict(zip(M, p.map(lambda k: one_quote(M[k][0]) if M[k][0] else None, M)))
             got = {k: v for k, v in got.items() if v}
@@ -161,6 +210,10 @@ class Live:
                 tmp = SAVED.with_suffix(".tmp")
                 tmp.write_text(json.dumps({"v": 2, "q": self.q}), encoding="utf-8")
                 tmp.replace(SAVED)
+                self.whole = time.time()
+            self.at = time.time()
+        except Exception as e:                                                 # no answer: the last prices stay, each with its own time
+            print("world quotes:", type(e).__name__, flush=True)
             self.at = time.time()
         finally:
             self.busy = False
@@ -182,52 +235,74 @@ LIVE = Live()
 
 
 class Shares:
-    """NSE prices of the shares on the page while a session is running and our own close is not in yet. Owner's PC only (LIVE is switched off in the clients' copy)."""
+    """The newest price of every share we follow, read once a minute for all readers together while the NSE is open and somebody is looking.
+    A price counts only when its day is later than our own last close; from then on that close is the one before it, if it is from the session before."""
 
     def __init__(self):
-        self.q, self.at, self.busy = {}, 0.0, False
+        self.q, self.at, self.busy, self.lock, self.tk, self.px = {}, 0.0, False, threading.Lock(), {}, {}
 
-    def pull(self, want):
+    def pull(self, tk):
         try:
-            import yfinance as yf
-            px = yf.download([s + ".NS" for s in want.values()], period="1d", interval="5m", progress=False, auto_adjust=False, threads=8, timeout=10)["Close"]
-            for i, s in want.items():
-                c = px[s + ".NS"].dropna() if s + ".NS" in px else ()
-                if len(c):
-                    self.q[i] = (float(c.iloc[-1]), c.index[-1].tz_convert(IST).isoformat(timespec="minutes"))
+            got = batch(tk.values())
+            self.q = {**self.q, **{i: got[t] for i, t in tk.items() if t in got}}
         except Exception as e:                                                 # no quotes: the page keeps the last close and says so
             print("share quotes:", type(e).__name__, flush=True)
         finally:
-            self.busy, self.at = False, time.time()
+            self.at, self.busy = time.time(), False
 
-    def get(self, con, syms):
-        t, last = T.now(), con.execute("SELECT max(date) FROM price_daily WHERE kind = 'stock'").fetchone()[0]
-        day = t.date().isoformat()
-        if LIVE.every > 1e8 or last >= day or t.weekday() > 4 or t.hour * 60 + t.minute < 555 or closed_on(day):
+    def all(self, con):
+        """isin -> {last, prev, at} for every share with a price newer than our last close."""
+        if LIVE.every > 1e8:
             return {}
-        want = {i: s for i, s in syms.items() if re.fullmatch(r"[A-Z0-9&-]{2,20}", s or "")}
-        if not self.busy and want and (time.time() - self.at > 150 or set(want) - set(self.q) and time.time() - self.at > 20):
-            self.busy = True
-            th = threading.Thread(target=self.pull, args=(dict(list(want.items())[:120]),), daemon=True)
+        day = con.execute("SELECT max(date) FROM price_daily WHERE kind = 'stock'").fetchone()[0]
+        if self.px.get("day") != day:
+            r = con.execute("SELECT entity, ticker, close FROM price_daily WHERE kind = 'stock' AND date = ? AND close > 0", (day,)).fetchall()
+            self.tk, self.px = {i: t for i, t, _ in r}, {"day": day, "c": {i: c for i, _, c in r}}
+        with self.lock:
+            due = not self.busy and time.time() - self.at > (60 if trading() else 900)
+            self.busy = self.busy or due
+        if due:
+            th = threading.Thread(target=self.pull, args=(dict(self.tk),), daemon=True)
             th.start()
             if not self.q:
                 th.join(6)
-        out = {}
-        for i in want:
-            p = con.execute("SELECT close FROM price_daily WHERE entity = ? AND close > 0 ORDER BY date DESC LIMIT 1", (i,)).fetchone()
-            if i in self.q and p and self.q[i][1][:10] == day and abs(self.q[i][0] / p[0] - 1) < .18:      # a larger gap is more likely a split we have not adjusted for
-                out[i] = {"last": self.q[i][0], "prev": p[0], "at": self.q[i][1]}
-        return out
+        return {i: x for i, v in self.q.items() if (x := newer(v, day, self.px["c"].get(i)))}
+
+    def get(self, con, syms):
+        q = self.all(con)
+        return {i: q[i] for i in syms if i in q}
+
+
+def newer(v, day, close):
+    """One vendor price beside our own last close, or None when it is not newer or cannot be right."""
+    last, prev, at = v
+    if at[:10] <= day:
+        return None
+    if close and before(at) == day and abs(prev / close - 1) < .18:            # a larger gap is a split or bonus that day: then the vendor's close, which allows for it
+        prev = close
+    return {"last": last, "prev": prev, "at": at} if abs(last / prev - 1) < .25 else None
 
 
 SHARE = Shares()
 shares = SHARE.get
 
 
+def now_(con, U):
+    """The newest prices, and what they do to one fund and its benchmark. U: isin -> (weight in the benchmark, weight in the fund), in percent."""
+    q = SHARE.all(con)
+    rows = {i: [round(x["last"], 2), round(100 * (x["last"] / x["prev"] - 1), 2)] for i, x in q.items()}
+    def sum_(k):
+        w = {i: u[k] for i, u in U.items() if u[k] > 0}
+        seen = sum(w[i] for i in w if i in rows)
+        return [round(sum(w[i] * rows[i][1] for i in w if i in rows) / seen, 2) + 0.0, round(seen, 1)] if seen else None
+    at = max((x["at"] for x in q.values()), default=None)
+    return {"rows": rows, "at": at, "open": trading(), "mine": sum_(1), "index": sum_(0), "day": SHARE.px.get("day")}
+
+
 def official_prev(con, name, on):
     """NSE's close of the session before `on`."""
-    r = con.execute("SELECT close FROM index_daily WHERE index_name = ? AND date < ? ORDER BY date DESC LIMIT 1", (name, on)).fetchone()
-    return r and r[0]
+    r = con.execute("SELECT close, date FROM index_daily WHERE index_name = ? AND date < ? ORDER BY date DESC LIMIT 1", (name, on)).fetchone()
+    return r[0] if r and r[1] >= before(on) else None                          # our closes may end some days back: then the vendor's close before is the better one
 
 
 def change(k, last, prev):
@@ -311,9 +386,14 @@ def board(con, keys):
         if k in w:
             return w[k]
         if k.startswith("y:"):
+            if not ANY:
+                return None
             v = memo(("quote", k[2:]), 300, lambda: one_quote(k[2:]))
             return v and {"key": k, "name": v["name"], "group": "Yahoo", "last": round(v["last"], 2), "chg": round((v["last"] / v["prev"] - 1) * 100, 2), "pts": False, "dp": 2, "at": v["at"], "line": v["line"], "prev": v["prev"]}
         d, v, f = closes(con, k)
+        x = SHARE.all(con).get(k[2:]) if k[0] == "s" and len(v) > 1 else None
+        if x:
+            return {"key": k, "name": f["name"], "group": "Stock", "last": round(x["last"], 2), "chg": round((x["last"] / x["prev"] - 1) * 100, 2), "pts": False, "dp": 2, "at": x["at"], "line": [*v[-29:], x["last"]], "prev": x["prev"]}
         return len(v) > 1 and {"key": k, "name": f["name"], "group": "Stock" if k[0] == "s" else "NSE index", "last": round(v[-1], 2), "chg": round((v[-1] / v[-2] - 1) * 100, 2), "pts": False, "dp": 2, "at": d[-1], "line": v[-30:], "prev": v[-2]}
     out = [one(k) for k in keys]
     return {"rows": [r for r in out if r], "missing": [k for k, r in zip(keys, out) if not r]}
@@ -327,7 +407,7 @@ def chart(con, keys, span):
     out = []
     for k in keys:
         if span in ("1d", "5d"):
-            tk = M[k[2:]][0] if k[:2] == "m:" else k[2:] if k[:2] == "y:" else None
+            tk = M[k[2:]][0] if k[:2] == "m:" else k[2:] if k[:2] == "y:" and ANY else None
             if k[:2] == "s:":
                 s = con.execute("SELECT ticker FROM price_daily WHERE entity = ? ORDER BY date DESC LIMIT 1", (k[2:],)).fetchone()
                 tk = s and s[0]
@@ -479,7 +559,12 @@ def heat(con):
         rows.append({"isin": i, "symbol": n["symbol"], "name": n["name"], "sector": n["sector"], "mcap": round(n["mcap"]), "d1": ret(a, 1), "w1": ret(a, 5), "m1": ret(a, 21), "y1": ret(a, 250),
                      "pe": pe and round(pe, 1), "roe": roe and round(roe, 1), "last": None if np.isnan(a[-1]) else round(float(a[-1]), 2)})
     rows.sort(key=lambda r: -r["mcap"])
-    return {"asof": days[-1], "rows": rows}
+    q = SHARE.all(con)
+    for r in rows:                                                             # the day's move and the price follow the market; the longer spans stay on closes
+        if r["isin"] in q:
+            x = q[r["isin"]]
+            r["last"], r["d1"] = round(x["last"], 2), round(100 * (x["last"] / x["prev"] - 1), 2)
+    return {"asof": max((x["at"][:10] for x in q.values()), default=days[-1]), "rows": rows}
 
 
 def pulse(con):
@@ -955,6 +1040,10 @@ def _selftest(net=False):
                 raise AssertionError("accepted " + bad[:20])
             except ValueError:
                 pass
+        # a live price: our own close is the one before it only when it is from the session before; a split uses the vendor's; an old or wild price is dropped
+        assert before("2026-12-28") == "2026-12-24" and newer((110, 101, "2026-12-28T10:00+05:30"), "2026-12-24", 100) == {"last": 110, "prev": 100, "at": "2026-12-28T10:00+05:30"}
+        assert newer((110, 105, "2026-12-29T10:00+05:30"), "2026-12-24", 100)["prev"] == 105 and newer((55, 50, "2026-12-28T10:00+05:30"), "2026-12-24", 100)["prev"] == 50
+        assert newer((110, 101, "2026-12-24T15:30+05:30"), "2026-12-24", 100) is None and newer((200, 101, "2026-12-28T10:00+05:30"), "2026-12-24", 100) is None
         assert strip("<b>A &amp;amp; B</b>") == "A & B" and when("Wed, 23 Dec 2026 10:00:00 GMT") == "2026-12-23T15:30+05:30"
         for o in (h, pulse(con), c, p, find(con, "copper"), talk(con, "copper")):
             T.assert_plain(o, skip=E.SKIP + ("a", "b"))

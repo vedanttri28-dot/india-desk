@@ -294,11 +294,9 @@ def opened(H, man):
         old = not px or (t.date() - today.date.fromisoformat(px)).days > 5
         return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old else [], "updated": built, "prices": px and today.day(px, False)}
     today.status = status
-    markets.BING = False                                                       # Bing's feed and Yahoo's live prices are for one person's own reading, so they stay on the owner's PC; publishers' own feeds are open to all
-    markets.one_quote = markets.bars = lambda *a, **k: None
+    markets.BING = markets.ANY = False                                         # Bing's feed is for one person's own reading; publishers' own feeds are open to all. Live prices are on since 2 Jan 2027, the owner's choice, from the source the Sales half uses
     markets.far = lambda *a, **k: []
     markets.lookup = lambda q: {"rows": [], "error": "Only the markets on this list are in this copy."}
-    markets.LIVE.q, markets.LIVE.every, markets.LIVE.at = {}, 1e9, time.time()
     said = HERE / "data/statements.db"
     if said.exists():
         def books(con, isin, *a, **k):

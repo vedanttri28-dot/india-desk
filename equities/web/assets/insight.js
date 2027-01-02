@@ -632,7 +632,7 @@ VIEW.page1 = {
     B.tick = setTimeout(async () => {                  // newer prices and headlines arrive while the page is open; never while someone is typing in it
       if (B.dead || B.o.v !== "page1" || B.o.a[0]) return; if (document.hidden || el.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return this.run(el, D, o, B);
       KEPT.forEach((v, k) => k.startsWith("f_macro") && (v.t = 0)); const t = B.turn; try { const x = await this.load(B.o); if (t === B.turn && !B.dead) { B.d = x; B.draw(); } } catch { this.run(el, D, o, B); }
-    }, D.d.late ? 6e3 : 15e4);
+    }, D.d.late ? 6e3 : 6e4);
   },
   act: {
     ...VIEW.force.act,

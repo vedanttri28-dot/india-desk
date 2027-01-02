@@ -2,6 +2,7 @@
 The research files are 1.3 GB and Sales never opens them; this is the small part a broker needs. Run by refresh.yml: python make_market.py [folder with the research files]"""
 import importlib.util
 import json
+import pickle
 import sqlite3
 import sys
 import tempfile
@@ -11,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT, YEAR = HERE / "market.json", 370                              # an older rating no longer counts, as on the research side
-NEED = ["data/ohlc.db", "data/research.db"]
+NEED = ["data/ohlc.db", "data/research.db", "data/cache/boat.pkl"]
 
 
 def download(box):
@@ -61,6 +62,16 @@ def sectors():
     return out
 
 
+def says(data):
+    """{ISIN: [case, answers for, answers against, its line]}: what Equities' six questions say of each company, so Sales can set it beside a call. Empty when the stored pages are not there."""
+    p = data / "cache/boat.pkl"
+    if not p.exists():
+        return {}
+    kept = pickle.loads(p.read_bytes())[1]                           # our own file, its check sum already compared
+    d = next((v for k, v in kept.items() if isinstance(k, tuple) and k[0] == "readings"), {})
+    return {i: [r["case"], r["yes"], r["no"], r["line"]] for i, r in d.items()}
+
+
 def make(data, built):
     o, r = (sqlite3.connect(f"file:{(data / f).as_posix()}?mode=ro", uri=True) for f in ("ohlc.db", "research.db"))
     day = o.execute("SELECT max(date) FROM ohlc").fetchone()[0]
@@ -73,7 +84,7 @@ def make(data, built):
         if v["target"] is None and target:
             v["target"], v["target_on"] = target, at[:10]
     o.close(), r.close()
-    return {"built": built, "day": day, "close": close, "views": views, "consensus": consensus(), "sectors": sectors()}
+    return {"built": built, "day": day, "close": close, "views": views, "consensus": consensus(), "sectors": sectors(), "says": says(data)}
 
 
 if __name__ == "__main__":
@@ -83,7 +94,7 @@ if __name__ == "__main__":
             m = make(*got)
             assert len(m["close"]) > 800 and len(m["views"]) > 80, "too little read: the old file stays"
             OUT.write_text(json.dumps(m, separators=(",", ":")), encoding="utf-8")
-            print(m["day"], len(m["close"]), "closes", len(m["views"]), "stocks with broker views")
+            print(m["day"], len(m["says"]), "Equities readings", len(m["close"]), "closes", len(m["views"]), "stocks with broker views")
         else:
             m = json.loads(OUT.read_text(encoding="utf-8"))
             c, s = consensus(), sectors()

@@ -68,7 +68,7 @@ def facts(x, c, perf, due, by, ln, sym):
         s.update(more)
     best = H.best_calls(x, c)
     for r in (best.drop_duplicates("Company").head(5) if len(best) else best).itertuples():
-        add(r.Company, r.BB, **{"the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about ₹{IN(abs(r.ask_cr)):,.0f} cr in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%"})
+        add(r.Company, r.BB, **{"the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about ₹{IN(abs(r.ask_cr)):,.0f} cr in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%", **({"note": r.says} if r.tier == 2 else {})})
     t = x.dropna(subset=["trade_cr"])
     for r in t.loc[t["trade_cr"].abs().sort_values(ascending=False).index].drop_duplicates("Company").head(4).itertuples():
         add(r.Company, r.BB, **{"last month": f"{'bought' if r.trade_cr > 0 else 'sold'} about ₹{IN(abs(r.trade_cr)):,.0f} cr in {r.Fund}"})
@@ -91,8 +91,8 @@ def facts(x, c, perf, due, by, ln, sym):
 def plain(f):
     """The same page without Gemini."""
     out = ["## Their funds"] + [f"- {r['scheme']}" + "".join(f", {k}: {v}" if k != "size" else f", {v}" for k, v in r.items() if k != "scheme") for r in f["funds"]]
-    one = lambda n, s, ks: f"- **{n}**: " + "; ".join(f"{k} {s[k]}" if k not in ("the ask", "last month") else s[k] for k in ks if k in s)
-    ask = ("the ask", "house rating", "house target", "upside to the house target", "fund weight", "index weight", "results")
+    one = lambda n, s, ks: f"- **{n}**: " + "; ".join(f"{k} {s[k]}" if k not in ("the ask", "last month", "note") else s[k] for k in ks if k in s)
+    ask = ("the ask", "house rating", "house target", "upside to the house target", "fund weight", "index weight", "results", "note")
     parts = [("## The calls", [one(n, s, ask) for n, s in f["stocks"].items() if "the ask" in s]),
              ("## What they did last month", [one(n, s, ("last month", "house rating", "house target")) for n, s in f["stocks"].items() if "last month" in s]),
              ("## Their biggest holdings", [one(n, s, ("held", "house rating", "house target", "results")) for n, s in f["stocks"].items() if "held" in s]),

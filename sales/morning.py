@@ -71,7 +71,8 @@ def pick(x, why, done=frozenset(), n=N):
     x["why"] = [" · ".join(t for _, t in r[:2]) for r in rs]
     x["rank"] = x["base"] + [sum(p for p, _ in r[:2]) for r in rs]
     out, houses, stocks = [], set(), {}
-    for i, r in x.sort_values("rank", ascending=False).iterrows():
+    x["late"] = x["tier"] == 2 if "tier" in x else False                       # Equities says the opposite: after every other call
+    for i, r in x.sort_values(["late", "rank"], ascending=[True, False]).iterrows():
         if r["house"] in houses or stocks.get(r["Company"], 0) >= 2:
             continue
         houses.add(r["house"])
@@ -141,15 +142,17 @@ def panel():
     today = pd.Timestamp.now(tz="Asia/Kolkata").normalize().tz_localize(None)
     due, qs, big = facts(d, x, today)
     news = broker_news(today)
-    t = pick(x, lambda r: reasons(r, news, due, qs, big, today), logged(today) | already_bought(big, x.head(LOOK * 5)))
+    why, done = lambda r: reasons(r, news, due, qs, big, today), logged(today) | already_bought(big, x.sort_values("score", ascending=False).head(LOOK * 5))
+    t, was = pick(x, why, done), pick(x.sort_values("score", ascending=False).assign(tier=1), why, done)
+    t = pd.concat([t, x.loc[was.index.difference(t.index)].join(was[["why", "rank"]])]).sort_values(["tier", "rank"], ascending=[True, False])      # what only Equities' view moved out of the ten stays below them
     if t.empty:
         return
     t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
     t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{IN(abs(v)):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
     f = t.iloc[0]
     H.lead(f"{H.many(len(t), 'call')} for today. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
-    H.head("Ten calls for today", "the best call at each house · a call moves up when something happened: a new broker rating, results due, a price move or a block deal")
+    H.head("Ten calls for today", "the best calls across the houses · a call moves up when something happened: a new broker rating, results due, a price move or a block deal · calls both halves agree on come first, calls Equities speaks against come last")
     H.table(t, "mo_ten",
-            {"House": "House", "FM": "Who to call", "Call": "The call", "why": "Why today", "rating": "Rating", "upside": "Upside", "Fund": "Scheme", **H.price_note(t)},
-            {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%")})
+            {"House": "House", "FM": "Who to call", "Call": "The call", "says": "Equities says", "page": "Why", "rating": "Rating", "upside": "Upside", "why": "Why today", "Fund": "Scheme", **H.price_note(t)},
+            {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 import data as D
+import agree as AG
 import mandates as M
 import provider_ctx as PC
 import shares as SH
@@ -140,7 +141,7 @@ def pitch_ideas(core, val, funds, end, override=D.MANDATE):
     med = D.sector_median_pe(val)                # the reason line only for the names kept
     j["why"] = [D.why_line(r, med.get(r["rated_sector"]))[0] for _, r in j.iterrows()]
     j["priority"] = j["upside"].abs().fillna(0) * j["active_wt"].abs().clip(upper=3)
-    return j.sort_values("priority", ascending=False)
+    return AG.ranked(AG.beside(j.assign(score=j["priority"]), j["action"] == "PITCH", "BB code"))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -165,7 +166,7 @@ def pitch_sentence(sf, ideas):
     if not adds.empty:
         t = adds.iloc[0]
         tail = (f"light on Rated {str(t['rating']).title()} {short(t['Company'])} "
-                f"({_pp(t['active_wt'])} vs index, {t['upside']:+.0f}% upside)")
+                f"({_pp(t['active_wt'])} vs index, {t['upside']:+.0f}% upside)" + (f", though {AG.BAD}" if t["tier"] == 2 else ""))
         s = f"{s}; {tail}" if s else tail[:1].upper() + tail[1:]
     return (s + ".") if s else "Quiet window: no material trades."
 

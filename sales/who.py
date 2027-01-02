@@ -17,6 +17,7 @@ import streamlit as st
 import benchmarks as B
 import data as D
 import engine as E
+import agree as AG
 import mandates as M
 import market as MK
 import past
@@ -257,7 +258,7 @@ def best_calls(d, c):
     x["ask_cr"] = (x["to"] - x["w"]) * x["aum"] / 100
     x = x[(x["rating"].isin(BUY) & (x["to"] - x["w"] > NEAR)) | (x["rating"].isin(SELL) & (x["w"] - x["to"] > NEAR))]
     x["score"] = x["ask_cr"].abs() * x["upside"].abs().clip(lower=5)
-    return x.sort_values("score", ascending=False)
+    return AG.ranked(AG.beside(x, x["rating"].isin(BUY)))
 
 
 @RT.cached(max_entries=3)
@@ -297,19 +298,22 @@ def lookup(key):
 
 def best_today():
     x = best_calls(books(), calls()) if len(books()) else pd.DataFrame()
-    head("The call to make at each house today", "one per house, strongest first · strength is the rating, times how far the fund is from its benchmark in rupees, times the upside · only stocks the fund's mandate allows")
+    head("The call to make at each house today", "the strongest at each house · strength is the rating, times how far the fund is from its benchmark in rupees, times the upside · calls both halves agree on first, calls Equities speaks against last · only stocks the fund's mandate allows")
     if x.empty:
         html('<p class="mu">No Buy or Sell where a fund is on the other side of it.</p>')
         return
-    top = x.drop_duplicates("house")
+    top = AG.shown(x, by="house")
     show_calls(top, "wh_best")
     c = calls()
     old = [r.company for r in c.itertuples() if MK.odd(r.rating, r.upside)]
     if old:
         html(f'<p class="mu wh-n">{len(old)} ratings may be stale: the target and the price now point the other way, so they make no call here. {_esc(", ".join(map(short, sorted(old))))}.</p>')
     head("More calls for one house", "its next fifteen")
-    h = st.selectbox("Fund house", list(top["house"]), format_func=lambda k: PC.PROVIDERS[k]["name"], key="wh_house")
-    show_calls(x[x["house"] == h].drop_duplicates("Company").head(15), "wh_more")
+    h = st.selectbox("Fund house", list(dict.fromkeys(top["house"])), format_func=lambda k: PC.PROVIDERS[k]["name"], key="wh_house")
+    show_calls(AG.shown(x[x["house"] == h].drop_duplicates("Company"), 15), "wh_more")
+
+
+SAYS = {"Equities says": st.column_config.Column(width=300, help="What the Equities half makes of the stock from its own six questions"), "Why": st.column_config.LinkColumn(display_text="Equities page", help="Opens the stock in Equities")}
 
 
 def price_note(x):
@@ -320,9 +324,10 @@ def price_note(x):
 def show_calls(x, key):
     x = x.assign(Stock=x["Company"].map(short), ask=[("Buy " if v > 0 else "Trim ") + f"₹{IN(abs(v)):,.0f} cr" for v in x["ask_cr"]],
                  gb=(x["gap"] * 100).round(), basis=[basis(r) or "the gap to its index" for r in x.itertuples()], last=[last_move(r) for r in x.itertuples()])
-    table(x, key, {"House": "House", "Stock": "Stock", "ask": "Size of the call", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside",
+    table(x, key, {"House": "House", "Stock": "Stock", "ask": "Size of the call", "FM": "Who to call", "Fund": "Scheme", "rating": "Rating", "upside": "Upside", "says": "Equities says", "page": "Why",
                    "w": "Fund", "shares": "Shares held", "b": "Index", "gb": "Gap", "last": "Last month", "change": "Shares traded", "basis": "Sized by", **price_note(x)},
-          {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY})
+          {"Who to call": st.column_config.Column(width=230), "Upside": num(format="%+.0f%%"), "Fund": PCT, "Index": PCT, "Gap": BPS, "Shares held": QTY, "Shares traded": QTY, **SAYS},
+          first=["House", "Stock", "Size of the call", "Equities says", "Why", "Who to call", "Scheme", "Rating", "Upside"])
     html(f'<p class="mu wh-n">{MK.said()}Click a row to open that fund. "Size of the call" is the gap x the fund\'s AUM: the size of the order it would take, not a forecast. A diversified fund is never asked past 10% in one stock.</p>')
 
 
@@ -343,6 +348,8 @@ def one_stock(d, c, co):
           ("Overweight", many((k['gap'] > NEAR).sum(), "fund"), "more than their benchmark", "up"),
           ("Underweight", many((k['gap'] < -NEAR).sum(), "fund"), "less than their benchmark", "dn"),
           ("Last month", cr(tr), f"{SH.text(SH.total(g['change']), True)} shares · {(g['trade'] > 0).sum()} bought, {(g['trade'] < 0).sum()} sold", "up" if tr > 0 else "dn" if tr < 0 else "")])
+    if r is not None and (n := AG.note(bb, r["rating"])):
+        html(f'<p class="wh-n"><b>{_esc(n[0])}.</b> <a href="{n[1]}" target="_self">Read why on its Equities page</a></p>')
     side = 1 if r is not None and r["rating"] in SELL else -1
     over_under(d, g, short(co), "stock", first=side, why=(f"{whose} rates it a sell: start with the overweight funds." if side == 1 else f"{whose} rates it a buy: start with the underweight funds.")
                if r is not None and r["rating"] in BUY + SELL else f"No buy or sell rating on it, so this is information, not an ask.")
@@ -357,9 +364,11 @@ def one_sector(d, c, sec):
     g = s.groupby(keys, dropna=False, as_index=False)[["w", "b", "trade", "gap_cr", "held_cr", "trade_cr"]].sum()
     g = g.merge(s[s["w"] > 0].groupby(["house", "Fund"])["Company"].nunique().rename("n").reset_index(), on=["house", "Fund"], how="left").fillna({"n": 0})
     g["gap"], g["fits"], g["action"] = g["w"] - g["b"], 1, ""
-    x = s[s["BB"].isin(c.index[c["rating"].isin(BUY)]) & (s["gap"] < 0) & (s["fits"] == 1)].sort_values("gap").drop_duplicates(["house", "Fund"])
-    g = g.merge(x[["house", "Fund", "Company"]].rename(columns={"Company": "pitch"}), on=["house", "Fund"], how="left")
-    g["pitch"] = g["pitch"].map(lambda v: short(v) if isinstance(v, str) else "")
+    x = s[s["BB"].isin(c.index[c["rating"].isin(BUY)]) & (s["gap"] < 0) & (s["fits"] == 1)]
+    x = AG.beside(x, [True] * len(x)).assign(score=lambda t: -t["gap"])
+    x = AG.ranked(x).drop_duplicates(["house", "Fund"])
+    g = g.merge(x[["house", "Fund", "Company", "says"]].rename(columns={"Company": "pitch"}), on=["house", "Fund"], how="left")
+    g["pitch"] = [short(v) + AG.aside(s_) if isinstance(v, str) else "" for v, s_ in zip(g["pitch"], g["says"])]
     tr, k = g["trade_cr"].sum(), g[g["kind"] != "stand-in"]
     stat([("Held", f"₹{IN(g['held_cr'].sum()):,.0f} cr", f"{(g['w'] > 0).sum()} funds in {g.loc[g['w'] > 0, 'house'].nunique()} houses", ""),
           ("Stocks held", f"{s.loc[s['w'] > 0, 'Company'].nunique()}", "different companies in the sector", ""),

@@ -32,6 +32,7 @@ import provider_ctx as PC
 import ratings as RT
 PC.install()   # before data.py: every cache below is keyed on the fund house too
 
+import agree as AG
 import data as D
 import mandates as M
 import datastore as DS
@@ -2792,6 +2793,11 @@ def drift_review(cs, key):
         html(f'<p class="note">{n} rated names they do not hold are left out because no fund in this view may own them.</p>')
 
 
+def other_half(r):
+    """The line under a call that Equities speaks against, with the way to its page there."""
+    return f' <span class="rs"><b>{r.says}.</b> <a href="{r.page}" target="_self">Equities page</a></span>' if r.tier == 2 else ""
+
+
 def top_moves(funds, who, n=5):
     """Top n names to ask them to buy, and to sell or trim, with the reasons.
 
@@ -2810,16 +2816,16 @@ def top_moves(funds, who, n=5):
     bench = bench_mix(list(funds))
     buy = cs[cs["ask"].isin(["BUY", "ACCUMULATE"]) & (cs["gap"] < -0.05) & (cs["upside"] > 0)].copy()
     buy["score"] = (-buy["gap"]).clip(upper=3) * buy["upside"]
-    buy = buy.sort_values("score", ascending=False).head(n)
+    buy = AG.shown(AG.beside(buy, [True] * len(buy), "bb"), n)           # what Equities speaks against comes last and keeps its place on the list
     sell = cs[cs["ask"].isin(["REDUCE", "SELL"]) & (cs["fund_wt"] > 0.005)].copy()
     sell["score"] = sell["fund_wt"] * (-sell["upside"]).clip(lower=1)
-    sell = sell.sort_values("score", ascending=False).head(n)
+    sell = AG.shown(AG.beside(sell, [False] * len(sell), "bb"), n)
     if len(sell) < n:
         trim = cs[(cs["gap"] > 0.05) & (cs["upside"] < 0) & ~cs["Company"].isin(sell["Company"])].copy()
         trim["score"] = trim["gap"] * -trim["upside"]
-        trim = trim.sort_values("score", ascending=False).head(n - len(sell))
+        trim = AG.shown(AG.beside(trim, [False] * len(trim), "bb"), n - len(sell))
         trim["ask"] = "TRIM"
-        sell = pd.concat([sell, trim])
+        sell = pd.concat([sell, trim]).sort_values("tier", key=lambda s: s == 2, kind="stable")
 
     def card(df, title, sub, empty):
         if df.empty:
@@ -2828,7 +2834,7 @@ def top_moves(funds, who, n=5):
         rows = "".join(
             f'<li><span class="mv-n">{i}</span><div><div class="mv-co">{C.esc(short(r.Company))} '
             f'<span class="ask {ASK_STYLE.get(r.ask, ("b-ask-red", ""))[0]}">{r.ask}</span>{pitch_chip(r.Company)}</div>'
-            f'<div class="mv-why">{_reasons(r, bench)}</div></div></li>'
+            f'<div class="mv-why">{_reasons(r, bench)}{other_half(r)}</div></div></li>'
             for i, r in enumerate(df.itertuples(index=False), 1))
         return f'<div class="mv"><div class="mv-h">{title}</div><div class="mv-s">{sub}</div><ol>{rows}</ol></div>'
 
@@ -2869,6 +2875,10 @@ def call_sheet_ui(funds, key, who, sector=None, stock=None, default_scope=False)
     if cs.empty:
         return
     everything = cs
+    cs = AG.beside(cs, cs["ask"].isin(S.RTG_POS), "bb")
+    call = cs["ask"].isin(S.RTG_POS | S.RTG_NEG)
+    cs.loc[~call, "tier"] = 1                                     # no call, nothing to disagree with
+    cs["order"] = cs["order"].where(cs["tier"] != 2, S.ASK_ORDER["REDUCE"] + .5)          # below every call both halves can stand behind
     cs = cs[~cs["ask"].isin(S.BLOCKED)]
     if sector:
         cs = cs[cs["Sector"] == sector]
@@ -2931,7 +2941,7 @@ def call_sheet_ui(funds, key, who, sector=None, stock=None, default_scope=False)
                 f'<td class="num">{r.bench_wt:.2f}%</td>'
                 f'<td>{_gapbar(r.gap, lim)}</td>'
                 f'<td>{rtg}<div class="cs-sub"><span class="{C.sign_cls(r.upside)}">{up}</span> {tp}</div></td>'
-                f'<td><span class="ask {cls}">{lab}</span><div class="cs-sub">{C.esc(r.pos)}</div></td></tr>')
+                f'<td><span class="ask {cls}">{lab}</span><div class="cs-sub">{C.esc(r.pos)}{other_half(r)}</div></td></tr>')
     html(f'<div class="lux-wrap cs-wrap"><table class="lux cs"><thead><tr><th>Stock · why (facts)</th>'
          f'<th class="num">Holds</th><th class="num">Index</th><th>vs index</th><th>Rating</th><th>What to ask</th>'
          f'</tr></thead><tbody>{"".join(body)}</tbody></table></div>')
@@ -5530,7 +5540,8 @@ def best_asks(fm, first, funds, n=6):
         return
     c = cs[cs["ask"].isin(["BUY", "ACCUMULATE"]) & cs["upside"].notna()].copy()
     c["score"] = (-c["gap"]).clip(lower=0) * c["upside"].clip(lower=0)
-    c = c[c["score"] > 0].sort_values("score", ascending=False).head(n)
+    c = c[c["score"] > 0]
+    c = AG.shown(AG.beside(c, [True] * len(c), "bb"), n)
     html(C.section(f"Best asks for {first}", "Buy / Accumulate · furthest under the index × upside · ratings in use"))
     if c.empty:
         html(f'<p class="note">{C.esc(first)} is at or over the index on every Buy / Accumulate name.</p>')
@@ -5538,7 +5549,7 @@ def best_asks(fm, first, funds, n=6):
     body = "".join(f'<tr><td><div class="cs-co">{C.esc(short(r.Company))}</div><div class="cs-sub">{C.esc(r.Sector)}</div></td>'
                    f'<td><span class="ask {ASK_STYLE.get(r.ask, ASK_STYLE[""])[0]}">{r.ask}</span></td>'
                    f'<td class="num dn">{IN((r.gap) * 100):+,.0f} bps</td><td class="num up">{r.upside:+.1f}%</td></tr>'
-                   f'<tr><td colspan="4"><div class="cs-sub" style="white-space:normal">{f"holds {SH.text(r.shares)} shares · " if C.nz(r.shares) and r.shares else ""}{C.esc(fits_words(r))}</div></td></tr>'
+                   f'<tr><td colspan="4"><div class="cs-sub" style="white-space:normal">{f"holds {SH.text(r.shares)} shares · " if C.nz(r.shares) and r.shares else ""}{C.esc(fits_words(r))}{other_half(r)}</div></td></tr>'
                    for r in c.itertuples(index=False))
     html(f'<div class="lux-wrap cs-wrap"><table class="lux cs"><thead><tr><th>Name</th><th>Rating</th><th class="num">vs index</th>'
          f'<th class="num">Upside</th></tr></thead><tbody>{body}</tbody></table></div>')

@@ -93,7 +93,7 @@ class Together(unittest.TestCase):
         import re
         from pathlib import Path
         seen = {}
-        for f in ("assume", "breakouts", "buyers", "chain", "dcf", "deeds", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
+        for f in ("assume", "breakouts", "buyers", "chain", "dcf", "deeds", "forward", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
             p = Path(__file__).resolve().parents[1] / f"equities/web/assets/{f}.css"
             css = re.sub(r"/\*.*?\*/", "", p.read_text(encoding="utf-8"), flags=re.S) if p.exists() else ""
             for names, rules in re.findall(r"([^{}]+)\{([^{}]*)\}", css):

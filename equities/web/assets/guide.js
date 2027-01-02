@@ -18,7 +18,7 @@ window.gdMd = (() => {                         // the few marks the model may us
 window.guidePart = get => {
   const ls = () => { try { return localStorage; } catch { return {getItem: () => null, setItem() {}}; } };
   let m = {}; try { m = JSON.parse(sessionStorage.getItem("guide")) || {}; } catch { /* a private window without storage starts empty */ }
-  const ISIN = /^IN[A-Z0-9]{10}$/, WITH = ["file", "dcf", "buyers", "breakouts", "deeds", "assume", "quant", "calls", "checks", "trade"];
+  const ISIN = /^IN[A-Z0-9]{10}$/, WITH = ["file", "dcf", "forward", "buyers", "breakouts", "deeds", "assume", "quant", "calls", "checks", "trade"];
   return {
     gdOn: !!m.on && innerWidth >= 1280, gdQ: "", gdBusy: false, gdLogs: m.logs?.site ? m.logs : {ai: [], site: []}, gdWay: m.logs?.site ? m.way || "" : "", gdC: m.c || "", gdT: m.t || "", gdAi: null, gdWeb: false, gdHow: "",
     get gdLog() { return this.gdLogs[this.gdWay] || []; },

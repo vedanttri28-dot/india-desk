@@ -124,7 +124,7 @@ function label(B) {
   $$("[data-act=n]", B.el).forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === st.t.n)); const m = $(".dck", B.el); if (m) m.hidden = !st.moved; const x = $("[data-act=drop]", B.el); if (x) x.hidden = !st.c.mine || st.moved;
 }
 const slide = (d, st, [k, n, a, b, s]) => `<div class="islide"><label for="dc-${k}">${n}</label><b data-lv="${k}"></b><input id="dc-${k}" type="range" min="${Math.min(a, Math.floor(d.terms[k]))}" max="${Math.max(b, Math.ceil(d.terms[k] * 1.5))}" step="${s}" value="${st.t[k]}" data-in="lv" data-k="${k}"><p class="mut" data-wy="${k}"></p></div>`;
-const pickr = ph => `<span class="pk nar" x-data="picker('stocks', function(id) { this.to('dcf', id) })"><input type="search" class="mini" x-model="w" @input="shown = true; i = 0" @focus="shown = true" @blur.debounce.150ms="shown = false" @keydown="key($event)" placeholder="${ph}" aria-label="${ph}" role="combobox" :aria-expanded="shown && hits.length > 0"><div class="pop" x-show="shown && hits.length" role="listbox"><template x-for="(h, k) in hits" :key="h.id"><button type="button" role="option" :aria-selected="k === i" @mousedown.prevent="take(h)"><span x-text="h.name"></span></button></template></div></span>`;
+const pickr = (ph, to = "dcf") => `<span class="pk nar" x-data="picker('stocks', function(id) { this.to('${to}', id) })"><input type="search" class="mini" x-model="w" @input="shown = true; i = 0" @focus="shown = true" @blur.debounce.150ms="shown = false" @keydown="key($event)" placeholder="${ph}" aria-label="${ph}" role="combobox" :aria-expanded="shown && hits.length > 0"><div class="pop" x-show="shown && hits.length" role="listbox"><template x-for="(h, k) in hits" :key="h.id"><button type="button" role="option" :aria-selected="k === i" @mousedown.prevent="take(h)"><span x-text="h.name"></span></button></template></div></span>`;
 const notes = `<details class="idet"><summary>How the sum works, and what it leaves out</summary><ul class="ibl"><li>Each year starts with sales. The margin gives operating profit. Tax, new plant and the cash tied up in stock and unpaid bills come off. What is left is free cash, before any interest, because the lenders' share is already in the return asked for.</li><li>A rupee that comes later is worth less today. Each year's cash is divided by the return asked for, once for every year of waiting. Year one is the next twelve months.</li><li>After the last year, cash is assumed to grow at one slow rate for ever. That one number often makes up more than half of the answer, so read the grid and not only the single value.</li><li>Investments are counted at what the company paid for them, which can be far below what listed stakes would fetch. Lease payments are counted as debt and not as a yearly cost, which flatters airlines and retailers.</li><li>A lender is valued on net worth plus what it earns above the return its owners ask for, because borrowing is its raw material. Insurers are left out.</li><li>More growth does not always add value. When a company earns less on new plant than investors ask for, faster growth lowers the answer.</li><li>None of this is a forecast. It shows what has to be true for a price to make sense.</li></ul></details>`;
 
 VIEW.dcf = {
@@ -143,7 +143,7 @@ VIEW.dcf = {
       ${box("How far the answer moves", `<div data-p="grid"></div>`, d.kind === "goods" ? seg("dcf.grid", [["m", "Margin"], ["g", "Growth"], ["tg", "Growth for ever"]], S("dcf.grid", "m")) : "", "Worth of one share. Green is above today's price, red is below.")}
       ${box("The terms used, and where each comes from", `<div data-p="terms"></div><h3>The return investors ask for, built up</h3>${rate(d)}`)}
       ${box("Terms others have published", others(d))}
-      ${box("The sum, year by year", `<div data-p="years"></div>`, "", "₹ crore.")}
+      ${box("The sum, year by year", `<div data-p="years"></div>`, link(`#/forward/${d.isin}`, "All three statements on this case"), "₹ crore.")}
       ${box("Its own record, which the cases start from", start(d), link(d.url, "Its yearly accounts"))}${notes}${srcs(D.src)}`;
   },
   run(el, D, o, B) { const h = location.hash.startsWith("#/dcf/") && D.one && el.closest(".page")?.querySelector("h1"); if (h) h.textContent = `What is ${D.one.name} worth?`; if (!D.one || D.one.miss) return; paint(B); },
@@ -156,6 +156,8 @@ VIEW.dcf = {
     drop(b, B) { const d = B.d.one, i = +state(d).c.id.slice(1); put("dcf.kept", {...KEPT(), [d.isin]: own(d).filter((_, j) => j !== i)}); keep(d, "past", {}); B.draw(); },
   },
 };
+
+window.DCF = {flow, cases, state, keep, cr, rs, pickr};                          // forward.js carries the same case through all three statements
 
 /* ---------- the whole category ---------- */
 VIEW.dcfs = {

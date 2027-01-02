@@ -1,0 +1,7 @@
+/* Three statements carried forward: the profit columns, the shaded years and the category table */
+.fwb{margin:14px 0 18px}.fwb figcaption{font-size:14px;color:var(--dim);margin-bottom:6px}.fwb ol{list-style:none;display:flex;align-items:flex-end;gap:clamp(4px,1vw,14px);margin:0;padding:0}
+.fwb li{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;text-align:center}.fwb b{font:500 13px/1.2 var(--mono);letter-spacing:-.035em}.fwb li i{display:block;width:100%;max-width:54px;background:var(--dim);opacity:.6;border-radius:3px 3px 0 0;transition:height .18s}.fwb li.f i{background:var(--k1);opacity:1}
+.fwb span{font-size:12px;line-height:1.25;min-height:2.5em;color:var(--dim)}.fwb .k{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--dim);opacity:.6;margin-right:4px}.fwb .k.f{background:var(--k1);opacity:1;margin-left:12px}
+.itw table.t :is(td,th).fw{background:color-mix(in srgb,var(--k1) 6%,transparent)}.fwt td small{display:block;color:var(--dim);font-size:13px}.iside .chip{margin-left:12px}
+@media (max-width:620px){.fwb b{font-size:11px}.fwb span{font-size:10.5px}.iside .chip{margin:8px 0 0}}
+@media (prefers-reduced-motion:reduce){.fwb li i{transition:none}}

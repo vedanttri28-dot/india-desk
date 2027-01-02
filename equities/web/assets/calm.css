@@ -186,3 +186,4 @@ footer .kst{display:inline-flex;align-items:center;gap:7px;color:inherit;text-de
 
 small.fw{font-weight:400;font-size:.8em;color:var(--dim);white-space:nowrap}th small.fw{display:block;white-space:normal;letter-spacing:0;text-transform:none}
 [data-p=bets] th:nth-child(2) .th,[data-p=bets] th:nth-child(3) .th{white-space:normal;max-width:128px;text-align:right;display:inline-block}
+.top .live .nwr{margin-left:-6px}@media (max-width:620px){.top .live .nwr{display:none!important}.top .live{white-space:nowrap}}

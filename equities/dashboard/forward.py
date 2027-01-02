@@ -131,19 +131,19 @@ def start(con, i):
             return {**d, "miss": "We hold too few years of its balance sheet"}
         v = tot(full[-1]) if last != full[-1] and last.startswith("Sep") else (tot(full[-2]) + tot(last)) / 2       # four quarters to September centre on March
         T0 = {"yld": 100 * z(P, "Revenue", now) / v, "cof": 100 * z(P, "Interest", now) / v, "oth": 100 * z(P, "Other Income", now) / v, "exp": 100 * (z(P, "Expenses", now) + z(P, "Depreciation", now)) / v}
-        T0 = {k: round(w, 2) for k, w in T0.items()} | {"grow": r1(clamp(st.mean(r["grow"] for r in R), 2, 22)), "tax": clamp(g(P, "Tax %", full[-1]) or 25, 15, 35), "pay": pay, "pe": pe}
+        T0 = {k: round(w, 2) for k, w in T0.items()} | {"grow": r1(clamp(st.median(r["grow"] for r in R), 2, 22)), "tax": clamp(g(P, "Tax %", full[-1]) or 25, 15, 35), "pay": pay, "pe": pe}
         made = lambda r: r["yld"] - r["cof"] + r["oth"] - r["exp"]
         best, worst = max(R, key=made), min(R, key=made)
         pick = lambda r: {k: round(r[k], 2) for k in ("yld", "cof", "oth", "exp")}
         avg = {k: round(st.mean(r[k] for r in R), 2) for k in ("yld", "cof", "oth", "exp")}
         say = lambda w: {k: w for k in ("yld", "cof", "oth", "exp")}
-        cases = [{"id": "now", "name": "Today goes on", "say": "It earns, pays and spends on each rupee of assets what it did over the last four quarters.", "set": {}, "why": {}},
+        cases = [{"id": "now", "name": "Today goes on", "say": "It earns, pays and spends on each rupee of assets what it did over the last four quarters, and grows as in its latest full year.", "set": {"grow": r1(clamp(R[-1]["grow"], 2, 22))}, "why": {"grow": f"The year to {R[-1]['y']}, kept between 2% and 22%"}},
                  {"id": "past", "name": "Its own past", "say": "The average of its last years.", "set": avg, "why": say(f"The average of the years {R[0]['y'][-4:]} to {R[-1]['y'][-4:]}")},
                  {"id": "good", "name": "Its best year", "say": f"Every year is like the year to {best['y']}.", "set": pick(best), "why": say(f"The year to {best['y']}")},
                  {"id": "hard", "name": "Its worst year", "say": f"Every year is like the year to {worst['y']}.", "set": pick(worst), "why": say(f"The year to {worst['y']}")},
                  {"id": "loss", "name": "More bad loans", "say": "Every year, one rupee more is lost on each ₹100 of assets.", "set": {"exp": round(T0["exp"] + 1, 2)}, "why": {"exp": "The last four quarters, plus ₹1"}}]
         q = "The last four quarters, for ₹100 of assets"
-        why = {"yld": q, "cof": q, "oth": q, "exp": q + ". Staff, branches, bad loans and wear together, because the yearly table does not split them", "grow": f"The average of {len(R)} years, kept between 2% and 22%", "tax": f"What it paid in the year to {full[-1]}", "pay": f"The average of {len(paid)} years", "pe": pw}
+        why = {"yld": q, "cof": q, "oth": q, "exp": q + ". Staff, branches, bad loans and wear together, because the yearly table does not split them", "grow": f"The middle one of its last {len(R)} years, so one merger does not set it. Kept between 2% and 22%", "tax": f"What it paid in the year to {full[-1]}", "pay": f"The average of {len(paid)} years", "pe": pw}
         debt = [None if g(L, "Total Assets", y) is None else z(L, "Borrowing", y) + z(L, "Deposits", y) for y in [*full, last]]
         H = {"s": at(P, "Revenue"), "int": at(P, "Interest"), "oi": at(P, "Other Income"), "ex": [None if a is None else a + (b or 0) for a, b in zip(at(P, "Expenses"), at(P, "Depreciation"))], "pbt": at(P, "Profit before tax"), "np": at(P, "Net Profit"), "eps": at(P, "EPS in Rs"),
              "a": at(L, "Total Assets", True), "fund": debt, "due": at(L, "Other Liabilities", True), "eq": [None if a is None else a + (b or 0) for a, b in zip(at(L, "Reserves", True), at(L, "Equity Capital", True))]}

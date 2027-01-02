@@ -73,6 +73,26 @@ class Overlay(unittest.TestCase):
             con.close()
             self.assertEqual(main.read_bytes(), before)
 
+    def test_the_month_end_table_takes_the_newer_closes(self):
+        sys.path.insert(0, str(HERE / "equities/dashboard"))
+        import boat
+        import everybody
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as box:
+            box = Path(box)
+            (box / "data").mkdir()
+            for p, rows in ((box / "data/ohlc.db", [("I1", "2026-11-30", 50), ("I1", "2026-12-24", 40), ("I2", "2026-12-24", 7), ("I3", "2026-11-30", 9)]), (box / "live.db", [("I1", "2026-12-31", 20), ("I1", "2027-01-01", 21)])):
+                con = sqlite3.connect(p)
+                con.execute("CREATE TABLE ohlc (isin, date, o, h, l, c, v, val)"), con.execute("CREATE TABLE done (date)"), con.execute("CREATE TABLE action (isin, date, factor)")
+                con.executemany("INSERT INTO ohlc (isin, date, c) VALUES (?,?,?)", rows), con.executemany("INSERT INTO done VALUES (?)", [("2026-11-30",), ("2026-12-24",)])
+                con.commit(), con.close()
+            plain = sqlite3.connect
+            with mock.patch.object(everybody, "ROOT", box), mock.patch.dict(boat.STORE, now={}), mock.patch.dict(fresh._at, file=box / "live.db"), \
+                    mock.patch.object(sqlite3, "connect", lambda db, *a, **k: fresh.over(plain(db, *a, **k), db)):
+                t = everybody.prices(None)
+        self.assertEqual(t["I1"].tolist(), [50, 20, 21])
+        self.assertEqual(t["I2"].tolist()[1:], [7, 7])                            # no newer close: the last one stands
+        self.assertNotEqual(t["I3"].iloc[-1], t["I3"].iloc[-1])                   # gone before the saved month ended: stays empty
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -119,7 +119,7 @@ def write(got):
 # Studies of past years (lab, labs, labpage, claims, whatif) stay as they came with the figures: they print the day they were made.
 PRICED = set("""moves boat_flows boat_facts pm_list pm_daily company_universe px_all counts val_now mandate_ix mandate mcap owned pm_fund pm_ship ffund streaks chartmark caps pm_next fno hx hrisk ixold
     why_tagged why_day why_seg why_recut readings reading versus fday bestfunds finds fnames fsources tech fscan fwhat proof proofacc proofgrown proofweeks shortlist trades mirror span quant quantmap edge impactcost times listtrend
-    dcf dcf1 dcfmkt fwd fwd1 results ranks bk_today bk_board bk_past""".split())
+    dcf dcf1 dcfmkt fwd fwd1 results ranks bk_today bk_board bk_past eb_prices patterns chain_set chain_all""".split())
 FIRST = ["page?", "f_macro?f={}", "f_day?f={}", "f_span?f={}&n=6", "fund?key={}", "next?key={}", "cover?key={}", "portfolio?key={}", "f_reading?f={}", "f_trades?f={}", "f_list?f={}", "f_quant?f={}", "f_breakouts?f={}"]
 _mine = threading.local()                                                        # the thread that prepares the next closes sees them before anybody else does
 

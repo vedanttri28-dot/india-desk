@@ -149,8 +149,16 @@ def prices(con):
             end[d[:7]] = d
         q = list(end.values())
         d = pd.read_sql(f"SELECT isin, date, c FROM ohlc WHERE date IN ({','.join('?' * len(q))}) AND c > 0", o, params=q)
+        d["m"], kept = d.date.str[:7], days[-1]
+        if any(r[1] == "live" for r in o.execute("PRAGMA database_list")):        # sessions after the saved ones (fresh.py): the month's newest close wins
+            new = pd.read_sql("SELECT isin, date, c FROM live.ohlc WHERE c > 0 AND date > ? ORDER BY date", o, params=[kept])
+            new = new.assign(m=new.date.str[:7])
+            end.update(new.groupby("m").date.max()); days += sorted(set(new.date))
+            d = pd.concat([d, new]).drop_duplicates(["isin", "m"], keep="last")
         o.close()
-        t = d.assign(m=d.date.str[:7]).pivot(index="m", columns="isin", values="c").astype("float64")
+        t = d.pivot(index="m", columns="isin", values="c").astype("float64")
+        if t.index[-1] > kept[:7]:                                               # a new month has begun: a share without a newer close keeps its last one
+            t.loc[kept[:7]:] = t.loc[kept[:7]:].ffill()
         on = dict(zip(t.index, [end[m] for m in t.index]))
         for i, L in factors().items():
             if i in t:

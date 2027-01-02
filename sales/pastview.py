@@ -92,6 +92,54 @@ def a_stock(stamp):
         st.plotly_chart(T.polish(fig, height=380, title="Weight in the fund"), width="stretch", key="ph_w", config=T.PLOT_CONFIG)
 
 
+@st.cache_data(show_spinner=False, max_entries=20)
+def _mix(stamp, h, name):
+    return past.mix(_fund(stamp, h, name))
+
+
+def steady(t):
+    """The months after the last hole of more than two months: a few stray early months are in the table, and only clutter the picture."""
+    n = pd.PeriodIndex(t.index, freq="M").year * 12 + pd.PeriodIndex(t.index, freq="M").month
+    cut = max((i for i in range(1, len(n)) if n[i] - n[i - 1] > 3), default=0)
+    return t.iloc[cut:] if len(t) - cut >= 12 else t
+
+
+def ribbons(t, near=1.0):
+    """Sector by month by weight, a ribbon per sector: a smooth surface would draw weights between two sectors, and there are none."""
+    t = t.reindex([str(p) for p in pd.period_range(t.index.min(), t.index.max(), freq="M")])
+    x, fig, names = days(t.index), go.Figure(), list(t.columns)[::-1]                 # the biggest stands at the back, so it hides nothing
+    for i, s in enumerate(names):
+        z, c = t[s].to_numpy(), T.SERIES[(len(names) - 1 - i) % len(T.SERIES)]
+        look = dict(showscale=False, colorscale=[[0, c], [1, c]], x=x, lighting=dict(ambient=.8, diffuse=.35, specular=.04, roughness=.9), contours=dict(x=dict(highlight=False), y=dict(highlight=False), z=dict(highlight=False)))
+        said = [[f"{s}<br>{a:%b %Y}: {v:.1f}%" if v == v else "" for a, v in zip(x, z)]] * 2
+        fig.add_surface(y=[i - .3, i + .3], z=[z, z], text=said, hoverinfo="text", **look)
+        fig.add_surface(y=[i - .3, i - .3], z=[z * 0, z], text=said, hoverinfo="text", opacity=.82, **look)
+    ax = dict(backgroundcolor="rgba(0,0,0,0)", gridcolor="rgba(31,27,22,.12)", zeroline=False, title="", tickfont=dict(size=11, color=T.MUTED), showspikes=False)
+    fig.update_layout(scene=dict(xaxis=dict(**ax, nticks=7, tickformat="%Y" if len(t) > 30 else "%b %Y"), yaxis=dict(**ax, tickvals=list(range(len(names))), ticktext=["\u2003" * (3 + len(n.split(" & ")[0]) // 4) + n.split(" & ")[0] for n in names]), zaxis=dict(**ax, ticksuffix="%", rangemode="tozero", nticks=5),
+                                 aspectmode="manual", aspectratio=dict(x=1.9, y=1.25, z=.62), dragmode="turntable", camera=dict(eye=dict(x=.58 * near, y=-1.55 * near, z=.85 * near), center=dict(x=.08, y=0, z=-.3))))
+    return fig
+
+
+def sectors(stamp, h, f):
+    t = _mix(stamp, h, f)
+    if len(t) < 12:
+        return
+    a, b = t.iloc[0], t.iloc[-1]
+    g = (b - a).drop("Other sectors", errors="ignore")
+    up, down = g.idxmax(), g.idxmin()
+    say = [f"{s} {w} from {a[s]:.0f}% to {b[s]:.0f}%" for s, w, ok in ((up, "grew", g[up] >= 1), (down, "shrank", g[down] <= -1)) if ok]
+    H.head("How its sectors changed", "share of the fund in each sector, every month on file")
+    H.html("<p>" + (f"Since {when(t.index[0])}, {' and '.join(say)}." if say else f"No sector moved by a point between {when(t.index[0])} and {when(t.index[-1])}.") + "</p>")
+    phone = "Mobi" in (st.context.headers.get("User-Agent") or "")
+    s = steady(t)
+    st.plotly_chart(T.polish(ribbons(s.drop(columns="Other sectors", errors="ignore"), 1.9 if phone else 1), height=340 if phone else 480, legend=False), width="stretch", key=f"ph_3d_{h}_{f}", config=T.PLOT_CONFIG)
+    H.html('<p class="mu wh-n">Drag to turn it, and hold the pointer on a ribbon to read a month. A gap is a month that is not on file. A company keeps the sector it has today.' + (f" The picture starts in {when(s.index[0])}, when the months on file become regular; the table has the earlier ones." if len(s) < len(t) else "") + "</p>")
+    last = t.groupby(t.index.str[:4]).tail(1)
+    w = last.T.iloc[:, ::-1]
+    w.columns = [when(m) for m in w.columns]
+    rupee.dataframe(w.rename_axis("Sector").reset_index(), hide_index=True, width="stretch", column_config={c: num(format="%.1f%%") for c in w.columns})
+
+
 def a_fund(stamp):
     a, b = st.columns(2)
     h = a.selectbox("Fund house", sorted(past.houses(), key=house), key="ph_house", format_func=house)
@@ -118,6 +166,7 @@ def a_fund(stamp):
         H.html('<p class="mu wh-n">Weights move with prices too, and share counts are as filed: a bonus issue or a split raises them without a purchase.</p>')
     else:
         rupee.dataframe(now.sort_values("Weight", ascending=False)[["Company", "Weight", "Shares"]], hide_index=True, width="stretch", height=460, column_config={"Weight": WEIGHT, "Shares": H.QTY})
+    sectors(stamp, h, f)
     top = list(now.sort_values("Weight", ascending=False)["Company"])
     names = top + sorted(set(d["Company"]) - set(top))
     show = st.multiselect("Draw these stocks", names, default=names[:5], key=f"ph_s_{h}_{f}", max_selections=8)

@@ -140,6 +140,19 @@ class Together(unittest.TestCase):
             seen[who] = [b.label for b in t.button]
         self.assertEqual(seen, {"sales": ["Log"], "admin": ["Fetch months", "Upload files", "Export Excel", "Log"]})
 
+    def test_one_flow_for_a_stock_on_both_pages(self):
+        import json
+        sys.path[:0] = [os.path.join(HERE, "equities/dashboard")]
+        try:
+            import trades
+        except ImportError:                                                    # the research side's code needs its figures
+            self.skipTest("no figures here")
+        d = json.load(open(os.path.join(HERE, "flows.json"), encoding="utf-8"))
+        for i in ("INE513A01022", "INE040A01034", "INE205A01025", "INE009A01021", "INE585B01010"):
+            k = [s[0] for s in d["stocks"]].index(i)
+            self.assertEqual(trades.everyone()["rows"][i], [d["sums"][1][k][n] for n in (4, 2, 3)])
+        self.assertEqual(trades.everyone()["houses"], len(d["houses"]))
+
     def test_one_fund_has_one_move(self):
         sys.path[:0] = [os.path.join(HERE, "equities/dashboard")]
         try:

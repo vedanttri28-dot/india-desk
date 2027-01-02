@@ -115,7 +115,7 @@ export default function (c) {
     if (W) paint3(); cv.classList.add("on");
   }
 
-  const when = `${month(before(D.month))} to ${month(D.month)} portfolios, active funds only`;
+  const when = `${month(before(D.month))} to ${month(D.month)} portfolios of ${D.houses.length} houses: mutual funds, insurers and pension funds, active funds only`;
   $(".when").textContent = when;
   function words() {
     const h1 = $(".hd"), sub = $(".sub"), acts = $(".acts"), back = $(".back"); acts.replaceChildren(); sub.replaceChildren(); back.hidden = !pick;

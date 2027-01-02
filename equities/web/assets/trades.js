@@ -1,4 +1,4 @@
-/* Hedging: the trades our own model found for the fund being looked at (figures from trades.py). The answer first; how the model reads is not on the page.
+/* Who moved money: the trades our own model found for the fund being looked at (figures from trades.py). The answer first; how the model reads is not on the page.
    VIEW.trades  a list of trades on the left, the one chosen on the right: why, the case against, what would prove it wrong, and how much the market can take. */
 "use strict";
 {
@@ -13,16 +13,18 @@ const against = (c, h) => c.but.length || c.stop.length ? `<div><h3>${h}</h3>${c
 const title = t => t.act === "switch" ? `${esc(t.out.name)} <span class="tda">and</span> ${esc(t.in.name)}` : esc(t.name);
 /* What the funds' own month-end files say was done with each share: net money, so the heading is a fact about the past and never an instruction */
 const moved = (d, a, b) => {
-  const f = c => d.flow?.[c.isin], sum = v => `₹${num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} crore`, way = v => v < 0 ? "out of" : "into", nm = c => sh(c.isin, c.name), A = f(a), Z = b && f(b);
+  const f = c => d.all?.month ? d.all.rows[c.isin] : d.flow?.[c.isin], sum = v => `₹${num(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} crore`, way = v => v < 0 ? "out of" : "into", nm = c => sh(c.isin, c.name), A = f(a), Z = b && f(b);
   if (!b) return A ? `Funds moved ${sum(A[0])} ${way(A[0])} ${nm(a)}` : `No fund money moved in ${nm(a)}`;
   return A && Z ? `Funds moved ${sum(A[0])} ${way(A[0])} ${nm(a)} and ${sum(Z[0])} ${way(Z[0])} ${nm(b)}` : A || Z ? `Funds moved ${sum((A || Z)[0])} ${way((A || Z)[0])} ${nm(A ? a : b)} and none in or out of ${nm(A ? b : a)}` : `No fund money moved in ${nm(a)} or ${nm(b)}`;
 };
-const counts = (d, L) => L.filter(c => d.flow?.[c.isin]).map(c => `${esc(c.name)}: ${d.flow[c.isin][1]} bought, ${d.flow[c.isin][2]} sold`).join(". ");
+const counts = (d, L) => L.filter(c => d.flow?.[c.isin]).map(c => `${esc(c.name)}: ${d.flow[c.isin][0] < 0 ? "−" : "+"}₹${num(Math.abs(d.flow[c.isin][0]), 0)} crore, ${d.flow[c.isin][1]} schemes bought, ${d.flow[c.isin][2]} sold`).join(". ") || "No trade";
+const everybody = (d, L) => L.filter(c => d.all.rows[c.isin]).map(c => `${esc(c.name)}: ${plur(d.all.rows[c.isin][1], "house")} bought, ${d.all.rows[c.isin][2]} sold`).join(". ") || "No trade";
 const short = t => t.act === "switch" ? `${num(t.out.w, 1)}% of your fund (${INS.fwt()}) in the first, ${num(t.in.w, 1)}% in the second` : `${num(t.w, 1)}% of your fund (${INS.fwt()}), ${num(t.b, 1)}% of the benchmark`;
 function one(t, d) {
   const two = t.act === "switch", c = two ? null : t, p = t.pair;
   return `<article class="tdx"><header><p class="itags">${tg(ACT[t.act][0], ACT[t.act][1])}</p><h2>${two ? moved(d, t.out, t.in) : moved(d, t)}</h2>
-    <p class="mut">Active equity funds, net, in ${esc(d.flowed)}. ${counts(d, two ? [t.out, t.in] : [t])}.</p>
+    ${d.all?.month ? `<p class="mut">All ${d.all.houses} fund houses we read, insurers, pension funds and multi asset funds included, net, in ${esc(d.all.month)}, as on the title page. ${everybody(d, two ? [t.out, t.in] : [t])}.</p>` : ""}
+    <p class="mut">${d.all?.month ? "Active equity mutual funds alone" : "Active equity funds"}, net, in ${esc(d.flowed)}. ${counts(d, two ? [t.out, t.in] : [t])}.</p>
     <p>${two ? `Our model reads mostly bad flags on ${esc(t.out.name)} and mostly good flags on ${esc(t.in.name)}.` : `Our model reads ${side(t) ? "mostly good" : "mostly bad"} flags on ${esc(t.name)}.`} That is a reading, not an instruction.</p>
     ${two && p ? `<p class="lead2">Over the last three months ${esc(t.in.name)} ${p.m3 >= 0 ? "beat" : "trailed"} ${esc(t.out.name)} by ${num(Math.abs(p.m3), 0)} points${none(p.y1) ? "" : `, and over a year it ${p.y1 >= 0 ? "beat" : "trailed"} it by ${num(Math.abs(p.y1), 0)}`}.${none(p.held) ? "" : ` In the ${p.falls} months of the past three years when the benchmark fell, ${esc(t.in.name)} did ${num(Math.abs(p.held), 1)} points a month ${p.held >= 0 ? "better" : "worse"}${p.held < 0 ? ", so this pair adds risk in a falling market" : ", so this pair also protects the fund in a falling market"}.`}</p>` : ""}</header>
     ${PLOT("pairc", 250)}

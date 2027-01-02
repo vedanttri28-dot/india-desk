@@ -179,6 +179,19 @@ def skill(con):
             "live": live[0], "marked": live[1] or 0, "trust": tr, "learnt": con.execute("SELECT closed FROM learner_week ORDER BY on_date DESC LIMIT 1").fetchone()[0] if live[0] else 0}
 
 
+_all = {}
+
+
+def everyone():
+    """What the title page shows for each share (flows.json, made by make_flows.py): every house we read, with its insurers, pension funds and multi asset funds. isin -> [net crore, houses that bought, houses that sold]."""
+    f = ROOT.parent / "flows.json"
+    at = f.stat().st_mtime_ns if f.exists() else 0
+    if _all.get("at") != at:
+        d = json.loads(f.read_text(encoding="utf-8")) if at else {"stocks": [], "sums": [[], []], "houses": [], "month": None}
+        _all.update(at=at, month=d["month"], houses=len(d["houses"]), rows={s[0]: [x[4], x[2], x[3]] for s, x in zip(d["stocks"], d["sums"][1])})
+    return _all
+
+
 def page(con, key):
     if key not in B.base(con)["schemes"]:
         return {"found": False, "why": "Choose a fund first."}
@@ -189,7 +202,7 @@ def page(con, key):
         return d
     fl = B.flows(con)                                              # what the funds' own files say was done with each share: the heading states it, so it is never our guess
     ids = {c["isin"] for t in d["trades"] for c in ((t["out"], t["in"]) if t["act"] == "switch" else (t,))}
-    return {**d, "record": record(con, key), "flowed": T.month(fl["month"]), "flow": {i: [r1(r["net"]), r["buy"], r["sell"]] for i in ids if (r := fl["rows"].get(i)) and (r["buy"] or r["sell"])}}
+    return {**d, "record": record(con, key), "flowed": T.month(fl["month"]), "all": {"month": (e := everyone())["month"] and T.month(e["month"]), "houses": e["houses"], "rows": {i: e["rows"][i] for i in ids if i in e["rows"]}}, "flow": {i: [r1(r["net"]), r["buy"], r["sell"]] for i in ids if (r := fl["rows"].get(i)) and (r["buy"] or r["sell"])}}
 
 
 def _page(con, key):

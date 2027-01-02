@@ -25,6 +25,7 @@ import newsrules as R
 import data as D
 import engine as E
 import provider_ctx as PC
+import ratings as RT
 import season as S
 import webdata as W
 import who as H
@@ -207,7 +208,7 @@ def look(q, f, d, c, due=None, by=None, ln=None, sym=None, perf=None, every=Fals
         if bb not in c.index:
             return {"house rating": "not rated"}
         r = c.loc[bb]
-        return {"house rating": str(r["rating"]), **({"house target": f"₹{IN(r['tp']):,.0f}", "upside": f"{r['upside']:+.0f}%"} if r["tp"] == r["tp"] and r["upside"] == r["upside"] else {})}
+        return {"house rating": str(r["rating"]), **({"house target": f"₹{IN(r['tp']):,.0f}{RT.beside(r)}", "upside": f"{r['upside']:+.0f}%"} if r["tp"] == r["tp"] and r["upside"] == r["upside"] else {})}
 
     def traded(x, what):
         t = x.dropna(subset=["trade_cr"])

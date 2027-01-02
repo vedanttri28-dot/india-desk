@@ -246,6 +246,12 @@ def val_for(company):
     return VAL_BY_BB.loc[bb]
 
 
+def brokers_of(company):
+    """How many brokers stand behind its consensus; None for a rating of your own or no rating."""
+    v = val_for(company)
+    return None if v is None else v["brokers"]
+
+
 FWD, FWD_SYM = D.forward()
 
 
@@ -1380,7 +1386,7 @@ def pitch_verdict(co):
     except Exception:
         items = []
     tp = v.get("tp") if C.nz(v.get("tp")) else None
-    return DK.live_pitch(v["rating"], W.symbol_for(BB.get(co)), core["sector_all"].get(co), tp, co, items)
+    return DK.live_pitch("HOLD" if RT.thin(v.get("brokers")) else v["rating"], W.symbol_for(BB.get(co)), core["sector_all"].get(co), tp, co, items)
 
 
 @st.fragment(run_every="60s", parallel=True)
@@ -1667,7 +1673,7 @@ def live_book():
         rat = str(v["rating"]).upper() if v is not None and C.nz(v["rating"]) else ""
         rows.append(dict(Company=r.Company, house=r.house, n=r.n, px=q["price"], pct=q["pct"], rating=rat, tp=tp,
                          up=(tp / q["price"] - 1) * 100 if C.nz(tp) else np.nan,
-                         hi=q.get("hi52"), lo=q.get("lo52"),
+                         by=v["brokers"] if v is not None else None, hi=q.get("hi52"), lo=q.get("lo52"),
                          rtg_cmp=v["cmp"] if v is not None and C.nz(v["cmp"]) else None))
         ss.setdefault("live_px", {})[r.Company] = (q["price"], rows[-1]["rtg_cmp"])
     if not rows:
@@ -1683,7 +1689,7 @@ def live_book():
         body = "".join(f'<tr><td><div class="cs-co">{C.esc(short(r.Company))}</div><div class="cs-sub">'
                        f'{r.house:.2f}% of the avg {HS} fund{f" · {SH.text(r.n)} shares" if C.nz(r.n) else ""}</div></td><td class="num">₹{IN(r.px):,.1f}</td>'
                        f'<td class="num {C.sign_cls(r.pct)}">{r.pct:+.2f}%</td><td>{_short_rating(r.rating)}</td>'
-                       f'<td class="num {C.sign_cls(r.up)}">{f"{r.up:+.1f}%" if C.nz(r.up) else "—"}</td></tr>'
+                       f'<td class="num {C.sign_cls(r.up)}">{f"{r.up:+.1f}%" if C.nz(r.up) else "—"}<div class="cs-sub">{RT.backed(r.by)}</div></td></tr>'
                        for r in d.itertuples(index=False))
         return (f'<div class="lux-wrap"><table class="lux cs"><thead><tr><th>{title}</th><th class="num">Live</th>'
                 f'<th class="num">Today</th><th>Rating</th><th class="num">To target</th></tr></thead><tbody>{body}'
@@ -1696,9 +1702,9 @@ def live_book():
     al = []
     for r in df.itertuples(index=False):
         if r.rating in ("BUY", "ACCUMULATE") and C.nz(r.up) and r.up <= 0:
-            al.append(("hot", f"{short(r.Company)} is through the ₹{IN(r.tp):,.0f} target", f"live ₹{IN(r.px):,.1f} · Rated {r.rating}"))
+            al.append(("hot", f"{short(r.Company)} is through the ₹{IN(r.tp):,.0f} target", f"live ₹{IN(r.px):,.1f} · Rated {r.rating}{by_(r.by)}"))
         elif r.rating in ("REDUCE", "SELL") and C.nz(r.up) and r.up >= 10:
-            al.append(("warm", f"{short(r.Company)} is {r.up:.0f}% below the target", f"Rated {r.rating} · check before the call"))
+            al.append(("warm", f"{short(r.Company)} is {r.up:.0f}% below the target", f"Rated {r.rating}{by_(r.by)} · check before the call"))
         if r.hi and r.px >= r.hi * .98:
             al.append(("cool", f"{short(r.Company)} near its 52-week high", f"₹{IN(r.px):,.1f} vs high ₹{IN(r.hi):,.1f}"))
         elif r.lo and r.px <= r.lo * 1.02:
@@ -2120,7 +2126,7 @@ def live_quote(co):
     rtg = ""
     if tp:
         rtg = (f'<span class="q-cell"><span class="q-l">Sheet CMP · TP</span><span class="q-n">'
-              f'{C.rupee(rtg_cmp) if rtg_cmp else "—"} · {C.rupee(tp)}</span></span>'
+              f'{C.rupee(rtg_cmp) if rtg_cmp else "—"} · {C.rupee(tp)}{by_(v["brokers"])}</span></span>'
               f'<span class="q-cell"><span class="q-l">Upside at live price</span><span class="q-n {C.sign_cls(tp / q["price"] - 1)}">'
               f'{(tp / q["price"] - 1) * 100:+.1f}%</span></span>')
     state = "" if q.get("fresh") else '<span class="badge b-na">LAST CLOSE</span>'
@@ -2464,6 +2470,7 @@ def _portfolio_table(scope, view, key, ask, rat, covered=False):
     out["Fwd P/E"] = [fwd_txt(c) for c in piv.index]
     if covered:
         out["Target"] = [C.rupee(v["tp"]) if C.nz(v["tp"]) else "—" for v in vals]
+        out["Brokers"] = [RT.backed(v["brokers"]) or "—" for v in vals]
         out["Upside"] = [f"{v['upside']:+.0f}%" if C.nz(v["upside"]) else "—" for v in vals]
     out["Rating"] = [rat.get(c, "") or _rating_of(c) or "—" for c in piv.index]
     out["Ask"] = [ask.get(c, "") or "—" for c in piv.index]
@@ -2546,7 +2553,7 @@ def _stock_panel(co, scope, key, ask, pos, rat, who):
         C.kpi("Return", f"{ret:+.1f}%" if C.nz(ret) else "—", f"{C.mon(start)} – {C.mon(end)}", cls=C.sign_cls(ret)),
         C.kpi("Forward P/E", fwd_txt(co), (lambda f: f"{f['basis']} · {f['who']}" if f else "")(fwd_for(co)), small=True),
         C.kpi("Upside to target", f"{v['upside']:+.0f}%" if v is not None and C.nz(v["upside"]) else "—",
-              f"TP {C.rupee(v['tp'])}" if v is not None and C.nz(v["tp"]) else "not covered",
+              f"TP {C.rupee(v['tp'])}{by_(v['brokers'])}" if v is not None and C.nz(v["tp"]) else "not covered",
               cls=C.sign_cls(v["upside"]) if v is not None else ""),
     ]))
     if n > 1 and len(g):
@@ -2637,7 +2644,7 @@ def _reasons(r, bench):
     """Why a name is on the list: each fact with the place it came from."""
     out = []
     if r.rating:
-        tp = f", TP ₹{IN(r.tp):,.0f}" if C.nz(r.tp) else ""
+        tp = f", TP ₹{IN(r.tp):,.0f}{by_(r.brokers)}" if C.nz(r.tp) else ""
         up = f", {r.upside:+.1f}% to target" if C.nz(r.upside) else ""
         out.append((f"Rated {r.rating}{tp}{up}", "rtg"))
     out.append((f"holds {r.fund_wt:.2f}%" + (f" · {SH.text(r.shares)} shares" if C.nz(r.shares) and r.shares else "") + f" vs {r.bench_wt:.2f}% in {bench} ({IN((r.gap) * 100):+,.0f} bps)", "book"))
@@ -2793,6 +2800,11 @@ def drift_review(cs, key):
         html(f'<p class="note">{n} rated names they do not hold are left out because no fund in this view may own them.</p>')
 
 
+def by_(n):
+    """ · 26 brokers, to stand behind a consensus target."""
+    return f" · {RT.backed(n)}" if RT.backed(n) else ""
+
+
 def other_half(r):
     """The line under a call that Equities speaks against, with the way to its page there."""
     return f' <span class="rs"><b>{r.says}.</b> <a href="{r.page}" target="_self">Equities page</a></span>' if r.tier == 2 else ""
@@ -2821,7 +2833,7 @@ def top_moves(funds, who, n=5):
     sell["score"] = sell["fund_wt"] * (-sell["upside"]).clip(lower=1)
     sell = AG.shown(AG.beside(sell, [False] * len(sell), "bb"), n)
     if len(sell) < n:
-        trim = cs[(cs["gap"] > 0.05) & (cs["upside"] < 0) & ~cs["Company"].isin(sell["Company"])].copy()
+        trim = cs[~cs["brokers"].map(RT.thin).astype(bool) & (cs["gap"] > 0.05) & (cs["upside"] < 0) & ~cs["Company"].isin(sell["Company"])].copy()
         trim["score"] = trim["gap"] * -trim["upside"]
         trim = AG.shown(AG.beside(trim, [False] * len(trim), "bb"), n - len(sell))
         trim["ask"] = "TRIM"
@@ -2933,7 +2945,7 @@ def call_sheet_ui(funds, key, who, sector=None, stock=None, default_scope=False)
             rtg = (f'<span class="badge {C_rating_cls(r.rating)}">{C.esc(r.rating)}</span>'
                   if r.rating else '<span class="mu">—</span>')
             up = f'{r.upside:+.0f}%' if C.nz(r.upside) else "—"
-            tp = f'TP {C.rupee(r.tp)}' if C.nz(r.tp) else ""
+            tp = f'TP {C.rupee(r.tp)}{by_(r.brokers)}' if C.nz(r.tp) else ""
             body.append(
                 f'<tr><td><div class="cs-co">{C.esc(short(r.Company))}</div>'
                 f'<div class="cs-why">{C.esc(r.why)} · {C.esc(fits_words(r))}</div></td>'
@@ -3177,7 +3189,7 @@ def _x_columns(t):
         held = int((h["fund_wt"] > 0).sum())
         gap = h["active_wt"].sum() / n
         rt, up = calls.get(co, ("", np.nan))
-        act = S.ask_in(core, co, rt, {f: (a, b) for f, a, b in zip(h["Fund"], h["fund_wt"], h["bench_wt"])})["ask"]
+        act = S.ask_in(core, co, rt, {f: (a, b) for f, a, b in zip(h["Fund"], h["fund_wt"], h["bench_wt"])}, brokers=brokers_of(co))["ask"]
         act = ASK_STYLE[act][1] if act in S.BLOCKED else act or "—"
         rows.append((co, h["fund_wt"].sum() / n, gap, h["trade_pp"].sum() / n, h["ret"].iloc[0], rt or "—", up, act, held,
                      SH.total(h["shares"]), SH.total(h["change"])))
@@ -3263,7 +3275,7 @@ def _x_verdict(t):
     sentence = ""
     if level == "stock":
         rt, up = _dk_calls().get(name, ("", np.nan))
-        act = S.ask_in(core, name, rt, {f: (a, b) for f, a, b in zip(g["Fund"], g["fund_wt"], g["bench_wt"])})["ask"]
+        act = S.ask_in(core, name, rt, {f: (a, b) for f, a, b in zip(g["Fund"], g["fund_wt"], g["bench_wt"])}, brokers=brokers_of(name))["ask"]
         act = ASK_STYLE[act][1] if act in S.BLOCKED else act or "—"
         cards.append(C.kpi("What to ask", act, (f"Rated {C.esc(rt)} · {up:+.0f}% upside · " if rt else "not in the ratings · ")
                            + f"{IN((gap) * 100):+,.0f} bps vs index", cls="up" if act in S.RTG_POS else "dn" if act in S.RTG_NEG else "gd"))
@@ -4389,7 +4401,7 @@ def stock_view():
     crumbs("Command Centre", "Deep-Dive", sector, short(co))
     cap = core["caps"].get(co, "Unlisted / Other")
     v = val_for(co)
-    price = (f' · CMP {C.rupee(v["cmp"])} · TP {C.rupee(v["tp"])} · '
+    price = (f' · CMP {C.rupee(v["cmp"])} · TP {C.rupee(v["tp"])}{by_(v["brokers"])} · '
              f'<span class="{C.sign_cls(v["upside"])}">{v["upside"]:+.1f}% upside</span>'
              if v is not None and C.nz(v["cmp"]) and C.nz(v["tp"]) else "")
     html('<div class="co-head">' + W.logo_html(co, BB.get(co), size=56) + '<div>'
@@ -4554,7 +4566,7 @@ def who_to_call_on_stock(co, v):
         r = p[p["Company"] == co] if len(p) else p
         fw = float(r["fund_wt"].sum()) if len(r) else 0.0
         bw = float(r["bench_wt"].sum()) if len(r) else 0.0
-        x = S.ask_in(core, co, rating, {fd: (fw, bw)})
+        x = S.ask_in(core, co, rating, {fd: (fw, bw)}, brokers=brokers_of(co))
         rows.append((fd, core["fund_fm"].get(fd, ""), fw, bw, x["ask"], x["pos"],
                      n_words(SH.total(r["shares"]), fw, float(r["via_etf"].sum())).removeprefix(" · ") if fw > 0 else ""))
     df = pd.DataFrame(rows, columns=["Fund", "FM", "fw", "bw", "ask", "pos", "n"])
@@ -5687,7 +5699,7 @@ def page_callsheet():
             C.kpi("Rating", rating or "—", C.esc(v["rated_sector"]) if v is not None else "not in the ratings",
                   cls="up" if rating in C.POSITIVE else "dn" if rating in C.NEGATIVE else "gd"),
             C.kpi("Target", C.rupee(v["tp"]) if v is not None and C.nz(v["tp"]) else "—",
-                  f'{v["upside"]:+.1f}% vs last close {C.rupee(v["cmp"])}' if v is not None and C.nz(v["upside"]) else "",
+                  f'{v["upside"]:+.1f}% vs last close {C.rupee(v["cmp"])}{by_(v["brokers"])}' if v is not None and C.nz(v["upside"]) else "",
                   cls=C.sign_cls(v["upside"]) if v is not None and C.nz(v["upside"]) else ""),
             C.kpi(f"{first} vs index", f"{IN((fw - bw) * 100):+,.0f} bps", f"{fw:.2f}% vs {bw:.2f}% · avg of {len(funds)} funds",
                   cls=C.sign_cls(fw - bw)),

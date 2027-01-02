@@ -700,7 +700,12 @@ def repriced(con, isin, a):
 def books(con, isin):
     if DONE.exists():
         b = done("books", "isin", isin) or {"found": False}
-        return {**b, "ahead": repriced(con, isin, b["ahead"])} if b.get("ahead") else b
+        if b.get("ahead"):
+            b["ahead"] = repriced(con, isin, b["ahead"])
+            c = b["ahead"].get("target") and BK.consensus(b["symbol"])
+            if c and c["n"]:
+                b["ahead"]["target"]["by"] = f"{'thin coverage, ' if c['thin'] else ''}{c['n']} brokers"
+        return b
     r = con.execute("SELECT alias FROM entity_alias WHERE isin = ? AND alias_type = 'nse_symbol' LIMIT 1", (isin,)).fetchone()
     sym = r[0] if r else ""
     p = QU / f"{sym}.json"

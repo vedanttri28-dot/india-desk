@@ -8,6 +8,7 @@ import functools
 import hashlib
 import inspect
 import io
+import json
 import os
 import pickle
 import re
@@ -105,6 +106,31 @@ def _book():
             find.setdefault(plain(x), bb)
     find.pop("", None)
     return name, find, plain
+
+
+with open(os.path.join(os.path.dirname(MK.HERE), "desk_config.json"), encoding="utf-8") as _f:
+    MIN = json.load(_f)["min_brokers"]                      # a consensus of fewer brokers than this is shown and labelled, and makes no call
+
+
+def thin(n):
+    """True for a consensus too few brokers stand behind. A rating of your own has no count and is never thin."""
+    return n is not None and n == n and n < MIN
+
+
+def backed(n):
+    """How many brokers stand behind a target, in words. Empty for a rating of your own."""
+    return "" if n is None or n != n else ("Thin coverage, " if thin(n) else "") + f"{n:.0f} broker" + ("" if n == 1 else "s")
+
+
+def beside(r):
+    """The same after a target in a sentence: ", 26 brokers"."""
+    w = backed(r.get("brokers"))
+    return f", {w[0].lower() + w[1:]}" if w else ""
+
+
+def count(d):
+    """The same words for every row of a table."""
+    return [backed(n) for n in d["brokers"]] if "brokers" in d else [""] * len(d)
 
 
 def verdict(buy, hold, sell):
@@ -392,18 +418,19 @@ def table():
     rated = int(r.isin(["Buy", "Accumulate", "Hold", "Reduce", "Sell"]).sum())
     who.lead(f"{rated} companies are rated: {n.get('Buy', 0) + n.get('Accumulate', 0)} to buy, {n.get('Hold', 0)} to hold and {n.get('Sell', 0) + n.get('Reduce', 0)} to sell." + (f" {len(t) - rated} more have a target and no rating." if len(t) > rated else "") + (f" Read {old.day} {old:%b %Y}." if pd.notna(old) else ""))
     pick = st.pills("Show", ["Buy", "Accumulate", "Hold", "Reduce", "Sell", MK.STALE], selection_mode="multi", key="rt_show", label_visibility="collapsed")
-    t = t.assign(newest=pd.to_datetime(t["newest"], errors="coerce") if "newest" in t else pd.NaT, rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=MK.notes(t.assign(rating=r)))
+    t = t.assign(newest=pd.to_datetime(t["newest"], errors="coerce") if "newest" in t else pd.NaT, rated_on=pd.to_datetime(t["rated_on"], errors="coerce") if "rated_on" in t else pd.NaT, rating=r, note=[". ".join(x for x in (b if b.startswith("Thin") else "", n) if x) for b, n in zip(count(t), MK.notes(t.assign(rating=r)))],
+                 few=[thin(n) for n in t["brokers"]] if "brokers" in t else False)
     if pick:
-        t = t[t["rating"].isin(pick) | (t["note"].str.startswith(MK.STALE) & (MK.STALE in pick))]
+        t = t[t["rating"].isin(pick) | (t["note"].str.contains(MK.STALE, regex=False) & (MK.STALE in pick))]
     cols = {"company": "Company", "ticker": "BB code", "rated_sector": "Sector", "rating": "Rating", "brokers": "Brokers", "buys": "Buy", "holds": "Hold", "sells": "Sell", "cmp": "CMP", "cmp_date": "Price date", "tp": "Target",
             "tp_median": "Median target", "tp_high": "Highest", "tp_low": "Lowest", "upside": "Upside", "rated_on": "As of", "newest": "Newest broker call", "analyst": "Analyst", "link": "Report", "note": "Note"}
     cols = {k: v for k, v in cols.items() if k in t and (t[k].notna() & (t[k].astype(str) != "")).any()}
     rs = st.column_config.NumberColumn(format="₹%,.0f")
-    rupee.dataframe(t.sort_values("upside", ascending=False)[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
-                 first=["Company", "Sector", "Rating", "Upside", "CMP", "Target", "Brokers", "As of"],
+    rupee.dataframe(t.sort_values(["few", "upside"], ascending=[True, False])[list(cols)].rename(columns=cols), hide_index=True, width="stretch", height=min(520, 38 + 35 * max(len(t), 1)), key="rt_table",
+                 first=["Company", "Sector", "Rating", "Upside", "CMP", "Target", "Brokers", "As of", "Note"],
                  column_config={**{c: rs for c in ("CMP", "Target", "Median target", "Highest", "Lowest")},
                                 "Upside": st.column_config.NumberColumn(format="%+.0f%%"), "As of": st.column_config.DateColumn(format="D MMM YYYY"), "Newest broker call": st.column_config.DateColumn(format="D MMM YYYY"), "Report": st.column_config.LinkColumn(display_text="Open")})
-    st.markdown(f'<p class="mu wh-n">{MK.said()}' + ("The rating is Buy or Sell when more than half of the analysts say so, and Hold otherwise. The target is their average." if s == STREET else "") + "</p>", unsafe_allow_html=True)
+    st.markdown(f'<p class="mu wh-n">{MK.said()}' + ("The rating is Buy or Sell when more than half of the analysts say so, and Hold otherwise. The target is their average. " + f"Stocks with fewer than {MIN} brokers come last, are marked Thin coverage and make no call." if s == STREET else "") + "</p>", unsafe_allow_html=True)
 
 
 def brokers(bb, name):

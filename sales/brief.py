@@ -15,6 +15,7 @@ import gemini as G
 import impact as I
 import newsrules as R
 import provider_ctx as PC
+import ratings as RT
 import season as S
 import webdata as W
 import who as H
@@ -62,7 +63,7 @@ def facts(x, c, perf, due, by, ln, sym):
         if bb in c.index and "house rating" not in s:
             q = c.loc[bb]
             s["house rating"] = str(q["rating"])
-            s.update({"house target": f"₹{IN(q['tp']):,.0f}", "upside to the house target": f"{q['upside']:+.0f}%"} if q["tp"] == q["tp"] and q["upside"] == q["upside"] else {})
+            s.update({"house target": f"₹{IN(q['tp']):,.0f}{RT.beside(q)}", "upside to the house target": f"{q['upside']:+.0f}%"} if q["tp"] == q["tp"] and q["upside"] == q["upside"] else {})
         if co in due:
             s["results"] = f"{due[co][0]:%d %b %Y}" + ("" if due[co][1] else ", expected, not announced")
         s.update(more)

@@ -39,7 +39,10 @@ def consensus(sym):
     if not z["mean"] and not z["votes"]:
         return None
     n = sum(v or 0 for v in (z["votes"] or {}).values())
-    return {**z, "n": n or None, "gap": round(100 * (z["mean"] / z["price"] - 1), 1) if z["mean"] and z["price"] else None, "was": a["mean"] if len(days) > 1 else None, "wason": a["on"], "buys": round(100 * ((z["votes"]["Strong buy"] or 0) + (z["votes"]["Buy"] or 0)) / n) if n else None}
+    return {**z, "n": n or None, "thin": 0 < n < FEW, "gap": round(100 * (z["mean"] / z["price"] - 1), 1) if z["mean"] and z["price"] else None, "was": a["mean"] if len(days) > 1 else None, "wason": a["on"], "buys": round(100 * ((z["votes"]["Strong buy"] or 0) + (z["votes"]["Buy"] or 0)) / n) if n else None}
+
+
+FEW = json.loads((B.E.ROOT.parent / "desk_config.json").read_text(encoding="utf-8"))["min_brokers"]      # the same number Sales uses
 
 
 def latest(con, isin, was):
@@ -109,7 +112,7 @@ def brokers(con, isin):
     g = lambda q: "https://www.google.com/search?q=" + quote_plus(q)
     houses = [{"name": b, "url": g(f'site:{d} "{s}"')} for b, (_, d) in V.HOUSES.items() if d]
     if cons and cons["n"]:
-        head = f"{cons['n']} analysts: {cons['buys']}% say buy." + (f" Their average target is ₹{cons['mean']:,.0f}, {abs(cons['gap']):.0f}% {'above' if cons['gap'] > 0 else 'below'} the price." if cons["gap"] is not None else "")
+        head = f"{'Thin coverage, only ' if cons['thin'] else ''}{cons['n']} analysts: {cons['buys']}% say buy." + (f" Their average target is ₹{cons['mean']:,.0f}, {abs(cons['gap']):.0f}% {'above' if cons['gap'] > 0 else 'below'} the price." if cons["gap"] is not None else "")
     else:
         head = "No analyst average is published for it on Yahoo."
     if cons and cons["gap"] is not None and cons["buys"] is not None:

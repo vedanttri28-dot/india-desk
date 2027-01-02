@@ -18,6 +18,7 @@ import datastore as DS
 import editor
 import mandates as M
 import provider_ctx as PC
+import ratings as RT
 import who as H
 from signals import short
 import rupee
@@ -171,7 +172,7 @@ def form(d, c):
     if co:
         bb, x = code.get(co), mine[mine["Company"] == co]
         st.session_state["_cl_bb"] = bb
-        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{IN(c['tp'][bb]):,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
+        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{IN(c['tp'][bb]):,.0f}{RT.beside(c.loc[bb])} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
         has = f"Their funds hold ₹{IN(x['held_cr'].sum()):,.0f} cr; matching their benchmarks would be ₹{IN((x['b'] * x['aum'] / 100).sum()):,.0f} cr." if len(x) else "None of their funds holds it and it is in none of their benchmarks."
         H.html(f'<p class="mu wh-n">{rtg}{has}</p>')
     b = st.columns([1, 2.4, 1], vertical_alignment="bottom")

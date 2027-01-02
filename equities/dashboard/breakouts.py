@@ -35,6 +35,7 @@ import today as T
 
 OWN = N.mark(Path(__file__))
 STUDY = ROOT / "config/breakout_study.json"
+bars = lambda: (lambda x: (x.st_size, x.st_mtime_ns))((ROOT / "data/ohlc.db").stat())       # a new price file is a new answer; reading all of it on every click would be slow
 THIN = 5                                                                       # ₹ crore of trading on a usual day; thinner shares are left out of the study and the list
 CHART = ("near", "rs6", "slope", "vol", "up")                                  # the five figures of the chance, in the order of its weights
 SIGNS = {"high": ("At its high", "within 5% of its one-year high"), "cheap": ("Cheap for its sales", "in the cheaper half on market value for each rupee of sales"),
@@ -103,7 +104,7 @@ def today_(con):
         g = signs(pl, D.near)
         has = D.ps.notna() & D.inst.notna()
         return {"rows": {i: {**r, "signs": [k for k in SIGNS if g[k][i]] if has[i] else None} for i, r in D.to_dict("index").items()}, "pl": pl.to_dict("index"), "on": days[-1], "n": len(D)}
-    return B.mem(("bk_today", OWN, N.mark(STUDY), N.mark(ROOT / "data/ohlc.db")), build)
+    return B.mem(("bk_today", OWN, N.mark(STUDY), bars()), build)
 
 
 def band(p):
@@ -139,7 +140,7 @@ def board(con):
             out.append({"isin": i, "name": nm(con, i), "sector": f[i]["sector"], "c": r1(r["c"], 2), "high": r1(r["high"], 2), "near": r1(100 * r["near"]), "st": state(r), "p": round(100 * r["p"]), "signs": s, "dbl": study()["double"]["by"].get(str(len(s)), [None])[0] if s is not None else None,
                         "busy": r1(r["busy"]), "rs6": r1(100 * r["rs6"], 0), "houses": int(hs.get(n, 0)), "buy": int(buy.get(n, 0)), "sell": int(sell.get(n, 0))})
         return sorted(out, key=lambda r: (-(len(r["signs"] or []) if r["st"] in ("now", "close") else -1), -r["p"]))
-    return B.mem(("bk_board", OWN, N.mark(STUDY), N.mark(ROOT / "data/ohlc.db"), E.mark()), build)
+    return B.mem(("bk_board", OWN, N.mark(STUDY), bars(), E.mark()), build)
 
 
 place = lambda v: None if v is None or v != v else round(100 * v)
@@ -260,9 +261,10 @@ def one(con, key, i):
     by = BU.one(con, key, i, 3)
     why = [{"house": w["house"], "fund": w["fund"], "who": [a for a, _ in w["who"]], "on": w.get("on"), "cr": w["cr"], "why": [y[1] for y in w["why"] if y[0] != "flow"], "new": w["new"]} for w in by.get("rows", []) if w["side"] == 1 and not w["flow"]]
     d = DC.company(con, i)
-    val = None
-    if d.get("cases") and d.get("price"):
-        val = {k: r1(100 * (d["cases"][k]["value"] / d["price"] - 1), 0) for k in d["cases"] if isinstance(d["cases"][k], dict) and d["cases"][k].get("value")}
+    val = None                                                                  # what the page DCF cases gives on three of its own cases, against today's close
+    if d.get("cases") and r["c"]:
+        V = {k: DC.run(d, k) for k in ("hard", "past", "good")}
+        val = {k: r1(100 * (v / r["c"] - 1), 0) for k, v in V.items() if v is not None and math.isfinite(v)} or None
     b = band(r["p"])
     sg = r["signs"]
     w = PT.mine(con, key).get(i)
@@ -303,14 +305,15 @@ def past(con):
             j = next((j for j in range(250, len(c)) if r[j][0] > start + "-30" and c[j] > c[j - 250:j].max()), None)
             own = sorted(({"house": nice(h), "funds": sorted(v, key=lambda x: -(x[1] or 0))[:3]} for h, v in had[i].items()), key=lambda x: -(x["funds"][0][1] or 0))
             out.append({"isin": i, "name": nm(con, i), "sector": FF[i][1], "m": r1(L[i]["m"]), "on": T.month(r[j][0][:7]) if j else None, "after": r1(c[-1] / c[j]) if j else None, "why": P["why"].get(i), "ps": r1(L[i]["x"].get("ps")), "inst": r1(L[i]["x"].get("inst"), 0), "had": own, "now": len(now[i])})
-        base = 100 * len(win) / len(L)
-        H = [{"house": nice(h), "funds": len(funds[h]), "had": len(a), "won": sum(L[i]["m"] >= PT.BIG for i in a), "names": [nm(con, i) for i in win if i in a][:12]} for h, a in all_.items() if len(a) >= 20]
+        seen = set().union(*all_.values())                                     # the list is today's, and small shares are on it because they rose: a house is fairly set only against shares some fund already owned
+        base = 100 * len([i for i in win if i in seen]) / max(1, len(seen))
+        H = [{"house": nice(h), "funds": len(funds[h]), "had": len(a), "won": int(sum(L[i]["m"] >= PT.BIG for i in a)), "names": [nm(con, i) for i in win if i in a][:12]} for h, a in all_.items() if len(a) >= 20]
         for h in H:
             h["rate"] = r1(100 * h["won"] / h["had"])
             se = math.sqrt(base / 100 * (1 - base / 100) / h["had"]) * 100
-            h["sure"] = abs(h["rate"] - base) > 1.96 * se
-        return {"found": True, "rows": out, "houses": sorted(H, key=lambda h: (-h["rate"], -h["won"])), "base": r1(base), "n": len(L), "from": T.month(start), "to": T.month(P["to"]), "none": sum(not r["had"] for r in out), "on": [len(all_), sum(map(len, funds.values()))], "src": SRC}
-    return B.mem(("bk_past", OWN, N.mark(B.HIST), E.mark(), N.mark(ROOT / "data/ohlc.db")), build)
+            h["sure"] = bool(abs(h["rate"] - base) > 1.96 * se)
+        return {"found": True, "rows": out, "houses": sorted(H, key=lambda h: (-h["rate"], -h["won"])), "base": r1(base), "n": len(L), "seen": len(seen), "from": T.month(start), "to": T.month(P["to"]), "none": int(sum(not r["had"] for r in out)), "on": [len(all_), sum(map(len, funds.values()))], "src": SRC}
+    return B.mem(("bk_past", OWN, N.mark(B.HIST), E.mark(), bars()), build)
 
 
 SRC = [["Prices and volumes since January 2019", "NSE daily price files, adjusted for splits and bonuses", "https://www.nseindia.com/all-reports", "filed"], ["Accounts and who owns the company", "yearly filings as collected by Screener", "https://www.screener.in/", "outside"], ["Shares held", "month end portfolios published by each house", "filed"]]

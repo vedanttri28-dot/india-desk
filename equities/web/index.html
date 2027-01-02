@@ -238,6 +238,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <link rel="stylesheet" href="assets/habits.css">
 <link rel="stylesheet" href="assets/buyers.css">
 <link rel="stylesheet" href="assets/winners.css">
+<link rel="stylesheet" href="assets/breakouts.css">
 <link rel="stylesheet" href="assets/deeds.css">
 <link rel="stylesheet" href="assets/sides.css">
 <link rel="stylesheet" href="assets/marks.css">
@@ -462,6 +463,10 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <div class="page" x-cloak x-show="tab === 'winners'"><template x-if="tab === 'winners'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1>What winners had in common</h1><p class="hsub">Shares that multiplied, against shares that went nowhere: their accounts, and what was said on their calls before it happened.</p></div></header>
   <div x-ins="insO('winners', [])"></div>
+</div></template></div>
+<div class="page" x-cloak x-show="tab === 'breakouts'"><template x-if="tab === 'breakouts'"><div>
+  <header class="hh" :style="hero1"><div class="h1r"><h1 x-text="arg ? 'Could ' + (nameOf(arg) || 'this company') + ' break out?' : 'Breakouts'"></h1><p class="hsub">Shares at or near their highest close in a year: how often that led somewhere before, who owns them, and why they bought.</p></div><p x-show="arg"><button class="link" @click="to('breakouts')">Every share</button> <button class="link" @click="to('file', arg)">Its company page</button></p></header>
+  <div x-ins="insO(arg ? 'breakout' : 'breakouts', arg ? [arg] : [])"></div>
 </div></template></div>
 <div class="page" x-cloak x-show="tab === 'buyers'"><template x-if="tab === 'buyers'"><div>
   <header class="hh" :style="hero1"><div class="h1r"><h1 x-text="arg ? 'Who is buying ' + (nameOf(arg) || 'this company') + '?' : 'Who is buying what'"></h1><p class="hsub">Every active fund, life insurer and pension fund on file, the shares they chose to buy, and what the files say about why.</p></div><p x-show="arg"><button class="link" @click="to('buyers')">Every share</button> <button class="link" @click="to('file', arg)">Its company page</button></p></header>
@@ -1814,6 +1819,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
 <script src="assets/habits.js"></script>
 <script src="assets/buyers.js"></script>
 <script src="assets/winners.js"></script>
+<script src="assets/breakouts.js"></script>
 <script src="assets/deeds.js"></script>
 <script src="assets/sides.js"></script>
 <script src="assets/marks.js"></script>

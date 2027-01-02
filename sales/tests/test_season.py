@@ -107,8 +107,8 @@ class WhoToCall(unittest.TestCase):
         self.p = S.plan(BOOK, CALLS, self.ev).set_index("Company")
 
     def test_a_buy_goes_to_the_shortest_and_a_sell_to_the_longest(self):
-        self.assertEqual((self.p.at["Alpha Ltd.", "Fund"], self.p.at["Alpha Ltd.", "call"]), ("F1", "Buy ₹30 cr"))
-        self.assertEqual((self.p.at["Beta & Co", "Fund"], self.p.at["Beta & Co", "call"]), ("F1", "Trim ₹40 cr"))
+        self.assertEqual((self.p.at["Alpha Ltd.", "Fund"], self.p.at["Alpha Ltd.", "call"]), ("F1", "Light by ₹30 cr"))
+        self.assertEqual((self.p.at["Beta & Co", "Fund"], self.p.at["Beta & Co", "call"]), ("F1", "Heavy by ₹40 cr"))
 
     def test_no_dk_call_names_the_biggest_overweight_with_a_real_benchmark(self):
         self.assertEqual((self.p.at["Gamma Ltd.", "Fund"], self.p.at["Gamma Ltd.", "call"]), ("F2", "biggest overweight"))      # F3's index is a stand-in
@@ -148,7 +148,7 @@ class WhoToCall(unittest.TestCase):
     def test_by_house(self):
         g = S.by_house(BOOK, CALLS, self.ev).set_index("house")
         self.assertAlmostEqual(g.at["h1", "pct"], 8.0)           # 1 + 5 + 2 of F1
-        self.assertEqual(g.at["h1", "call"], "Trim Beta & Co, ₹40 cr")
+        self.assertEqual(g.at["h1", "call"], "Heavy in Beta & Co by ₹40 cr")
         self.assertEqual(g.at["h2", "call"], "—")
 
     def test_no_ratings_on_file(self):

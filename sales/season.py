@@ -108,7 +108,7 @@ def plan(d, c, ev):
     top = k[k["gap"] > H.NEAR].sort_values("gap_cr", na_position="first").drop_duplicates("Company", keep="last").set_index("Company")[who_]
     top = top[~top.index.isin(best.index)]
     p = p.join(pd.concat([q for q in (best, top) if len(q)]) if len(best) or len(top) else best).reindex(columns=[*p.columns, *who_, "ask_cr", "says", "page"])    # no ratings on file: no ask column to join
-    p["call"] = [("Buy " if v > 0 else "Trim ") + f"₹{IN(abs(v)):,.0f} cr" if v == v else "biggest overweight" if isinstance(f, str) else "nobody is overweight"
+    p["call"] = [AG.side(v) if v == v else "biggest overweight" if isinstance(f, str) else "nobody is overweight"
                  for v, f in zip(p["ask_cr"].astype(float), p["Fund"])]
     p["rating"], p["upside"] = p["BB"].map(c["rating"]).fillna("—"), p["BB"].map(c["upside"])
     p["backed"] = _backed(p, c)
@@ -128,7 +128,7 @@ def by_house(d, c, ev):
     g["big"] = g["house"].map(big.set_index("house")["Company"])
     b = H.best_calls(d[d["Company"].isin(ev["Company"].dropna())], c)
     b = b.drop_duplicates("house").set_index("house") if len(b) else pd.DataFrame(columns=["Company", "ask_cr", "FM", "says"])
-    g["call"] = [f"{'Buy' if b.at[h, 'ask_cr'] > 0 else 'Trim'} {short(b.at[h, 'Company'])}, ₹{IN(abs(b.at[h, 'ask_cr'])):,.0f} cr{AG.aside(b.at[h, 'says'])}" if h in b.index else "—" for h in g["house"]]
+    g["call"] = [f"{AG.side(b.at[h, 'ask_cr'], short(b.at[h, 'Company']))}{AG.aside(b.at[h, 'says'])}" if h in b.index else "—" for h in g["house"]]
     g["FM"] = g["house"].map(b["FM"]).fillna("")
     return g
 
@@ -310,6 +310,7 @@ def season(order=tuple):
 
 def companies(d, c, p, sym, key):
     H.head("Who reports, and who to call first", "soonest first, then biggest · click a company for every manager who holds it; until then the list below is for the next to report")
+    H.html(MK.untested.html())
     ly = {}
     for e in sorted(W.past_results(*W.last_year()), key=lambda e: e["date"]) if W.ready(W.past_results, *W.last_year()) else ():
         ly.setdefault(norm(e["symbol"]), []).append(pd.Timestamp(e["date"]).normalize())
@@ -322,7 +323,7 @@ def companies(d, c, p, sym, key):
                                     "houses": "Houses", "over": "Over", "under": "Under", "held_cr": "Held", "ly": "Last year", "src": "Date from"},
               {"Reports": DAY, "Upside": H.num(format="%+.0f%%"), "Their gap": H.BPS, "Held": H.CR, "Last year": DAY, "Who to call first": st.column_config.Column(width=200),
                "Over": H.num(help="funds holding more of it than their benchmark does"), "Under": H.num(help="funds holding less of it than their benchmark does"), **H.SAYS})
-    H.html(f'<p class="mu wh-n">{MK.said()}"The call" follows the rating: a Buy goes to the fund furthest short of its index, a Sell to the one furthest over, in rupees and only where the mandate allows. '
+    H.html(f'<p class="mu wh-n">{MK.said()}"The call" follows the rating: for a stock rated Buy it names the fund furthest short of its index, for one rated Sell the fund furthest over, in rupees and only where the mandate allows. '
            'Where there is no such rating it names the biggest overweight, who has the most riding on the result. "Last year" is the day the company reported the same quarter a year ago; "Yahoo?" marks a Yahoo estimate more than ten days away from it.</p>')
     if len(p):
         H.call_list(d, (p.iloc[0] if r is None else r)["Company"], f"rs_{key}")

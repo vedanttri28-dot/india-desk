@@ -7,9 +7,15 @@ import sys
 import pandas as pd
 
 import market as MK
+from rupee import IN
 
 BAD, GOOD = "Equities research flags concerns on this stock", "Equities research rates this stock well"
 LEAN = 2                                                   # this many more answers one way than the other is a lean, when Equities itself names no case
+
+
+def side(cr, name=""):
+    """How a fund stands against its benchmark, in rupees: a position, never an order."""
+    return ("Light on " if cr > 0 else "Heavy in ") * bool(name) + (name or ("Light" if cr > 0 else "Heavy")) + f" by ₹{IN(abs(cr)):,.0f} cr"
 
 
 def readings():

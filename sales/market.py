@@ -9,6 +9,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(HERE))
 import closes  # noqa: E402
+import untested  # noqa: E402
 PATH = os.path.join(os.path.dirname(HERE), "market.json")
 STALE = "Rating may be stale"
 _kept = {}

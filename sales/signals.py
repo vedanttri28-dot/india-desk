@@ -490,21 +490,21 @@ def the_ask(first, stock, v, fw, bw, bench):
     ask, _ = ask_for(rating, fw, bw)
     if RT.thin(v.get("brokers")) and ask in RTG_POS | RTG_NEG:
         return "HOLD", f"{RT.backed(v.get('brokers'))}: too few to ask {first} for anything on {stock}. Their rating is {rating}."
-    target = (f"given the {up:.1f}% upside to the ₹{IN(tp):,.0f} target" if up is not None and tp is not None and up >= 0
-              else f"given the rating of {rating}")
+    target = (f"with {up:.1f}% upside to the ₹{IN(tp):,.0f} target" if up is not None and tp is not None and up >= 0
+              else "with no upside to a target")
     if ask in RTG_POS:
         if fw <= 0.005:
-            return ask, (f"Ask {first} to build a position in {stock} {target}. "
-                         f"{first} does not hold it; {bench} has {bw:.1f}%.")
-        return ask, (f"Ask {first} to increase allocation in {stock} {target}. "
-                     f"{first} is {IN((abs(gap)) * 100):,.0f} bps under {bench}.")
+            return ask, (f"{first} does not hold {stock}; {bench} has {bw:.1f}%. "
+                         f"It is rated {rating}, {target}.")
+        return ask, (f"{first} is {IN((abs(gap)) * 100):,.0f} bps under {bench} in {stock}. "
+                     f"It is rated {rating}, {target}.")
     if ask == "HOLD" and rating in RTG_POS:
         return "HOLD", (f"{first} is already {IN((gap) * 100):+,.0f} bps vs {bench} on {stock}, and the rating of {rating} backs that. "
                         "No ask: reinforce.")
     if ask in RTG_NEG:
         move = (f"with {abs(up):.1f}% downside" if up is not None and up < 0
                 else f"({up:+.1f}% to target)" if up is not None else "")
-        return ask, f"Ask {first} to cut {stock}: it is rated {rating} {move}, and {first} holds {fw:.1f}%.".replace("  ", " ")
+        return ask, f"{first} holds {fw:.1f}% in {stock}, which is rated {rating} {move}.".replace("  ", " ")
     if ask == "AVOID":
         return "AVOID", f"{first} doesn't own {stock}, in line with the rating of {rating}. No ask."
     return "HOLD", f"{stock} is rated HOLD, so there's no ask."

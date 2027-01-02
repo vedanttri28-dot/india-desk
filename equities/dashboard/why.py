@@ -280,7 +280,7 @@ def past(con, isin, years=3, n=14, since=""):
         return []
     c, d = np.array([x[4] for x in r], float), [x[0] for x in r]
     ch = np.concatenate([[0], c[1:] / c[:-1] - 1])
-    ix = dict(con.execute("SELECT date, close FROM index_daily WHERE index_name = 'Nifty 500' AND date >= ?", (d[0],)))
+    ix = B.mem(("nifty500days", con.execute("SELECT max(rowid) FROM index_daily").fetchone()[0]), lambda: dict(con.execute("SELECT date, close FROM index_daily WHERE index_name = 'Nifty 500'")))      # once, not once per share
     m = np.array([0] + [ix[b] / ix[a] - 1 if a in ix and b in ix else 0 for a, b in zip(d, d[1:])])
     x = ch - m
     sd = np.array([x[max(1, j - 120):j].std() if j > 40 else np.nan for j in range(len(x))])

@@ -9,6 +9,7 @@ import os
 import pandas as pd
 import streamlit as st
 
+import agree as AG
 import editor as ED
 import market as MK
 import provider_ctx as PC
@@ -130,7 +131,7 @@ def logged(today):
 
 def text(t, today):
     """The list as plain text, for a phone or an email."""
-    return "\n".join([f"Calls for {today.day} {today:%B %Y}", ""] + [
+    return "\n".join([f"Calls for {today.day} {today:%B %Y}", MK.untested.label(), ""] + [
         f"{i}. {r.House}: {r.FM}\n   {r.Call} ({r.rating.title()}, {r.upside:+.0f}%). {r.why}." for i, r in enumerate(t.itertuples(), 1)])
 
 
@@ -148,11 +149,12 @@ def panel():
     if t.empty:
         return
     t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
-    t = t.assign(Call=[f"{'Buy' if v > 0 else 'Trim'} {short(n)}, ₹{IN(abs(v)):,.0f} cr" for v, n in zip(t["ask_cr"], t["Company"])])
+    t = t.assign(Call=[AG.side(v, short(n)) for v, n in zip(t["ask_cr"], t["Company"])])
     f = t.iloc[0]
     H.lead(f"{H.many(len(t), 'call')} for today. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
     H.head("Ten calls for today", "the best calls across the houses · a call moves up when something happened: a new broker rating, results due, a price move or a block deal · calls both halves agree on come first, calls Equities speaks against come last")
+    H.html(MK.untested.html())
     H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "says": "Equities says", "page": "Why", "rating": "Rating", "upside": "Upside", "backed": "Brokers", "why": "Why today", "Fund": "Scheme", **H.price_note(t)},
-            {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=210), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
+            {"Who to call": st.column_config.Column(width=200), "The call": st.column_config.Column(width=285), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

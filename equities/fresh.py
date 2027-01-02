@@ -54,8 +54,8 @@ def needs(times, rate, was):
 
 
 def bar(t):
-    """[(day, open, high, low, close, volume)] of the last month for one Yahoo name; [] when it does not answer."""
-    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(t)}?range=1mo&interval=1d"
+    """[(day, open, high, low, close, volume)] since the saved closes, and a month at least, for one Yahoo name; [] when it does not answer."""
+    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(t)}?range={closes.span()}&interval=1d"
     for wait in (0, 2):
         time.sleep(wait)
         try:

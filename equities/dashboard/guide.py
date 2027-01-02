@@ -435,10 +435,10 @@ def fund_fact(con, key, t, q):
     if t == "trades":
         import trades
         r = trades.page(con, key)
-        W = {"buy": "buy", "add": "buy more of", "trim": "cut", "sell": "sell"}
-        L = [f"sell {x['out']['name']} and buy {x['in']['name']}" if x["act"] == "switch" else f"{W[x['act']]} {x['name']}" for x in r.get("trades", [])]
+        W = {"buy": "good", "add": "good", "trim": "bad", "sell": "bad"}
+        L = [f"bad flags on {x['out']['name']} beside good flags on {x['in']['name']}" if x["act"] == "switch" else f"{W[x['act']]} flags on {x['name']}" for x in r.get("trades", [])]
         k = r.get("skill")
-        return [f"The model found {len(L)} trades for this fund: {'; '.join(L[:4])}{' and more' if len(L) > 4 else ''}." if L else "No trade had enough separate reasons behind it this week.",
+        return [f"Untested ideas, {len(L)} for this fund: {'; '.join(L[:4])}{' and more' if len(L) > 4 else ''}." if L else "No idea had enough separate reasons behind it this week.",
                 f"On the past, the shares it ranked lowest beat the Nifty 500 {k['bands'][-1]['won']:.0f}% of the time, those it ranked highest {k['bands'][0]['won']:.0f}%. It is better at what to sell, and not proven." if k else ""], None
     if t == "calls":
         import calls

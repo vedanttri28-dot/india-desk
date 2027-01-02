@@ -9,10 +9,12 @@ import json
 import pandas as pd
 import streamlit as st
 
+import agree as AG
 import desk as DK
 import editor as ED
 import gemini as G
 import impact as I
+import market as MK
 import newsrules as R
 import provider_ctx as PC
 import ratings as RT
@@ -69,7 +71,7 @@ def facts(x, c, perf, due, by, ln, sym):
         s.update(more)
     best = H.best_calls(x, c)
     for r in (best.drop_duplicates("Company").head(5) if len(best) else best).itertuples():
-        add(r.Company, r.BB, **{"the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about ₹{IN(abs(r.ask_cr)):,.0f} cr in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%", **({"note": r.says} if r.tier == 2 else {})})
+        add(r.Company, r.BB, **{"the ask": f"{AG.side(r.ask_cr)} in {r.Fund}", "fund weight": f"{r.w:.2f}%", "index weight": f"{r.b:.2f}%", **({"note": r.says} if r.tier == 2 else {})})
     t = x.dropna(subset=["trade_cr"])
     for r in t.loc[t["trade_cr"].abs().sort_values(ascending=False).index].drop_duplicates("Company").head(4).itertuples():
         add(r.Company, r.BB, **{"last month": f"{'bought' if r.trade_cr > 0 else 'sold'} about ₹{IN(abs(r.trade_cr)):,.0f} cr in {r.Fund}"})
@@ -94,7 +96,7 @@ def plain(f):
     out = ["## Their funds"] + [f"- {r['scheme']}" + "".join(f", {k}: {v}" if k != "size" else f", {v}" for k, v in r.items() if k != "scheme") for r in f["funds"]]
     one = lambda n, s, ks: f"- **{n}**: " + "; ".join(f"{k} {s[k]}" if k not in ("the ask", "last month", "note") else s[k] for k in ks if k in s)
     ask = ("the ask", "house rating", "house target", "upside to the house target", "fund weight", "index weight", "results", "note")
-    parts = [("## The calls", [one(n, s, ask) for n, s in f["stocks"].items() if "the ask" in s]),
+    parts = [("## The calls" + (f"\n{MK.untested.label()}" if MK.untested.label() else ""), [one(n, s, ask) for n, s in f["stocks"].items() if "the ask" in s]),
              ("## What they did last month", [one(n, s, ("last month", "house rating", "house target")) for n, s in f["stocks"].items() if "last month" in s]),
              ("## Their biggest holdings", [one(n, s, ("held", "house rating", "house target", "results")) for n, s in f["stocks"].items() if "held" in s]),
              ("## In the news", [f"- {r['headline']}." + "".join(f" {k.capitalize()}: {', '.join(r[k])}." for k in ("usually helps", "usually hurts") if k in r) for r in f["news"]])]

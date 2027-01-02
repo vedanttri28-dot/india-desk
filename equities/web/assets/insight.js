@@ -49,11 +49,12 @@ const SET = ls.get("insight", {}), S = (k, d) => SET[k] ?? d, put = (k, v) => { 
 const typed = f => { const u = ls.get("updates", {})[f]; return u?.w && Object.keys(u.w).length ? u : null; };
 
 /* ---------- the box ---------- */
+const UNT = "Untested: track record starts 24 Dec 2026", CALLS = new Set(["trades", "hedge", "read", "deal", "proof", "claims"]);      // wording.py empties the label once the record is three months old
 const VIEW = {};                                       // name -> {load(o), html(d, o, box), run?(el, d, o), act?: {name(button, box)}, again?: which choices need a new answer}
 document.addEventListener("alpine:init", () => Alpine.directive("ins", (el, {expression}, {evaluateLater, effect, cleanup}) => {
   const ev = evaluateLater(expression), B = {el, o: null, key: "", d: null, turn: 0, dead: false};
   el.classList.add("ins");
-  B.draw = () => { const V = VIEW[B.o.v]; el.innerHTML = V.html(B.d, B.o, B); sorters(el); V.run?.(el, B.d, B.o, B); foldup(el, B); level(el); dispatchEvent(new Event("insdrawn")); setTimeout(() => !B.dead && scrollY < 160 && level(el), 1500); };
+  B.draw = () => { const V = VIEW[B.o.v]; el.innerHTML = (UNT && CALLS.has(B.o.v) ? `<p class="unt">${UNT}</p>` : "") + V.html(B.d, B.o, B); sorters(el); V.run?.(el, B.d, B.o, B); foldup(el, B); level(el); dispatchEvent(new Event("insdrawn")); setTimeout(() => !B.dead && scrollY < 160 && level(el), 1500); };
   B.load = async () => {
     const t = ++B.turn, V = VIEW[B.o.v], slow = setTimeout(() => { if (t === B.turn && !B.dead) el.innerHTML = `<div class="sk" style="height:46px;max-width:520px"></div><div class="sk" style="height:300px;margin-top:16px"></div>`; }, B.d ? 500 : 60);
     let d; try { d = await V.load(B.o); } catch (e) { clearTimeout(slow); if (t !== B.turn || B.dead) return; el.innerHTML = `<p class="warnline">This part did not load: ${esc(e.message)}. <button type="button" class="link" data-act="again">Try again</button></p>`; return; }
@@ -263,7 +264,7 @@ VIEW.day = {
       <div>${box("Markets overnight", `${table(wh, d.world.map(w1).join(""))}`, `<span class="mut">to ${esc(d.world[0]?.on || "")}</span>`)}<p>${more("#/markets", "All markets")}</p>${srcs([d.src.out])}</div></div>
     ${d.stories.length ? box("What the market may not have joined up yet", `<div class="ists">${d.stories.slice(0, 3).map(story).join("")}</div>`, more("#/gaps", `All ${d.stories.length} stories`)) : ""}
     ${phase("open", "While the market is open", "9:15 am to 3:30 pm", now)}
-    ${R.length ? `<div class="ih">${box("The case has turned against these holdings", sell.length ? `<ul class="il irds">${sell.map(rd).join("")}</ul>` : empty("Nothing you hold has a case to sell today."), more("#/read", "Every reading"))}${box("There is a case to buy more of these", buy.length ? `<ul class="il irds">${buy.map(rd).join("")}</ul>` : empty("No share in your benchmark has a case to buy that you do not already own enough of."), more("#/trade", "Check a trade"))}</div>` : ""}
+    ${R.length ? `${UNT ? `<p class="unt">${UNT}</p>` : ""}<div class="ih">${box("The case has turned against these holdings", sell.length ? `<ul class="il irds">${sell.map(rd).join("")}</ul>` : empty("Nothing you hold has a case to sell today."), more("#/read", "Every reading"))}${box("There is a case to buy more of these", buy.length ? `<ul class="il irds">${buy.map(rd).join("")}</ul>` : empty("No share in your benchmark has a case to buy that you do not already own enough of."), more("#/trade", "Check a trade"))}</div>` : ""}
     <div class="i2"><div>${box("Forces outside the companies", dtable(d.drivers.slice(0, 5), true), more("#/drivers", "All forces"))}${srcs(d.drivers.slice(0, 5).filter(x => x.gauge).map(x => [x.gauge.name, `${x.gauge.src}, ${x.gauge.on}`]))}</div>
       <div>${box("Meeting a company today?", `<p>Open its page for the questions worth asking, the numbers behind them and what it said last time.</p><p class="ichips">${own1.slice(0, 10).map(x => `<a class="chip" href="${FILE(x[0])}">${esc(x[2])}</a>`).join("")}</p>`)}
       ${box("The day by sector", `<div class="ibars">${(m => d.segs.map(s => `<div><span>${esc(s[0])}</span><span class="tr"><i class="${s[1] < 0 ? "n" : ""}" style="${s[1] < 0 ? "right:50%" : "left:50%"};width:${(50 * Math.abs(s[1]) / m).toFixed(1)}%"></i></span><b class="${tone(s[1])}">${pc(s[1])}</b></div>`).join(""))(Math.max(1, ...d.segs.map(s => Math.abs(s[1]))))}</div>`, "", "The middle share of each group with at least four that traded.")}</div></div>

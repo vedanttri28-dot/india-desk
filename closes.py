@@ -34,9 +34,16 @@ def tickers():
     return {**{i: sym[i] for i in saved()["close"] if i in sym}, **INDEX}
 
 
+def span(now=None):
+    """How far back to ask, so that no session between the saved closes and today is missing: the track record is scored day by day."""
+    d = saved().get("day")
+    old = ((now or datetime.now(IST)).date() - datetime.fromisoformat(d).date()).days if d else 0
+    return next((r for n, r in ((25, "1mo"), (80, "3mo"), (170, "6mo"), (350, "1y")) if old <= n), "2y")
+
+
 def ask(names):
     """Yahoo's answer for up to twenty names."""
-    q = urllib.parse.urlencode({"symbols": ",".join(names), "range": "1mo", "interval": "1d"})
+    q = urllib.parse.urlencode({"symbols": ",".join(names), "range": span(), "interval": "1d"})
     with urllib.request.urlopen(urllib.request.Request(URL + q, headers={"User-Agent": "Mozilla/5.0"}), timeout=15) as r:
         return json.load(r)["spark"]["result"] or []
 

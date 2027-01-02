@@ -17,10 +17,12 @@ import re
 import pandas as pd
 import streamlit as st
 
+import agree as AG
 import desk as DK
 import editor as ED
 import gemini as G
 import impact as I
+import market as MK
 import newsrules as R
 import data as D
 import engine as E
@@ -225,7 +227,7 @@ def look(q, f, d, c, due=None, by=None, ln=None, sym=None, perf=None, every=Fals
         b = H.best_calls(x, c)
         if len(b):
             b = b.drop_duplicates(["Company"] if f["house"] or f["manager"] else ["house"]).head(ROWS)
-            put(title, [{**fund(r), "stock": short(r.Company), "the ask": f"{'Buy' if r.ask_cr > 0 else 'Trim'} about {cr(r.ask_cr)}", "fund weight": pct(r.w), "index weight": pct(r.b), **rated(r.BB), **({"Equities research": r.says} if r.tier == 2 else {})} for r in b.itertuples()])
+            put(title + (f". {MK.untested.label()}" if MK.untested.label() else ""), [{**fund(r), "stock": short(r.Company), "the ask": AG.side(r.ask_cr), "fund weight": pct(r.w), "index weight": pct(r.b), **rated(r.BB), **({"Equities research": r.says} if r.tier == 2 else {})} for r in b.itertuples()])
 
     t_ = low(q)
 

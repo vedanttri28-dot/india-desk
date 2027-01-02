@@ -97,7 +97,7 @@ class Published(unittest.TestCase):
 
 
 F = {"funds": [{"scheme": "F1", "size": "₹1,000 cr", "1 year against its benchmark": "-2.4 pp"}],
-     "stocks": {"Alpha": {"house rating": "BUY", "house target": "₹120", "the ask": "Buy about ₹30 cr in F1", "fund weight": "1.00%"}, "Beta": {"house rating": "SELL", "house target": "₹80"}}, "news": []}
+     "stocks": {"Alpha": {"house rating": "BUY", "house target": "₹120", "the ask": "Light by ₹30 cr in F1", "fund weight": "1.00%"}, "Beta": {"house rating": "SELL", "house target": "₹80"}}, "news": []}
 
 
 class Brief(unittest.TestCase):
@@ -105,7 +105,7 @@ class Brief(unittest.TestCase):
         return G.guard(s, F, R.HIDE)[0] == s
 
     def test_true_sentences_stay(self):
-        for s in ("The fund is 2.4 pp behind its benchmark.", "Alpha is rated BUY with a house target of ₹120.", "Buy about ₹30 cr of Alpha in F1, which holds 1.00%.", "Beta has a house rating of SELL."):
+        for s in ("The fund is 2.4 pp behind its benchmark.", "Alpha is rated BUY with a house target of ₹120.", "Light by ₹30 cr of Alpha in F1, which holds 1.00%.", "Beta has a house rating of SELL."):
             self.assertTrue(self.ok(s), (s, G.guard(s, F, R.HIDE)))
 
     def test_what_is_not_the_house_view_goes(self):
@@ -120,7 +120,7 @@ class Brief(unittest.TestCase):
         x = B.people(D[D["house"] == "h1"])
         f = B.facts(x, C, pd.DataFrame(), {"Alpha Ltd.": (pd.Timestamp("2027-01-12"), True)}, {"oil": [({"title": "Crude oil rises 2%"}, 1)]}, LN, SYM)
         a = f["stocks"][next(k for k in f["stocks"] if k.startswith("Alpha"))]
-        self.assertEqual((a["house rating"], a["house target"], a["the ask"], a["results"]), ("BUY", "₹120", "Buy about ₹30 cr in F1", "12 Jan 2027"))
+        self.assertEqual((a["house rating"], a["house target"], a["the ask"], a["results"]), ("BUY", "₹120", "Light by ₹30 cr in F1", "12 Jan 2027"))
         self.assertEqual(len(f["news"]), 1)
         self.assertNotIn("Gamma", json.dumps(f["news"]))                                                  # not rated: not in the news part
         self.assertNotIn("Asha", json.dumps(f))

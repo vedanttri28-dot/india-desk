@@ -67,7 +67,7 @@ def quarter(con, u, act, one, eq, share_):
         return {"name": name, "how": how, "kind": kind, "down": p1(s["down"]), "up": p1(s["up"]), "worst": p1(s["worst"]), "gap": p1(s["gap"]), "note": note}
     room = None if eq is None else 100 * share_ - eq
     rows = [row("As it is", "Fully invested, nothing changed.", F, "base")]
-    rows.append(row("A tenth more in cash", "Sell a tenth of every holding, buy it back later." + ("" if room is None else f" Its document asks for at least {eq:.0f}% in shares, so it has {max(0, room):.0f} points of room."), (1 - Q.UNIT) * F - Q.UNIT * Q.CASH_COST, "cash", "" if room is None or room >= 100 * Q.UNIT else "More than its document allows"))
+    rows.append(row("A tenth more in cash", "Selling a tenth of every holding and buying it back later." + ("" if room is None else f" Its document asks for at least {eq:.0f}% in shares, so it has {max(0, room):.0f} points of room."), (1 - Q.UNIT) * F - Q.UNIT * Q.CASH_COST, "cash", "" if room is None or room >= 100 * Q.UNIT else "More than its document allows"))
     if a:
         x = q["x"][:, list(H.FUTURES).index(a["name"])]
         rows.append(row(f"A tenth short in {a['name']} futures", "Open once, roll monthly, close after the quarter.", F - Q.UNIT * x - Q.UNIT * Q.FUT_COST, "future"))
@@ -125,7 +125,7 @@ def risk(con, key, picks=None):
             near = [k for k in sorted(near, key=lambda k: -rho[j, k])[:6] if not one or MD.may(con, one, ids[k])[0] in ("core", "side")][:2]
             ways = []
             if x > 0:
-                ways.append("Sell part of it")
+                ways.append("Holding less of it")
                 ways.append("A short future on the same share is allowed as cover" if i in fno else "It has no listed future")
             else:
                 ways.append({"core": "You may buy it", "side": "You may buy it from the part left for other shares", "ask": "Ask compliance before buying it", "no": "The fund may not buy it"}[may])

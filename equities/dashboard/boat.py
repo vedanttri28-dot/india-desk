@@ -3,6 +3,7 @@
 Built on fund_position / fund_scheme_month / fund_nav (scripts/fund_positions.py). Holdings and share counts are as parsed by the source dashboard;
 value / share count matches our own closes. NAVs are AMFI's. Descriptive only: no test, no call, read by nothing else. Similarity weights are a judgement.
 """
+import functools
 import gc
 import math
 import os
@@ -14,7 +15,9 @@ import sys
 import threading
 import time
 import traceback
+from array import array
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 
 sys.path[:0] = [p for p in (str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "scripts")) if p not in sys.path]
@@ -147,6 +150,37 @@ def base(con):
     return mem("boat_base", build)
 
 
+class Packed(Mapping):
+    """{name: {isin: (weight, value cr, shares)}} in 32 bytes a row in place of 330. Reads like the plain table and gives the same rows in the same order; the months looked at last stay open.
+    On 2 Jan 2027 2.6 million such rows took 850 MB of the app's memory."""
+    __slots__ = ("rows",)
+    __hash__, __eq__ = object.__hash__, object.__eq__
+
+    def __init__(self, d):
+        self.rows = {k: (tuple(map(sys.intern, v)), array("d", [x for t in v.values() for x in t])) for k, v in d.items()}
+
+    def __getitem__(self, k):
+        return opened_(self, k)
+
+    def __iter__(self):
+        return iter(self.rows)
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __contains__(self, k):
+        return k in self.rows
+
+    def __reduce__(self):                                  # on disk it is the plain table, as before
+        return dict, ({k: dict(v) for k, v in self.items()},)
+
+
+@functools.lru_cache(3000)
+def opened_(table, k):
+    i, a = table.rows[k]
+    return dict(zip(i, zip(a[::3], a[1::3], a[2::3])))
+
+
 def positions(con, period):
     """scheme key -> {isin: (weight, value cr, shares)} for one month."""
     def build():
@@ -163,7 +197,7 @@ def positions(con, period):
             if k:
                 out.setdefault(k, {})[i] = (w or 0, v or 0, q or 0)
         return out
-    return mem(("pos", period), build)
+    return mem(("pos", period), lambda: Packed(build()))
 
 
 def cap_ranks(con):
@@ -211,7 +245,7 @@ def pos_of(con, k, p):
             for m, i, w, v, n in old(f"SELECT x.sm, s.isin, x.weight_pct, x.value_cr, x.quantity FROM position x JOIN share s ON s.id = x.share WHERE x.sm IN ({','.join('?' * len(ids))})", *ids):
                 out[ids[m]][i] = (w or 0, v or 0, n or 0)
         return out
-    return mem(("hist", k), build).get(p, {})
+    return mem(("hist", k), lambda: Packed(build())).get(p, {})
 
 
 def split_factor(con, p0, p1):
@@ -955,6 +989,8 @@ def load(con):
         if at[0] != now[0]:                                # made by other code: its tables may look different
             return False
         if STORE["stamp"] != at or ("warm",) not in STORE["now"]:
+            for k in [k for k in m if k[0] == "pos"]:
+                m[k] = Packed(m[k])
             STORE.update(now=m, stamp=at)
             gc.freeze()                                    # they stay for hours: the collector need not walk them again and again
         return at == now

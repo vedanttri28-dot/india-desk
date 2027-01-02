@@ -164,6 +164,19 @@ class Together(unittest.TestCase):
         self.assertEqual(markets.one_day({"A": 50.0, "C": 50.0}, rows), [2.0, 50.0])      # a share without a price is taken to have done what the others did
         self.assertIsNone(markets.one_day({"C": 1.0}, rows))
 
+    def test_packed_portfolios_give_back_the_same_rows(self):
+        import pickle
+        sys.path[:0] = [os.path.join(HERE, "equities/dashboard")]
+        try:
+            import boat
+        except ImportError:
+            self.skipTest("no figures here")
+        d = {"2026-11": {"B": (1.25, 300.5, 7.0), "A": (0, 0, 0)}, "2026-10": {}}
+        t = boat.Packed(d)
+        self.assertEqual({k: dict(v) for k, v in t.items()}, d)
+        self.assertEqual((list(t["2026-11"]), t.get("2026-09", {}), "2026-10" in t, len(t)), (["B", "A"], {}, True, 2))
+        self.assertEqual(pickle.loads(pickle.dumps(t)), d)                        # on disk it stays a plain table
+
     def test_username_screen(self):
         from streamlit.testing.v1 import AppTest
         t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()

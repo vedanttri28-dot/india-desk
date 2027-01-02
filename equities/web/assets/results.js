@@ -50,10 +50,16 @@ function build() {
   d.addEventListener("close", () => put("res.seen", {...S("res.seen", {}), [F0]: D0.last}));
   document.body.append(d); return d;
 }
-const open = (D, f, i) => { D0 = D; F0 = f; L = [...held(D)].sort((a, b) => b.w - a.w); const d = $("#respop") || build(), n = i ? L.findIndex(r => r.isin === i) : -1; if (i && n < 0) L = [D.rows.find(r => r.isin === i)]; show(i ? Math.max(0, n) : -1); d.open || d.showModal(); $("h2", d).focus(); };
+const open = (D, f, i) => { $("#respeek")?.remove(); D0 = D; F0 = f; L = [...held(D)].sort((a, b) => b.w - a.w); const d = $("#respop") || build(), n = i ? L.findIndex(r => r.isin === i) : -1; if (i && n < 0) L = [D.rows.find(r => r.isin === i)]; show(i ? Math.max(0, n) : -1); d.open || d.showModal(); $("h2", d).focus(); };
+function peek(D, f) {                                           // a card in the corner: it must never cover or block the page. The pop up itself opens only when asked for
+  const c = document.createElement("section"); c.id = "respeek"; c.setAttribute("aria-label", "Results season");
+  c.innerHTML = `<button class="x" type="button" data-x aria-label="Close"><svg class="i" aria-hidden="true"><use href="#x"/></svg></button><h2>Results season, ${esc(D.season)} quarter</h2><p>${esc(D.say[0])}</p><button type="button" class="act main" data-see>See how they did</button>`;
+  c.addEventListener("click", e => { const see = e.target.closest("[data-see]"); if (!see && !e.target.closest("[data-x]")) return; c.remove(); if (see) open(D, f); else put("res.seen", {...S("res.seen", {}), [f]: D.last}); });
+  $("#respeek")?.remove(); document.body.append(c);
+}
 window.resPop = async f => {                                  // on opening the desk: only when something new was filed since it was last closed, and never over something else
   if (!f || !f.startsWith("s-") || S("res.off", "") === "1") return;
-  try { const D = await ask("f_results", {f}); if (D.found && D.last && D.last > (S("res.seen", {})[f] || "") && held(D).length && !$("dialog[open]") && /^(#\/(home|today|fund)?)?$/.test(location.hash)) open(D, f); } catch { /* the page itself says so if it is opened */ }
+  try { const D = await ask("f_results", {f}); if (D.found && D.last && D.last > (S("res.seen", {})[f] || "") && held(D).length && !$("dialog[open]") && /^(#\/(home|today|fund)?)?$/.test(location.hash)) peek(D, f); } catch { /* the page itself says so if it is opened */ }
 };
 
 /* ---------- the page ---------- */

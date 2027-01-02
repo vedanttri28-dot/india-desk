@@ -74,6 +74,20 @@ class Together(unittest.TestCase):
             names = [d[("houses", "stocks")[side]][i][at] for i in top]
             self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
 
+    def test_nothing_covers_the_top_bar(self):
+        """The results pop up once opened by itself over the page, and the fund strip lay over the settings menu: both took the clicks meant for the buttons."""
+        import re
+        from pathlib import Path
+        at = Path(__file__).resolve().parents[1] / "equities/web/assets"
+        js = (at / "results.js").read_text(encoding="utf-8")
+        auto = js[js.index("window.resPop"):js.index("/* ---------- the page")]
+        self.assertIn("peek(D, f)", auto)
+        self.assertNotRegex(auto, r"(?<!\[)\bopen\(|showModal")
+        layer = lambda f, name: int(re.search(re.escape(name) + r"\{[^}]*z-index:(\d+)", (at / f).read_text(encoding="utf-8"))[1])
+        top = layer("one.css", ":root .top")
+        self.assertGreater(top, layer("pm.css", ".dkb"))
+        self.assertGreater(top, layer("results.css", "#respeek"))
+
     def test_page_styles_do_not_share_a_name(self):
         """Every stylesheet of Equities is loaded on every page: a name laid out in two of them breaks one of the two pages."""
         import re

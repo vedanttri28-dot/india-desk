@@ -81,3 +81,6 @@ body{font-size:15px;line-height:1.5;font-optical-sizing:auto}
 /* under every Decide title: what this is not */
 :root .dkb.thin .bsub{display:flex;margin:0}:root .dkb.thin .bsub>:not(.roi){display:none}
 @media (max-width:760px){:root .gone[role=alert] .wrap{padding-inline:var(--edge)}}
+/* the top bar and its menus lie over the fund strip (layer 7), or the strip takes the clicks meant for the menu */
+:root .top{z-index:12}
+:root:root .glow>i{background:radial-gradient(closest-side,rgb(127 170 208/.22),rgb(127 170 208/.08) 42%,transparent 76%)}

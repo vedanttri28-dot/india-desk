@@ -177,7 +177,8 @@ def page(con, key, i=None):
                                                                                                                                   "total": (z["deep"] or {}).get("total"), "bar": (z["deep"] or {}).get("bar"), "fresh": (z["deep"] or {}).get("fresh"), "say": [p for p in points(z, K["grey"]) if p[0]][:3] if z["state"] not in ("listed", "off") else []}
     on = {z["deep"]["id"]: z["id"] for z in K["live"] if z["deep"]}
     deep_ = [{k: d[k] for k in ("id", "name", "on", "isin", "total", "fresh", "sale", "bar")} | {"go": on.get(d["id"], d["id"]), "mine": d["isin"] in U, "w": round(U[d["isin"]][3], 2) if d["isin"] in U else 0} for d in sorted(K["deep"].values(), key=lambda d: d["on"], reverse=True)]
-    return {"found": True, "live": [slim(z) for z in K["live"]], "deep": deep_, "grade": K["grey"], "kind": KIND, "unread": sum(1 for d in deep_ if not d["bar"]), "made": K["made"] and T.day(K["made"]) + ", " + K["made"][11:16], "src": src()}
+    import ties as TI                                                           # it reads this file's own book, so it is loaded late
+    return {"found": True, "ties": TI.page(con, U), "live": [slim(z) for z in K["live"]], "deep": deep_, "grade": K["grey"], "kind": KIND, "unread": sum(1 for d in deep_ if not d["bar"]), "made": K["made"] and T.day(K["made"]) + ", " + K["made"][11:16], "src": src()}
 
 
 def _selftest(con=None):

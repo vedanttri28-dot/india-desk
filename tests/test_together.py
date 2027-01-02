@@ -162,6 +162,9 @@ class Together(unittest.TestCase):
             self.assertIn("Log in to see the rest", page)
             self.assertEqual(page.count("<li"), len(S.finding(half)[2]))
             self.assertTrue(all(x in page for x in S.REST[half]))
+        eq = S.free("equities")                                          # a first visitor must read what was tested, and that it was a backtest
+        self.assertIn("This was backtested", eq)
+        self.assertTrue(len(S.CHECKS) == 4 and all(x in eq for c in S.CHECKS for x in c))
         self.assertFalse([h[1] for h in d["houses"] if h[1] in S.free("sales") and h[1] not in {t[0] for t in o["top"]}])      # no other house is named for free
         self.assertFalse([s[1] for s in d["stocks"] if len(s[1]) > 5 and s[1] in S.free("equities")])
 

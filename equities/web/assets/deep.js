@@ -491,7 +491,7 @@ async function score() {
      <p class="s">The two declared post-results tests re-run under your policy: only names trading at least Rs 35 cr a day, round-trip cost 22.2 bp, slippage by liquidity
        (assumed, and on the low side here because traded value stands in for delivery value), 20% short-term gains tax. "Gains taxed alone" taxes every winner and offsets no loser, the one-call view;
        "losses offset" is the book view. Slices by liquidity and market mood are description, not new tests. Before 2025 = test period, from 2025 = holdout.</p>` +
-    table("bh", bh, [["setup", "Setup", v => v.startsWith("post_results_overreaction") ? "Buy after a results drop" : "Buy after a results jump"], ["slice", "Slice"],
+    table("bh", bh, [["setup", "Setup", v => v.startsWith("post_results_overreaction") ? "Bought after a results drop" : "Bought after a results jump"], ["slice", "Slice"],
       ["split", "Period", v => v === "train" ? "before 2025" : "from 2025"], ["n", "Events", N(0)], ["vs_index_offset_mean_bp", "vs index, losses offset", v => bp(v)],
       ["vs_index_mean_bp", "vs index, gains taxed alone", v => bp(v)], ["vs_index_median_bp", "Median", v => bp(v)], ["t", "t", N(2)],
       ["hit_rate", "Beat index", v => v == null ? "–" : (v * 100).toFixed(0) + "%"], ["vs_liquid_mean_bp", "vs liquid fund", v => bp(v)]], r => r.setup + r.slice + r.split) +

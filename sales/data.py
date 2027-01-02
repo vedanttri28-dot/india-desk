@@ -185,7 +185,7 @@ def chain_in(core, start, end):
 # ─────────────────────────────────────────────────────────────────────────────
 VAL_COLS = ["BB code", "Company", "rated_sector", "rating", "cmp", "tp", "upside",
             "pe_trailing", "pe_current", "pe_forward", "pb", "pb_fwd", "ev_ebitda", "ev_ebitda_fwd", "div_yield",
-            "roe_trailing", "roe_forward", "roce_forward", "eps_cagr", "mcap_bn", "abs_1m", "rel_1m", "note", "source"]
+            "roe_trailing", "roe_forward", "roce_forward", "eps_cagr", "mcap_bn", "abs_1m", "rel_1m", "note", "source", "brokers"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -347,7 +347,7 @@ def load_valuations():
         "mcap_bn": cov.get("mcap_bn"),
         "abs_1m": cov.get("abs_1m"), "rel_1m": cov.get("rel_1m"),
         "note": cov[_note_column(cov)] if _note_column(cov) else np.nan,
-        "source": "Ratings",
+        "source": "Ratings", "brokers": cov.get("brokers", np.nan),
     })[VAL_COLS]
 
 

@@ -431,11 +431,13 @@ def parse_sheet(cells, prefix=""):
             out["managers"] = [x.strip() for x in re.split(r"[&;]", lab[1]) if x.strip()]
         if len(lab) >= 2 and re.search(r"(?i)as (on|at|of)\s*:?$", lab[0]) and not out["as_of"]:
             out["as_of"] = _as_of("as on " + (lab[1] if re.match(r"[A-Za-z]{3}", lab[1]) else lab[1].split(" ")[0]))   # NPS: 'Portfolio Statement as on | 2026-11-30'; Axis writes 'Nov 30,2026'
+        if len(lab) == 2 and lab[0].upper() == "SCHEME NAME":   # the same house to August 2022 and in mid 2025: no short name to the left
+            lab = [lab[1], *lab]
         if len(lab) >= 3 and lab[1].upper() == "SCHEME NAME":   # ABSL Pension: 'E-TIER I | SCHEME NAME | Scheme E TIER I'; its Sanchay sheet carries Vatsalya's name
             out["scheme"] = "NPS Sanchay Scheme" if lab[0].upper().startswith("SANCH") else re.sub(r"(?i)\s+tier (i+)$", lambda m: " - Tier " + m[1].upper(), lab[2]).replace("Retriement", "Retirement")
             by_isin = True
         if by_isin and len(lab) >= 2 and lab[0].upper() == "MONTH":
-            out["as_of"] = _as_of(f"as on {lab[1].split(' ')[0]}")
+            out["as_of"] = _as_of("as on " + (lab[1] if re.match(r"\d+(st|nd|rd|th)?\s+[A-Za-z]{3}", lab[1]) else lab[1].split(" ")[0]))         # '31st Jan 2022' or '2025-09-30 00:00:00'
         if lab and hdr is None and EQUITY_NPS.match(lab[0]):
             section = "equity"
         if lab and not out["scheme"]:

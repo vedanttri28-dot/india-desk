@@ -22,7 +22,7 @@ import today as T
 ROOT = Path(__file__).resolve().parents[1]
 OWN = N.mark(Path(__file__))
 ENT, WSS, HOME = "IN10Y_YIELD", "https://www.rbi.org.in/Scripts/WSSViewDetail.aspx?TYPE=Section&PARAM1=4", "https://www.rbi.org.in/"
-POINTS = [("INGS_3Y", 3), ("INGS_5Y", 5), ("INGS_10Y", 10), ("INGS_15Y", 15), ("INGS_30Y", 30)]
+POINTS = [("INGS_2Y", 2), ("INGS_3Y", 3), ("INGS_5Y", 5), ("INGS_10Y", 10), ("INGS_15Y", 15), ("INGS_30Y", 30)]
 r2 = lambda x, d=2: None if x is None else round(float(x), d)
 # name, series, how to read it, what it is, whether a rise is good news (1), bad news (-1) or neither for Indian shares as a whole, source, address
 NUMBERS = [("Consumer prices", "CPI_ALLINDIA_COMBINED_YOY", "level", "% more than a year before", -1, "Ministry of Statistics", "https://www.mospi.gov.in/cpi"),
@@ -60,12 +60,16 @@ def flows(con):
     if not ds:
         return None
     m = [x for x in ds if x[:7] == ds[-1][:7]]
+    days = [a for a, in con.execute("SELECT DISTINCT date FROM index_daily WHERE index_name = 'Nifty 500' AND date BETWEEN ? AND ? ORDER BY date", (ds[0], ds[-1]))]
+    gap = [x for x in days if x not in f or x not in d]                          # NSE shows each session only on its day: one nobody read then is gone, and the page says which
     run = 0
     for x in reversed(ds):
+        if gap and x < gap[-1]:                                                  # a run is not counted across a day we do not have
+            break
         if (f[x] > 0) != (f[ds[-1]] > 0):
             break
         run += 1
-    return {"on": ds[-1], "f": round(f[ds[-1]]), "d": round(d[ds[-1]]), "mf": round(sum(f[x] for x in m)), "md": round(sum(d[x] for x in m)), "n": len(m), "month": T.month(ds[-1][:7]), "run": run, "from": ds[0], "x": ds[-24:], "fx": [round(f[x]) for x in ds[-24:]], "dx": [round(d[x]) for x in ds[-24:]]}
+    return {"on": ds[-1], "f": round(f[ds[-1]]), "d": round(d[ds[-1]]), "mf": round(sum(f[x] for x in m)), "md": round(sum(d[x] for x in m)), "n": len(m), "gap": [T.day(x) for x in gap], "month": T.month(ds[-1][:7]), "run": run, "from": ds[0], "x": ds[-24:], "fx": [round(f[x]) for x in ds[-24:]], "dx": [round(d[x]) for x in ds[-24:]]}
 
 
 def economy(con):
@@ -122,7 +126,7 @@ def _rates(con):
     tb, tb1 = ser(con, "IN91D_WEEK"), ser(con, "IN364D_WEEK")
     us = con.execute("SELECT date, max(close) FROM price_daily WHERE entity = 'US10Y_YIELD' AND close > 0 GROUP BY date ORDER BY date").fetchall()
     cpi = ser(con, "CPI_ALLINDIA_COMBINED_YOY")
-    pts = [[lab, y, r2(x[-1][1]), x[-1][0]] for sid, y in POINTS if (x := ser(con, sid)) for lab in [f"{y} years"]]
+    pts = [[lab, y, r2(x[-1][1]), x[-1][0]] for sid, y in POINTS if (x := ser(con, sid)) and x[-1][0] == ser(con, "INGS_10Y")[-1][0] for lab in [f"{y} years"]]
     last = pts[0][3] if pts else ds[-1]
     ly = (date.fromisoformat(last) - timedelta(364)).isoformat()
     b91 = now["IN91D"] if now["IN91D"][1] else tb[-1]

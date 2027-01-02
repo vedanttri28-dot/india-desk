@@ -7,3 +7,6 @@ __pycache__/
 equities/data/ledger/
 equities/data/dashboard_url.txt
 equities/data/calls/
+
+# what a running copy has read since the saved figures; newer.json at the top is the kept one
+equities/data/cache/newer.json

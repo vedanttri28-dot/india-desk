@@ -117,7 +117,7 @@ def spark(values, color=GOLD, w=160, h=30):
     pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
     z = h - (0 - lo) / rng * h
     return (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-            f'<line x1="0" y1="{z:.1f}" x2="{w}" y2="{z:.1f}" stroke="rgba(236,238,240,.15)" stroke-width="1"/>'
+            f'<line x1="0" y1="{z:.1f}" x2="{w}" y2="{z:.1f}" stroke="rgba(31,27,22,.15)" stroke-width="1"/>'
             f'<polyline fill="none" stroke="{color}" stroke-width="1.6" points="{pts}"/>'
             f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="2.6" fill="{color}"/></svg>')
 
@@ -219,5 +219,5 @@ def lux_table(df, columns, fmt=None, css=None):
 def pe_vs_median_style(v):
     """Green text when cheaper than the sector median, red when dearer."""
     if not nz(v):
-        return "color:#BCC3CA"
+        return "color:#5A6378"
     return f"color:{GREEN};font-weight:600" if v < 0 else f"color:{RED};font-weight:600"

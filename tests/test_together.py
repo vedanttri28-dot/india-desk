@@ -55,7 +55,7 @@ class Together(unittest.TestCase):
         self.assertEqual(len({s[0] for s in d["stocks"]}), len(d["stocks"]))
         import provider_ctx as PC
         self.assertFalse({PC.PROVIDERS[h[0]].get("kind") for h in d["houses"]} & {"PMS", "AIF"})        # private holdings stay out of a public file
-        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved"}, {3}))          # and no rating
+        self.assertEqual((set(d), {len(t) for t in d["trades"]}), ({"month", "houses", "stocks", "trades", "sums", "moved", "outside"}, {3}))          # and no rating
         self.assertIsNone(doors.company("INE000000000"))
 
     def test_front_page_totals_are_those_of_what_changed(self):
@@ -74,12 +74,26 @@ class Together(unittest.TestCase):
             names = [d[("houses", "stocks")[side]][i][at] for i in top]
             self.assertEqual([d["sums"][side][i][4] for i in top], [round(full[n]) for n in names])
 
+    def test_nothing_covers_the_top_bar(self):
+        """The results pop up once opened by itself over the page, and the fund strip lay over the settings menu: both took the clicks meant for the buttons."""
+        import re
+        from pathlib import Path
+        at = Path(__file__).resolve().parents[1] / "equities/web/assets"
+        js = (at / "results.js").read_text(encoding="utf-8")
+        auto = js[js.index("window.resPop"):js.index("/* ---------- the page")]
+        self.assertIn("peek(D, f)", auto)
+        self.assertNotRegex(auto, r"(?<!\[)\bopen\(|showModal")
+        layer = lambda f, name: int(re.search(re.escape(name) + r"\{[^}]*z-index:(\d+)", (at / f).read_text(encoding="utf-8"))[1])
+        top = layer("one.css", ":root .top")
+        self.assertGreater(top, layer("pm.css", ".dkb"))
+        self.assertGreater(top, layer("results.css", "#respeek"))
+
     def test_page_styles_do_not_share_a_name(self):
         """Every stylesheet of Equities is loaded on every page: a name laid out in two of them breaks one of the two pages."""
         import re
         from pathlib import Path
         seen = {}
-        for f in ("assume", "buyers", "chain", "dcf", "deeds", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
+        for f in ("assume", "breakouts", "buyers", "chain", "dcf", "deeds", "forward", "habits", "marks", "quant", "ranks", "results", "sides", "trades", "winners"):
             p = Path(__file__).resolve().parents[1] / f"equities/web/assets/{f}.css"
             css = re.sub(r"/\*.*?\*/", "", p.read_text(encoding="utf-8"), flags=re.S) if p.exists() else ""
             for names, rules in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
@@ -113,6 +127,19 @@ class Together(unittest.TestCase):
             self.assertEqual((S.opens(said, "equities"), S.opens(said, "sales")), ("equities", None))
         self.assertEqual((S.opens(" sales ", "sales"), S.opens("SALES", "equities"), S.opens("", "sales"), S.opens(None, "sales"), S.opens("nobody", "sales")), ("sales", None, None, None, None))
 
+    def test_admin_opens_both_and_alone_sees_the_month_buttons(self):
+        import signin as S
+        self.assertEqual((S.opens("Admin", "sales"), S.opens(" ADMIN ", "equities")), ("admin", "admin"))
+        from streamlit.testing.v1 import AppTest
+        seen = {}
+        for who in ("sales", "admin"):
+            t = AppTest.from_string(f"import sys\nsys.path[:0] = [r'{HERE}', r'{HERE}/sales']\nimport signin, landing\nlanding.month_buttons('hdfc')")
+            t.session_state[S.KEY] = {"sales": who}
+            t.run(timeout=60)
+            self.assertEqual(len(t.exception), 0)
+            seen[who] = [b.label for b in t.button]
+        self.assertEqual(seen, {"sales": ["Log"], "admin": ["Fetch months", "Upload files", "Export Excel", "Log"]})
+
     def test_username_screen(self):
         from streamlit.testing.v1 import AppTest
         t = AppTest.from_string(f"import sys\nsys.path.insert(0, r'{HERE}')\nimport streamlit as st, signin as S\n(st.write if S.who('sales') else lambda _: S.ask('sales', None))('in as ' + str(S.who('sales')))").run()
@@ -122,6 +149,24 @@ class Together(unittest.TestCase):
         self.assertIn(__import__("signin").NO, " ".join(str(x.proto.body) for x in t.get("html")))
         say(" SALES ")
         self.assertEqual(([x.value for x in t.markdown], len(t.text_input), len(t.exception)), (["in as sales"], 0, 0))
+
+    def test_the_free_panel_gives_one_finding_and_names_the_rest(self):
+        import json
+        import signin as S
+        d = json.load(open(os.path.join(HERE, "flows.json"), encoding="utf-8"))
+        o = d["outside"]
+        self.assertTrue(o["funds"] > 300 and 0 < o["out"] < o["cr"] * .2 and len(o["top"]) == 5 and sum(t[1] for t in o["top"]) < o["out"])
+        self.assertEqual([S.rupees(n) for n in (5, 1234, 123456, 12345678)], ["5", "1,234", "1,23,456", "1,23,45,678"])
+        for half in S.LOOK:
+            page = S.free(half)
+            self.assertIn("Log in to see the rest", page)
+            self.assertEqual(page.count("<li"), len(S.finding(half)[2]))
+            self.assertTrue(all(x in page for x in S.REST[half]))
+        eq = S.free("equities")                                          # a first visitor must read what was tested, and that it was a backtest
+        self.assertIn("This was backtested", eq)
+        self.assertTrue(len(S.CHECKS) == 4 and all(x in eq for c in S.CHECKS for x in c))
+        self.assertFalse([h[1] for h in d["houses"] if h[1] in S.free("sales") and h[1] not in {t[0] for t in o["top"]}])      # no other house is named for free
+        self.assertFalse([s[1] for s in d["stocks"] if len(s[1]) > 5 and s[1] in S.free("equities")])
 
 
 if __name__ == "__main__":

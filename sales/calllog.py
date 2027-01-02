@@ -17,7 +17,9 @@ import streamlit as st
 import datastore as DS
 import editor
 import mandates as M
+import market as MK
 import provider_ctx as PC
+import ratings as RT
 import who as H
 from signals import short
 import rupee
@@ -26,7 +28,8 @@ from rupee import IN
 HERE = os.path.dirname(os.path.abspath(__file__))
 REL = "assets/call_log.csv"
 COLS = ["id", "date", "house", "manager", "company", "bb", "ask", "said", "note"]
-ASKS = {"Buy more": 1, "Cut": -1}
+ASKS = {"Buy more": 1, "Cut": -1}                       # what the log keeps
+SHOW = {"Buy more": "More of it", "Cut": "Less of it"}   # what the screen says
 SAID = ["Will act", "Interested", "Wants more", "Not now", "No", "No answer"]
 _LOCK = threading.Lock()     # two people saving at once: one after the other
 MONTHS = 3                   # a call is followed for the first three month-ends after it
@@ -154,6 +157,7 @@ def _save():
 
 def form(d, c):
     H.head("Log a call", "the dashboard then watches what their funds do")
+    H.html(MK.untested.html())
     st.session_state.setdefault("cl_ask", "Buy more")
     st.session_state.setdefault("cl_said", "Interested")
     a = st.columns([1, 1.3, 1.3], vertical_alignment="bottom")
@@ -171,11 +175,11 @@ def form(d, c):
     if co:
         bb, x = code.get(co), mine[mine["Company"] == co]
         st.session_state["_cl_bb"] = bb
-        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{IN(c['tp'][bb]):,.0f} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
+        rtg = f"Rating <b>{c['rating'][bb]}</b>, target ₹{IN(c['tp'][bb]):,.0f}{RT.beside(c.loc[bb])} ({c['upside'][bb]:+.0f}%). " if bb in c.index else "It has no rating. "
         has = f"Their funds hold ₹{IN(x['held_cr'].sum()):,.0f} cr; matching their benchmarks would be ₹{IN((x['b'] * x['aum'] / 100).sum()):,.0f} cr." if len(x) else "None of their funds holds it and it is in none of their benchmarks."
         H.html(f'<p class="mu wh-n">{rtg}{has}</p>')
     b = st.columns([1, 2.4, 1], vertical_alignment="bottom")
-    b[0].segmented_control("You asked them to", list(ASKS), key="cl_ask", required=True)
+    b[0].segmented_control("You spoke about", list(ASKS), key="cl_ask", required=True, format_func=SHOW.get)
     b[1].segmented_control("They said", SAID, key="cl_said", required=True)
     b[2].date_input("Date", value="today", max_value="today", key="cl_date", format="DD/MM/YYYY")
     e = st.columns([3.4, 1], vertical_alignment="bottom")
@@ -210,7 +214,7 @@ def page():
     t = r.assign(Date=pd.to_datetime(r["date"]), House=r["house"].map(lambda h: PC.PROVIDERS.get(h, {}).get("short") or PC.PROVIDERS.get(h, {}).get("name", h)),
                  Stock=r["company"].map(short), Result=[early(x, big) * (x["status"] == "waiting") + tell(x) for x in r.to_dict("records")], mark=r["status"].map({"did": "✔", "against": "✖", "nothing": "–", "waiting": "…"}))
     ev = rupee.dataframe(t[["mark", "Date", "House", "manager", "Stock", "ask", "said", "Result", "note"]]
-                      .rename(columns={"mark": " ", "manager": "Manager", "ask": "You asked", "said": "They said", "Result": "Since then", "note": "Note"}),
+                      .rename(columns={"mark": " ", "manager": "Manager", "ask": "You spoke about", "said": "They said", "Result": "Since then", "note": "Note"}),
                       hide_index=True, width="stretch", key="cl_table", on_select="rerun", selection_mode="multi-row", height=min(560, 38 + 35 * len(t)),
                       column_config={"Date": st.column_config.DateColumn(format="D MMM"), "Since then": st.column_config.Column(width=230)})
     x = st.columns([1, 1, 3])

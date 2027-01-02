@@ -16,6 +16,8 @@ APP = os.path.join(ROOT, "app.py")
 
 
 def run(qp=None, timeout=900):
+    for m in ("signin", "doors"):                # the What changed page loads the joined app's front; these tests open Sales by itself
+        sys.modules.pop(m, None)
     at = AppTest.from_file(APP, default_timeout=timeout)
     for k, v in (qp or {}).items():
         at.query_params[k] = v
@@ -57,7 +59,7 @@ class Gate(unittest.TestCase):
     def test_landing(self):
         at = run()
         self.assertFalse(at.exception, at.exception)
-        self.assertIn('<h1 class="lp-h">Fund houses</h1>', text(at))
+        self.assertIn("Who do you want to reach today?", text(at))
         keys = {b.key for b in at.button}
         self.assertLessEqual({"lp_go_icici", "lp_go_sbi"}, keys)
         for h in ("icici", "sbi", "nippon"):                              # every house: fetch and add a sheet
@@ -107,11 +109,7 @@ class Gate(unittest.TestCase):
         at.segmented_control(key="lp_which").set_value(f"No data yet ({len(wait)})").run()
         self.assertFalse(at.exception, at.exception)
         keys = {b.key for b in at.button}
-        pick = at.selectbox(key="lp_wait_pick")                                 # every one of them can still be given a file: pick it, and its buttons are there
-        self.assertEqual(set(pick.options), {AMCS[k]["name"] for k in wait})
-        self.assertIn(f"dk_{pick.value}_add", keys)
-        pick.set_value(wait[-1]).run()
-        self.assertIn(f"dk_{wait[-1]}_add", {b.key for b in at.button})
+        self.assertLessEqual({f"dk_{k}_add" for k in wait}, keys)                 # every one of them can still be given a file
         self.assertNotIn("dk_sbi_add", keys)
         self.assertEqual([k for k in PC.PROVIDERS if L.house_stats(k, L._mtime(k))["aum_cr"] == 0], [])
 
@@ -126,7 +124,7 @@ class Gate(unittest.TestCase):
         self.assertEqual({p.to_period("M") for p in pd.to_datetime(d["Date"], dayfirst=True)}, {months[0]})
 
     def test_every_home_view(self):
-        for view in ("call", "results", "log", "managers", "changes", "markets", "impact", "ask"):
+        for view in ("call", "results", "log", "managers", "changes", "markets", "impact", "ask", "file"):
             with self.subTest(view):
                 at = run({"provider": "home", "view": view})
                 self.assertFalse(at.exception, at.exception)

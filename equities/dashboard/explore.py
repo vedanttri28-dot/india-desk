@@ -609,11 +609,11 @@ def flow(con, nid):
 # ---------- methodology ----------
 TEST = {"text_flags_post_transcript_drift": ("text", "Do evasive earnings calls lead to weaker prices afterwards?"), "forward_hypotheses_protocol": ("macro", "Does copper moving sharply predict metal stocks? Scored on new cases only"),
         "results_reaction_pit_membership": ("event", "Are big moves on results real, or an artefact of today's index list?"), "disclosure_gaps_post_transcript_drift": ("gap", "Do companies that stop giving a figure underperform afterwards?"),
-        "budget_sector_reaction": ("macro", "How do sectors move in the week after a Union Budget?"), "post_results_overreaction_long": ("event", "Buy five days after a big drop on results, hold 20 days"),
-        "post_results_jump_drift_long": ("event", "Buy five days after a big jump on results, hold 20 days"), "results_revenue_surprise_drift_forward": ("event", "Do companies that beat revenue estimates keep rising?"),
+        "budget_sector_reaction": ("macro", "How do sectors move in the week after a Union Budget?"), "post_results_overreaction_long": ("event", "Buying five days after a big drop on results, held 20 days"),
+        "post_results_jump_drift_long": ("event", "Buying five days after a big jump on results, held 20 days"), "results_revenue_surprise_drift_forward": ("event", "Do companies that beat revenue estimates keep rising?"),
         "exploratory_longs": ("factor", "Paper ideas where the price assumes less growth than the company delivers"), "module_event_study": ("macro", "How did six sectors behave around macro shocks?"),
         "news_direction_calibration_review": ("macro", "How often does a news headline point a sector the right way?"), "projection_assumption_review": ("factor", "How much of a currency or oil move stays in company profits?"),
-        "revenue_acceleration_drift_long": ("event", "Buy after sales growth suddenly speeds up, hold 20 days"), "projection_price_response_review": ("factor", "How much of a profit change reaches the share price in five days?")}
+        "revenue_acceleration_drift_long": ("event", "Buying after sales growth suddenly speeds up, held 20 days"), "projection_price_response_review": ("factor", "How much of a profit change reaches the share price in five days?")}
 
 
 def tests(con):

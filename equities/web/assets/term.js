@@ -373,7 +373,12 @@ window.termPart = get => ({
   at(t) { return !t ? "" : t.length <= 10 ? day(t, false) : t.slice(0, 10) === new Date(this.tick + 198e5).toISOString().slice(0, 10) ? hm(t) : `${day(t, false)}, ${hm(t)}`; },
 
   // ---------- today's board ----------
-  startTerm() { this.loadStrip(); setInterval(() => { this.tick = Date.now(); if (document.hidden) return; this.loadStrip(); if (this.tab === "today") { this.loadIx(); this.loadPulse(); } if (this.tab === "markets") { this.loadWorld(); if (this.msp === "1d" && this.mk?.main) this.loadMch(); } }, 60000); },
+  // the newest prices, once a minute: what the fund and its benchmark are doing, and the price on a company's page
+  lq: null, lqn: 0,
+  async loadLive() { const f = this.insF; if (!f) return; const n = ++this.lqn; try { const r = await get("f_live", {f}); if (n === this.lqn) { this.lq = r.found ? r : null; dispatchEvent(new CustomEvent("prices", {detail: this.lq})); } } catch { /* the last prices stay, with their own time */ } },
+  get lqf() { const q = this.lq, W = this.dk?.key === "me" ? this.insW : null; if (!W || !q) return q?.mine; let s = 0, c = 0; for (const [i, w] of Object.entries(W)) if (w[0] > 0 && q.rows[i]) { s += w[0] * q.rows[i][1] / 100; c += w[0]; } return c ? [s / c * 100, c] : null; },
+  lqp(i) { return this.lq?.rows[i] || null; },
+  startTerm() { this.loadStrip(); let was = ""; this.$watch("dk", () => { if (this.insF !== was) { was = this.insF; this.loadLive(); } }); addEventListener("visibilitychange", () => { if (!document.hidden && this.lq) this.loadLive(); }); setInterval(() => { this.tick = Date.now(); if (document.hidden) return; this.loadStrip(); this.loadLive(); if (this.tab === "today") { this.loadIx(); this.loadPulse(); } if (this.tab === "markets") { this.loadWorld(); if (this.msp === "1d" && this.mk?.main) this.loadMch(); } }, 60000); },
   async loadStrip() { const n = ++this.bdn; if (!this.mine.length) { this.bd = []; return; } try { const r = await get("board", {keys: this.mine.join("|")}); if (n === this.bdn) { this.bd = r.rows; this.bde = ""; } } catch (e) { this.bde = e.message; } },
   async loadIx() { const n = ++this.ixn; try { const r = await get("chart", {keys: this.ix.key, span: this.ix.span}); if (n === this.ixn) { this.ixd = r; this.ixe = ""; } } catch (e) { if (n === this.ixn) this.ixe = e.message; } },
   setIx(o) { Object.assign(this.ix, o); ls.set("ix", this.ix.key); this.ixd = null; this.loadIx(); },

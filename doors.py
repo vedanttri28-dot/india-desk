@@ -25,7 +25,7 @@ INSIDE = """<section class="pg in" aria-label="Money between fund houses and sto
 <div class="say" aria-live="polite"><button class="back" hidden></button><h2 class="hd"></h2><p class="sub"></p><div class="acts"></div></div>
 <div class="stage"></div><div class="rest" hidden><p></p><span><i></i></span><button></button></div><section class="all" hidden></section></section>"""
 CSS = """<style>@font-face{font-family:Archivo;src:url(app/static/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-html,body,.stApp{background:#0c0c0c!important;color-scheme:dark}
+html,body,.stApp{background:#f6f3ec!important;color-scheme:light}
 header[data-testid="stHeader"],footer,[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stStatusWidget"]{display:none!important}
 .stMainBlockContainer{max-width:none!important;padding:0!important}.stMainBlockContainer .stVerticalBlock{gap:0!important}[data-stale],[data-stale] *{opacity:1!important}</style>"""
 

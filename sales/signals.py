@@ -13,6 +13,8 @@ import numpy as np
 import pandas as pd
 
 import data as D
+import agree as AG
+import ratings as RT
 import mandates as M
 import provider_ctx as PC
 import shares as SH
@@ -108,6 +110,7 @@ def pitch_ideas(core, val, funds, end, override=D.MANDATE):
         return pd.DataFrame()
     PR = D.mandates(core)
     funds, _ = M.split_sleeves({f: PR[f] for f in funds})
+    val = val[[not RT.thin(n) for n in val["brokers"]]] if "brokers" in val else val          # too few brokers: no idea is built on it
     bb, rated = D.company_bb(core), set(val["BB code"])
     parts = []
     for f in funds:
@@ -140,7 +143,7 @@ def pitch_ideas(core, val, funds, end, override=D.MANDATE):
     med = D.sector_median_pe(val)                # the reason line only for the names kept
     j["why"] = [D.why_line(r, med.get(r["rated_sector"]))[0] for _, r in j.iterrows()]
     j["priority"] = j["upside"].abs().fillna(0) * j["active_wt"].abs().clip(upper=3)
-    return j.sort_values("priority", ascending=False)
+    return AG.ranked(AG.beside(j.assign(score=j["priority"]), j["action"] == "PITCH", "BB code"))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -165,7 +168,7 @@ def pitch_sentence(sf, ideas):
     if not adds.empty:
         t = adds.iloc[0]
         tail = (f"light on Rated {str(t['rating']).title()} {short(t['Company'])} "
-                f"({_pp(t['active_wt'])} vs index, {t['upside']:+.0f}% upside)")
+                f"({_pp(t['active_wt'])} vs index, {t['upside']:+.0f}% upside)" + (f", though {AG.BAD}" if t["tier"] == 2 else ""))
         s = f"{s}; {tail}" if s else tail[:1].upper() + tail[1:]
     return (s + ".") if s else "Quiet window: no material trades."
 
@@ -287,7 +290,7 @@ def fitting(core, co, pos, bb=None):
     return [f for f, (ok, _) in res.items() if ok], max(dict.fromkeys(why), key=why.count, default="")
 
 
-def ask_in(core, co, rating, pos, bb=None):
+def ask_in(core, co, rating, pos, bb=None, brokers=None):
     """ask_for(), but only over the funds whose mandate allows the stock.
     -> dict(ask, pos, fw, bw, fits, why). With no such fund: DRIFT if they hold it, MANDATE if not, RESTRICTED if related."""
     fits, why = fitting(core, co, pos, bb)
@@ -302,6 +305,8 @@ def ask_in(core, co, rating, pos, bb=None):
             ask, words = "HOLD", f"holds {fw:.1f}%, at the {M.MAX_STOCK:.0f}% limit for one stock"
         elif ask in RTG_POS and bw > M.MAX_STOCK and all(M.limit(PR[f]) for f in fits):
             words += f" · may go up to {M.MAX_STOCK:.0f}%"
+        if RT.thin(brokers) and ask in RTG_POS | RTG_NEG:
+            ask, words = "HOLD", f"{RT.backed(brokers)}, so no ask"
     else:
         ask = "RESTRICTED" if why.startswith("related party") else "DRIFT" if fw > 0.005 else "MANDATE"
         words = why
@@ -343,16 +348,16 @@ def call_sheet(core, val, funds, end, override=D.MANDATE, sector_med=None):
         a = agg.loc[co] if co in agg.index else None
         sector = (a["Sector"] if a is not None and pd.notna(a["Sector"]) else
                   core["sector_all"].get(co) or v["rated_sector"] or "Other")
-        x = ask_in(core, co, v["rating"], {f: held.get(co, {}).get(f, (0.0, 0.0)) for f in here}, v["BB code"])
+        x = ask_in(core, co, v["rating"], {f: held.get(co, {}).get(f, (0.0, 0.0)) for f in here}, v["BB code"], v.get("brokers"))
         ask, pos, fw, bw = x["ask"], x["pos"], x["fw"], x["bw"]
         why, kind = D.why_line(v, sector_med.get(v["rated_sector"]))
         rows.append(dict(Company=co, bb=v["BB code"], Sector=sector, fund_wt=fw, bench_wt=bw, gap=fw - bw,
                          n_hold=int(a["n_hold"]) if a is not None else 0,
                          shares=a["shares"] if a is not None else 0.0, value=a["value"] if a is not None else 0.0,
                          in_book=a is not None, rating=str(v["rating"]).upper() if pd.notna(v["rating"]) else "",
-                         upside=v["upside"], cmp=v["cmp"], tp=v["tp"], ask=ask, pos=pos, why=why, why_kind=kind,
+                         upside=v["upside"], brokers=v.get("brokers"), cmp=v["cmp"], tp=v["tp"], ask=ask, pos=pos, why=why, why_kind=kind,
                          fits=tuple(x["fits"]), n_fit=len(x["fits"]), n_funds=n))
-    cs = pd.DataFrame(rows, columns=["Company", "bb", "Sector", "fund_wt", "bench_wt", "gap", "n_hold", "shares", "value", "in_book", "rating", "upside", "cmp", "tp", "ask", "pos",
+    cs = pd.DataFrame(rows, columns=["Company", "bb", "Sector", "fund_wt", "bench_wt", "gap", "n_hold", "shares", "value", "in_book", "rating", "upside", "brokers", "cmp", "tp", "ask", "pos",
                                      "why", "why_kind", "fits", "n_fit", "n_funds"])          # no ratings: no rows, but every page finds its columns
     cs["order"] = cs["ask"].map(ASK_ORDER).fillna(9)
     return cs, secs
@@ -420,7 +425,7 @@ def talking_points(v, sector_med=None, pos=None, report=None, yrs=None, asof=Non
             bits.append(f"CMP ₹{IN(base):,.0f}")
         out.append((" · ".join(bits) + f" (per the {when}).", True))
     elif rating and tp is not None:
-        bits = [f"Rated {rating}", f"TP ₹{IN(tp):,.0f}"]
+        bits = [f"Rated {rating}", f"TP ₹{IN(tp):,.0f}", *filter(None, [RT.backed(v.get("brokers"))])]
         if up is not None:
             bits.append(f"{up:+.1f}% {'upside' if up >= 0 else 'downside'}")
         bits.append(f"CMP ₹{IN(cmp_):,.0f}" if cmp_ else "CMP not in the ratings")
@@ -483,21 +488,23 @@ def the_ask(first, stock, v, fw, bw, bench):
     if not rating:
         return "", f"No rating on {stock}, so there's no ask."
     ask, _ = ask_for(rating, fw, bw)
-    target = (f"given the {up:.1f}% upside to the ₹{IN(tp):,.0f} target" if up is not None and tp is not None and up >= 0
-              else f"given the rating of {rating}")
+    if RT.thin(v.get("brokers")) and ask in RTG_POS | RTG_NEG:
+        return "HOLD", f"{RT.backed(v.get('brokers'))}: too few to ask {first} for anything on {stock}. Their rating is {rating}."
+    target = (f"with {up:.1f}% upside to the ₹{IN(tp):,.0f} target" if up is not None and tp is not None and up >= 0
+              else "with no upside to a target")
     if ask in RTG_POS:
         if fw <= 0.005:
-            return ask, (f"Ask {first} to build a position in {stock} {target}. "
-                         f"{first} does not hold it; {bench} has {bw:.1f}%.")
-        return ask, (f"Ask {first} to increase allocation in {stock} {target}. "
-                     f"{first} is {IN((abs(gap)) * 100):,.0f} bps under {bench}.")
+            return ask, (f"{first} does not hold {stock}; {bench} has {bw:.1f}%. "
+                         f"It is rated {rating}, {target}.")
+        return ask, (f"{first} is {IN((abs(gap)) * 100):,.0f} bps under {bench} in {stock}. "
+                     f"It is rated {rating}, {target}.")
     if ask == "HOLD" and rating in RTG_POS:
         return "HOLD", (f"{first} is already {IN((gap) * 100):+,.0f} bps vs {bench} on {stock}, and the rating of {rating} backs that. "
                         "No ask: reinforce.")
     if ask in RTG_NEG:
         move = (f"with {abs(up):.1f}% downside" if up is not None and up < 0
                 else f"({up:+.1f}% to target)" if up is not None else "")
-        return ask, f"Ask {first} to cut {stock}: it is rated {rating} {move}, and {first} holds {fw:.1f}%.".replace("  ", " ")
+        return ask, f"{first} holds {fw:.1f}% in {stock}, which is rated {rating} {move}.".replace("  ", " ")
     if ask == "AVOID":
         return "AVOID", f"{first} doesn't own {stock}, in line with the rating of {rating}. No ask."
     return "HOLD", f"{stock} is rated HOLD, so there's no ask."

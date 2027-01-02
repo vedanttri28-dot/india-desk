@@ -146,6 +146,35 @@ def companies():
     return _companies(tuple(houses().items()))
 
 
+@functools.lru_cache(maxsize=1)
+def _labels(_stamp):
+    """{company: sector} from the latest house files, pooled as everywhere else (aliases.py). The label most houses use wins."""
+    import aliases
+    got = []
+    for h in houses():
+        f = os.path.join(HERE, f"{h}_data.csv")
+        if os.path.exists(f):
+            got.append(pd.read_csv(f, usecols=["Company", "Sector"], encoding="utf-8-sig", dtype=str).drop_duplicates())
+    d = pd.concat(got).dropna() if got else pd.DataFrame(columns=["Company", "Sector"])
+    d = d[~d["Sector"].str.strip().str.lower().isin(["", "sector", "others", "miscellaneous"])]
+    d["Sector"] = d["Sector"].map(aliases.canon_sector)
+    return d.groupby("Company")["Sector"].agg(lambda x: x.mode()[0]).to_dict()
+
+
+def mix(d, top=7):
+    """One fund's share in each sector, months down and sectors across, the biggest over its life first and the small ones together.
+    A company no fund holds today takes the sector most companies of its filed industry have."""
+    lab = _labels(tuple(houses().items()))
+    s = d["Company"].map(lab)
+    by = s[s.notna()].groupby(d["Industry"]).agg(lambda x: x.mode()[0])
+    s = s.fillna(d["Industry"].map(by)).fillna("Other sectors")
+    t = d.assign(s=s).pivot_table(index="Month", columns="s", values="Weight", aggfunc="sum", fill_value=0)
+    big = t.drop(columns="Other sectors", errors="ignore").mean().nlargest(top).index
+    rest = t.drop(columns=big).sum(axis=1)
+    t = t[big]
+    return t.assign(**{"Other sectors": rest}) if rest.max() > .005 else t
+
+
 def moves(d, month, before):
     """What one fund bought and sold between two months, by share count where both are printed, else by weight."""
     a, b = (d[d["Month"] == m].set_index("Company") for m in (before, month))

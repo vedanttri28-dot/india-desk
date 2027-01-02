@@ -181,7 +181,7 @@ class Managers(unittest.TestCase):
     def test_every_fund_on_file_here_names_its_manager(self):
         for h in ("kotak", "edelweiss", "trust", "jm", "navi", "bajajlife", "hdfclife", "axismaxlife", "pnbmetlife", "kotaklife", "sbipension", "hdfcpension", "utipension", "licpension",
                   "axispension", "tatapension", "abslpension", "dsppension",
-                  "absli", "indiafirst", "bandhanlife", "canarahsbc", "avivalife", "bhartiaxa", "generali"):
+                  "absli", "indiafirst", "bandhanlife", "canarahsbc", "avivalife", "bhartiaxa", "generali", "ageaslife"):
             f = pd.read_csv(os.path.join(HERE, "data", h, "fund_managers.csv"))
             fs = pd.read_csv(os.path.join(HERE, "data", h, "fund_factsheet.csv"))
             self.assertFalse(fs["FM"].str.contains("not parsed").any(), h)

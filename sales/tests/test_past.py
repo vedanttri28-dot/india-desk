@@ -36,6 +36,20 @@ class File(unittest.TestCase):
         self.assertEqual(set(past.stock("Alpha")["Fund"]), {"F1"})              # the index is not a holder
         self.assertEqual(tuple(past.spans("h").loc["F1"]), ("2013-06", "2025-04", 3))
 
+    def test_mix(self):
+        old = row("2025-04", "F1", "Gone", 4)                                   # held by no one today: takes the sector its industry has
+        d = pd.DataFrame([row("2025-04", "F1", "Alpha", 3), old, {**row("2025-05", "F1", "Odd", 2), "Industry": None}])
+        with mock.patch.object(past, "_labels", return_value={"Alpha": "Financials"}):
+            t = past.mix(d)
+        self.assertEqual(t.to_dict(), {"Financials": {"2025-04": 7, "2025-05": 0}, "Other sectors": {"2025-04": 0, "2025-05": 2}})
+
+    def test_the_picture_starts_where_months_are_regular(self):
+        import pastview
+        reg = [str(p) for p in pd.period_range("2010-01", "2011-06", freq="M")]
+        t = pd.DataFrame({"IT": 1.0}, index=["2005-11", "2008-03", *reg])
+        self.assertEqual(list(pastview.steady(t).index), reg)
+        self.assertEqual(len(pastview.steady(t.iloc[:6])), 6)                   # too few regular months: everything is drawn
+
     def test_moves(self):
         d = pd.DataFrame([row("2013-06", "F1", "Alpha", 3), row("2013-06", "F1", "Beta", 2), row("2014-06", "F1", "Alpha", 4), row("2014-06", "F1", "Gamma", 1)])
         x = past.moves(d, "2014-06", "2013-06").set_index("Company")

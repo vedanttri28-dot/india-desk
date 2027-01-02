@@ -100,7 +100,7 @@ export default function (c) {
   }
   function flat(top, left) {
     const r = Math.min(devicePixelRatio || 1, 2), g = cv.getContext("2d"), a0 = X0 + left, a1 = X1 + left, m = (a0 + a1) / 2; cv.width = root.clientWidth * r; cv.height = root.clientHeight * r; g.scale(r, r);
-    for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#1f4a36", "#4f9a75", "#2c6149"] : ["#5c2b29", "#b5605a", "#743734"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
+    for (const l of links) { const G = g.createLinearGradient(a0, 0, a1, 0), c = l.v > 0 ? ["#8fc3a8", "#3f9268", "#8fc3a8"] : ["#dba49f", "#bd5750", "#dba49f"]; c.forEach((x, i) => G.addColorStop(i / 2, x)); g.beginPath(); g.moveTo(a0, l.a + top); g.bezierCurveTo(m, l.a + top, m, l.b + top, a1, l.b + top); g.lineWidth = Math.max(l.w, 1); g.strokeStyle = G; g.globalAlpha = .8; g.stroke(); }
   }
   async function depth() {                                         // after the words are up, so nobody waits for it
     asked = true; let made = null; const a = $("canvas");

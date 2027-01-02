@@ -305,7 +305,8 @@ def one(con, key, i, S):
     if i in col:
         ev["mine"] = [{"at": t["p"] + "-28", "v": 1 if t["buy"] else -1, "t": f"You {'bought' if t['buy'] else 'sold'} {abs(t['bp'] or 0) / 100:.2f}% of the fund"} for t in MR.trades(v, key)[0] if t["i"] == col[i] and ms and t["p"] > ms[0]]
     f = fl.get(i, {})
-    return {"found": True, "isin": i, "name": name, "sector": S["fact"][i]["sector"], "say": say, "parts": list(p.values()), "links": L, "forces": fo, "months": ms, "px": px, "flow": [f.get(m) if m in fm else None for m in ms], "ev": ev, "on": T.day(E.last()), "src": SRC}
+    import ties as TI
+    return {"found": True, "private": TI.of(con, i), "isin": i, "name": name, "sector": S["fact"][i]["sector"], "say": say, "parts": list(p.values()), "links": L, "forces": fo, "months": ms, "px": px, "flow": [f.get(m) if m in fm else None for m in ms], "ev": ev, "on": T.day(E.last()), "src": SRC}
 
 
 SRC = [["Outside prices", "daily closes of crude, metals, gas and the dollar", None, "outside"], ["Which force matters to which company", "its own annual report where it says so, else the usual economics of its sector", None, "filed"], ["Results, calls, promoters", "filings with the exchange", "https://www.nseindia.com/companies-listing/corporate-filings-announcements", "filed"], ["Funds", "month end portfolio files of mutual funds, insurers and pension funds", None, "filed"], ["What the price needs, fits and clashes", "our sums and fixed rules, not tested as a way to beat the market", None, "ours"]]

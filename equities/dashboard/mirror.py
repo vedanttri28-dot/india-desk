@@ -360,7 +360,7 @@ def _page(con, key, n=0, e=""):
         a, b = mean(up), mean(dn)
         cards.append({"id": "weather", "tone": 0, "h": f"You {'win' if b > 0 else 'lose'} in falling months and {'win' if a > 0 else 'lose'} in rising ones.", "say": f"In the {len(dn)} months the benchmark fell, your fund did {b:+.2f} points against it on average. In the {len(up)} months it rose, {a:+.2f}.",
                       "points": [f"{n}: {x[1]:+.2f} in falls, {x[0]:+.2f} in rises." for n, x in ob if None not in x], "chart": {"t": "pair", "h": "Points against the benchmark in a usual month", "rows": [["Benchmark fell", round(b, 2), "a"], ["Benchmark rose", round(a, 2), "b"]], "u": "points"},
-                      "better": "If you are paid for beating rivals, the rising months decide the ranking: that is where most of them make their lead." if a < b else "Your lead comes from rises, so a fall is where you would give it back. The Hedging page shows what cover would have cost and saved.",
+                      "better": "If you are paid for beating rivals, the rising months decide the ranking: that is where most of them make their lead." if a < b else "Your lead comes from rises, so a fall is where you would give it back. The page Protecting the fund shows what cover would have cost and saved.",
                       "how": "The fund's published NAV, direct plan, after fees, against the benchmark's index. A handful of months can come from luck."})
 
     # 10. what the files do not show

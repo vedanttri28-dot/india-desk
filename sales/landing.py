@@ -49,12 +49,20 @@ def html(s):
     st.markdown(s, unsafe_allow_html=True)
 
 
+def equity_funds(key):
+    """The newest month of one house's equity funds, from its own factsheet: the one list behind the fund size on a card and the share kept outside Indian shares on the username page (make_flows.py)."""
+    fs = pd.read_csv(PC.PROVIDERS[key]["factsheet"])
+    m = pd.to_datetime(fs["Month"], format="%b %Y", errors="coerce")
+    fs = fs[m == m.max()].assign(m=m.max(), AUM_mn=lambda d: pd.to_numeric(d["AUM_mn"], errors="coerce"))
+    return fs[fs["Classification"] == "Equity"] if "Classification" in fs else fs
+
+
 @st.cache_data(show_spinner=False)
 @functools.lru_cache(maxsize=128)   # keyed on the file mtime: a rebuilt house is re-read, a rerun is not
 def house_stats(key, mtime):
     """Equity funds, managers, months and AUM for one house, read from its own files. Nothing estimated."""
     info = PC.PROVIDERS[key]
-    out = dict(funds=None, managers=None, months=None, first=None, last=None, aum_cr=None, aum_month=None)
+    out = dict(funds=None, managers=None, months=None, first=None, last=None, aum_cr=None, aum_month=None, all_cr=None)
     try:
         df = DK.fund_lines(info["data"])
         df = df[df["Date"] != "Date"]
@@ -78,7 +86,9 @@ def house_stats(key, mtime):
         m = pd.to_datetime(fs["Month"], format="%b %Y", errors="coerce")
         last = fs[(m == m.max()) & fs["Fund"].isin(held)]
         size = pd.to_numeric(last["AUM_mn"], errors="coerce").sum(min_count=1)                  # a house that prints weights only has no size, not a size of 0
-        out.update(aum_cr=float(size) / 10 if size == size and size > 0 else None, aum_month=m.max())
+        total = float(size) / 10 if size == size and size > 0 else None
+        eq = equity_funds(key)["AUM_mn"].sum() / 10
+        out.update(aum_cr=float(eq) if total and eq > 0 else total, aum_month=m.max(), all_cr=total)      # all_cr: with the multi asset funds that also sit in the house's list of holdings
     except Exception:
         pass
     return out
@@ -206,7 +216,9 @@ def _house_card(key):
     s = house_stats(key, _mtime(key))
     v = lambda x, f="{:,}": "—" if x is None else f.format(x)
     span = (f"{s['first']:%b %Y} → {s['last']:%b %Y}" if s["first"] is not None and pd.notna(s["first"]) else "no data on file")
-    aum = "—" if s["aum_cr"] is None else (f"₹{IN(s['aum_cr'] / 1e5):,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{IN(s['aum_cr']):,.0f} cr")
+    say = lambda n: f"₹{IN(n / 1e5):,.2f} L cr" if n >= 1e5 else f"₹{IN(n):,.0f} cr"
+    aum = "—" if s["aum_cr"] is None else say(s["aum_cr"])
+    more = f" · with multi asset funds {say(s['all_cr'])}" if s["aum_cr"] and s["all_cr"] and say(s["all_cr"]) != aum and s["all_cr"] > s["aum_cr"] else ""
     if s["aum_cr"] is None and s["funds"]:                  # some insurers print weights and no rupee values: there is nothing to add up
         aum = "Top holdings only" if _AMCS.get(key, {}).get("partial") else "Weights only"
     aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else "fund size not in its files" if s["aum_cr"] is None else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
@@ -214,19 +226,29 @@ def _house_card(key):
           [(v(s["funds"]), f"equity {PC.PROVIDERS[key]['unit']}s"),
            (v(s["managers"]), "fund managers" if s["managers"] else "fund managers · not read yet"),
            (v(s["months"]), "month on file" if s["months"] == 1 else "months on file"), (aum, aum_note)],
-          _due(s["last"]))
+          _due(s["last"], s["months"], _newest()) + more)
     st.button(f"Open {PC.PROVIDERS[key]['name']}  →", key=f"lp_go_{key}", type="primary", width="stretch",
               on_click=_open, args=(key,))
     month_buttons(key)
 
 
-def _due(last):
-    """Is the newest month in? A month's portfolios are out by about the 10th of the next one."""
+def _newest():
+    """The newest month any house has on file."""
+    got = [x for k in PC.PROVIDERS if (x := house_stats(k, _mtime(k))["last"]) is not None and pd.notna(x)]
+    return max(got, default=None)
+
+
+def _due(last, months=None, newest=None):
+    """Is the newest month in? A month's portfolios are out by about the 10th of the next one, or sooner where another house already has one on file."""
     if last is None or pd.isna(last):
         return "No month on file yet"
     due = (DK.now_ist().tz_localize(None) - pd.Timedelta(days=12)).to_period("M") - 1
     have = pd.Timestamp(last).to_period("M")
-    return f"Up to date: {have.strftime('%b %Y')} is the latest month" if have >= due else f"{(have + 1).strftime('%b %Y')} is out and not on file yet" + (": fetch it or add the Excel" if ED.admin() else "")
+    short = f" · {months} {'month' if months == 1 else 'months'} on file" if months else ""
+    top = pd.Timestamp(newest).to_period("M") if newest is not None else have
+    if have >= due and have < top:
+        return f"{have.strftime('%b %Y')} on file; other houses already have {top.strftime('%b %Y')}{short}"
+    return f"Up to date: {have.strftime('%b %Y')} is the latest month{short}" if have >= due else f"{(have + 1).strftime('%b %Y')} is out and not on file yet{short}" + (": fetch it or add the Excel" if ED.admin() else "")
 
 
 def month_buttons(key):
@@ -547,7 +569,7 @@ def updates_panel():
              f'{"Desk" if r.house == "desk" else PC.PROVIDERS.get(r.house, {}).get("short", r.house)}</span>'
              f'<b>{_esc(r.kind)}</b> {_esc(r.what)} <span class="mu">{_esc(r.detail)}</span></div>')
     with st.expander("Months on file, every house"):
-        t = [(PC.PROVIDERS[k]["name"], s["last"], s["months"], s["funds"], _due(s["last"])) for k in by_size() for s in [house_stats(k, _mtime(k))]]
+        t = [(PC.PROVIDERS[k]["name"], s["last"], s["months"], s["funds"], _due(s["last"], s["months"], _newest())) for k in by_size() for s in [house_stats(k, _mtime(k))]]
         rupee.dataframe(pd.DataFrame(t, columns=["House", "Latest month", "Months", "Funds", "Status"]), hide_index=True, width="stretch",
                      column_config={"Latest month": st.column_config.DateColumn(format="MMM YYYY")})
 
@@ -582,7 +604,7 @@ def month_log(key):
         st.markdown("No month is on file yet, so there is nothing to list." + (" Add one with Upload files and it will show here." if ED.admin() else ""))
         return
     ms, s = DK.months_status(key, PC.PROVIDERS[key]["data"]), house_stats(key, _mtime(key))
-    st.markdown(f"**{PC.PROVIDERS[key]['name']}** · {_due(s['last'])}")
+    st.markdown(f"**{PC.PROVIDERS[key]['name']}** · {_due(s['last'], s['months'], _newest())}")
     if ms.empty:
         return
     have = pd.PeriodIndex(pd.to_datetime("01 " + ms["Month"]), freq="M")

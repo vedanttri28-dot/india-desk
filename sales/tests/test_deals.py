@@ -80,6 +80,14 @@ class Ten(unittest.TestCase):
         self.assertEqual((list(zip(t["house"], t["Company"])), list(t["ask_cr"])), ([("h1", "Alpha"), ("h2", "Alpha"), ("h1", "Beta")], [100, 50, 40]))
         self.assertEqual(list(more["ask_cr"]), [60])
 
+    def test_a_short_table_has_no_empty_row(self):
+        from unittest import mock
+        import rupee
+        with mock.patch.object(rupee.st, "dataframe") as show:
+            for n, h in ((15, 563), (40, 560)):
+                rupee.dataframe(pd.DataFrame({"a": range(n)}), height=h)
+        self.assertEqual([c.kwargs["height"] for c in show.call_args_list], ["content", 560])
+
     def test_reasons_are_facts_with_their_direction(self):
         r = types.SimpleNamespace(**call("h1", "Alpha", 100, 1, trade=-.4))
         big = {"Alpha": [dict(house="h1", cr=60, date=TODAY, who="H1"), dict(house="h2", cr=70, date=pd.Timestamp("2026-12-22"), who="H2"), dict(house="h3", cr=-90, date=TODAY, who="H3")]}

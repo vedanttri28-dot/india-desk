@@ -78,7 +78,7 @@ def finding(section):
         d = json.load(f)["outside"]
     lakh = lambda cr: f"₹{cr / 1e5:.2f} lakh crore"
     return (f"Equity funds keep {lakh(d['out'])} outside Indian shares. Five houses hold {100 * sum(t[1] for t in d['top']) / d['out']:.0f}% of it.",
-            "Cash, bonds, foreign shares and futures margin. The cash in it is what a manager can put to work.", [(h, cr, f"₹{rupees(cr)} cr", f"{pc}% of its equity funds", False) for h, cr, pc in d["top"]],
+            "Cash, bonds, foreign shares and futures margin. The cash in it is what a manager can put to work.", [(h, cr, f"₹{rupees(cr)} cr", f"{pc}% of its {lakh(size[0]) + ' in ' if size else ''}equity funds", False) for h, cr, pc, *size in d["top"]],
             f"{d['funds']} equity funds of {d['houses']} mutual fund houses, {lakh(d['cr'])} in all. Month end portfolios, {d['month']}.", "Money outside Indian shares", ())
 
 

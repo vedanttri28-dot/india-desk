@@ -11,18 +11,17 @@ SMALL = 5                                                          # crore: a sm
 def outside():
     """What the equity funds of the mutual fund houses keep outside Indian shares: cash, bonds, foreign shares, futures margin. One free finding, shown before the username."""
     import pandas as pd
+    import landing
     import provider_ctx as PC
     L = []
     for h, p in PC.PROVIDERS.items():
-        f = f"data/{h}/fund_factsheet.csv"
-        if p.get("kind", "AMC") == "AMC" and os.path.exists(f):
-            x = pd.read_csv(f)
-            L.append(x.assign(h=p.get("short") or p["name"], m=pd.to_datetime(x["Month"], format="%b %Y")))
+        if p.get("kind", "AMC") == "AMC" and os.path.exists(f"data/{h}/fund_factsheet.csv"):
+            L.append(landing.equity_funds(h).assign(h=p.get("short") or p["name"]))      # the same list as the fund size on the house's card
     d = pd.concat(L).dropna(subset=["AUM_mn", "Equity_pct"])
     d = d[(d["m"] == d["m"].max()) & (d["Classification"] == "Equity")]
     d = d.assign(cr=d["AUM_mn"] / 10, out=d["AUM_mn"] / 10 * (100 - d["Equity_pct"]).clip(0, 100) / 100)
     g = d.groupby("h")[["out", "cr"]].sum().sort_values("out", ascending=False)
-    return {"month": d["m"].max().strftime("%b %Y"), "funds": len(d), "houses": len(g), "cr": round(d["cr"].sum()), "out": round(d["out"].sum()), "top": [[h, round(r.out), round(100 * r.out / r.cr, 1)] for h, r in g.head(5).iterrows()]}
+    return {"month": d["m"].max().strftime("%b %Y"), "funds": len(d), "houses": len(g), "cr": round(d["cr"].sum()), "out": round(d["out"].sum()), "top": [[h, round(r.out), round(100 * r.out / r.cr, 1), round(r.cr)] for h, r in g.head(5).iterrows()]}
 
 
 def make():

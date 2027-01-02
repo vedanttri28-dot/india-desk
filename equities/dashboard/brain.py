@@ -329,7 +329,7 @@ def facts_trades(con, k, S, **_):
     t, L = trades.page(con, k), shortlist.page(con, k)
     leg = lambda x: x and {"company": x["name"], "do": x["act"], "fund_%": x["w"], "benchmark_%": x["b"], "for": [w["t"] for w in x["why"]], "against": [w["t"] for w in x["but"]], "wrong_if": x["wrong"]}
     s = t.get("skill") or {}
-    return {"source": S.add("Hedging: trades found", "hedging"), "made": t.get("made"), "trades": [{"kind": x["act"], "sell": leg(x.get("out")), "buy": leg(x.get("in"))} for x in (t.get("trades") or [])[:8]],
+    return {"source": S.add("Who moved money: trades found", "hedging"), "made": t.get("made"), "trades": [{"kind": x["act"], "sell": leg(x.get("out")), "buy": leg(x.get("in"))} for x in (t.get("trades") or [])[:8]],
             "model_list": {"source": S.add("The model's list", "hedging/list"), "rows": [[r["name"], "likes" if r["side"] == "watch" else "avoids", r["why"][0] if r.get("why") else None, r.get("ch"), r.get("gap")] for r in (L.get("rows") or [])], "columns": ["company", "model", "first reason", "price since listed %", "against the NIFTY 500, points"]},
             "record": {"results_in_so_far": len((t.get("record") or {}).get("rows") or []), "first_results_due": (t.get("record") or {}).get("due"), "tried_on_history": s and f"{s.get('rounds')} rounds from {s.get('from')} to {s.get('to')}; lowest tenth and top tenth by rank, share that beat the index and average result after costs over 20 sessions",
                        "lowest_tenth": (s.get("bands") or [None])[0], "top_tenth": (s.get("bands") or [None])[-1], "proven": False}}

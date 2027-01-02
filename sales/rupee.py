@@ -82,6 +82,8 @@ def _lay(data, k, first=None):
 def dataframe(data, first=None, **k):
     """st.dataframe, laid out by _lay, with every column whose format asks for commas (₹%,.0f cr) shown the Indian way. Sorting still goes by the number."""
     more = _lay(data, k, first)
+    if isinstance(k.get("height"), int) and k["height"] >= 36 + 33 * len(getattr(data, "data", data)):      # every row fits: the table ends where its rows do, with no empty one under them
+        k["height"] = "content"
     cfg, fns = dict(k.get("column_config") or {}), {}
     if isinstance(data, pd.DataFrame) and data.columns.is_unique and data.index.is_unique:
         for c, v in cfg.items():

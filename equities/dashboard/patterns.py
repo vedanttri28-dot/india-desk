@@ -166,6 +166,9 @@ def page(con, key, sector="Automobiles"):
     avg = [r2(math.exp(st.fmean(math.log(p[n]) for p in parts))) for n in range(3)] if len(parts) >= 2 else None
     C, said = calls(), None
     late = {r[0]: r for r in C["late"]} if C else {}
+    notes = [{**z, "name": F[z["isin"]][0], "m": r2(L[z["isin"]]["m"], 1), "g": 1 if L[z["isin"]]["m"] >= (BIG * FLAT) ** .5 else -1, "call": T.month(z["call"])} for z in C["notes"] if z["isin"] in L and F[z["isin"]][1] == sector] if C else []
+    if notes:                                                                   # read side by side, even where too few companies are on file to count words
+        said = {"rows": [], "notes": notes, "n": [sum(z["g"] > 0 for z in notes), sum(z["g"] < 0 for z in notes)]}
     if C and sector in C["test"]:
         K = list(C["themes"]); g = defaultdict(list)
         for r in C["early"]:
@@ -177,7 +180,7 @@ def page(con, key, sector="Automobiles"):
         if len(a) >= 5 and len(b) >= 5:
             said = {"rows": [{"k": k, "name": C["themes"][k], "win": r2(st.fmean(med[i][n] for i in a), 1), "flat": r2(st.fmean(med[i][n] for i in b), 1), "here": link(n), "there": t[k], "sure": abs(link(n)) > luck} for n, k in enumerate(K)],
                     "n": [len(a), len(b), len(med), sum(len(g[i]) for i in med)], "test": [t["calls"], t["companies"]],
-                    "notes": [{**z, "name": F[z["isin"]][0], "m": r2(L[z["isin"]]["m"], 1), "g": 1 if L[z["isin"]]["m"] >= 3.9 else -1, "call": T.month(z["call"])} for z in C["notes"] if z["isin"] in L and F[z["isin"]][1] == sector]}
+                    "notes": notes}
     talk = {}
     if C:
         K = list(C["themes"])
@@ -223,6 +226,11 @@ def _selftest(con=None):
     assert d["found"] and d["count"][0] >= 5 and len(d["use"]) >= 2
     for v in d["names"].values():
         T.assert_plain(v[0]); T.assert_plain(v[1])
+    for s in ("Consumer goods", "Consumer durables", "Consumer services", "Metals and mining", "Chemicals", "Construction"):
+        w = page(con, "s-uti-utitransportationandlogistics", s)["said"]
+        assert w["notes"] and not w["rows"] and all(n["m"] >= BIG - .1 or n["m"] <= FLAT + .05 for n in w["notes"]), s
+        for n in w["notes"]:
+            T.assert_plain(n["why"])
     for s in calls()["test"]:
         w = page(con, "s-uti-utitransportationandlogistics", s)["said"]
         assert w and w["n"][0] >= 5 and w["n"][1] >= 5 and {n["g"] for n in w["notes"]} == {1, -1}, s

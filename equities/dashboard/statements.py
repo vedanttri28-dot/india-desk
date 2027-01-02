@@ -18,6 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 
 sys.path[:0] = [p for p in (str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "scripts")) if p not in sys.path]
+import brokers as BK                                                            # noqa: E402
 import broker_views as BV                                                      # noqa: E402
 import company as C                                                            # noqa: E402
 import edition                                                                 # noqa: E402
@@ -621,7 +622,7 @@ def ahead(con, isin, sym, f):
         return {"rows": [], "own": own} if own else None
     j = json.loads((C.EST / days[-1] / f"{sym}.json").read_text(encoding="utf-8"))
     t, E1, R1 = j.get("analyst_price_targets") or {}, j.get("earnings_estimate") or {}, j.get("revenue_estimate") or {}
-    price = t.get("current") or (v and v[0])
+    price = BK.latest(con, isin, t.get("current"))
     shares = v[1] * 1e7 / v[0] if v and v[0] and v[1] else None                # the count behind our own market value
     pl = f["pl"]["y"] if f else {"cols": [], "rows": []}
     last = lambda n: next((r["v"][-1] for r in pl["rows"] if r["name"] == n and r["v"]), None)
@@ -675,9 +676,31 @@ def ahead(con, isin, sym, f):
             "price": price, "brokers": out[:10], "own": own, "on": T.day(days[-1]), "note": note, "shares": shares and shares / 1e7, "base": {"sales": s0, "profit": p0, "eps": e0, "name": pl["cols"][-1]["name"] if pl["cols"] else ""}}
 
 
+def repriced(con, isin, a):
+    """What was worked out from the price when the page was stored, worked out again from the last close."""
+    v = con.execute("SELECT price, implied_g_12 FROM valuation_snapshot WHERE isin = ?", (isin,)).fetchone()
+    if a.get("own") and v and v[0] and v[1] is not None:
+        a["own"].update(g=round(100 * v[1]), price=v[0])
+    was, now = a.get("price"), BK.latest(con, isin, a.get("price"))
+    if not was or not now or was == now:
+        return a
+    a["price"] = now
+    for r in a["rows"]:
+        r["pe"] = r["pe"] and round(now / r["eps"], 1)
+    if a.get("target") and a["target"]["gap"] is not None:
+        a["target"]["gap"] = round((100 + a["target"]["gap"]) * was / now - 100, 1)         # from the gap: the average target beside it is rounded
+    for b in a["brokers"]:
+        b["gap"] = round(100 * (b["target"] / now - 1), 1)
+    for m in a["must"]:
+        if m["name"].startswith("Price for") and a["rows"][-1]["pe"]:
+            m["now"] = f"₹{a['rows'][-1]['pe']:.1f}"
+    return a
+
+
 def books(con, isin):
     if DONE.exists():
-        return done("books", "isin", isin) or {"found": False}
+        b = done("books", "isin", isin) or {"found": False}
+        return {**b, "ahead": repriced(con, isin, b["ahead"])} if b.get("ahead") else b
     r = con.execute("SELECT alias FROM entity_alias WHERE isin = ? AND alias_type = 'nse_symbol' LIMIT 1", (isin,)).fetchone()
     sym = r[0] if r else ""
     p = QU / f"{sym}.json"

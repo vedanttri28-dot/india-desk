@@ -42,6 +42,12 @@ def consensus(sym):
     return {**z, "n": n or None, "gap": round(100 * (z["mean"] / z["price"] - 1), 1) if z["mean"] and z["price"] else None, "was": a["mean"] if len(days) > 1 else None, "wason": a["on"], "buys": round(100 * ((z["votes"]["Strong buy"] or 0) + (z["votes"]["Buy"] or 0)) / n) if n else None}
 
 
+def latest(con, isin, was):
+    """The last close. Yahoo's price of the day the targets were read only when we hold none, or when a split since then put the targets on another share count."""
+    v = con.execute("SELECT price FROM valuation_snapshot WHERE isin = ?", (isin,)).fetchone()
+    return v[0] if v and v[0] and (not was or .6 < v[0] / was < 1.6) else was
+
+
 def brokers(con, isin):
     f = B.facts(con).get(isin)
     if not f:
@@ -49,7 +55,9 @@ def brokers(con, isin):
     sym, name = f["symbol"], f["name"]
     me = B.mem("spelled", lambda: V.spelled(V.names_of(con))).get(isin)
     cons = consensus(sym)
-    px = cons and cons["price"]
+    px = latest(con, isin, cons and cons["price"])
+    if cons and cons["mean"] and px:
+        cons.update(price=px, gap=round(100 * (cons["mean"] / px - 1), 1))
     rows = []
     if T.one(con, "SELECT 1 FROM sqlite_master WHERE name = 'broker_view'"):
         rows = [{"broker": b, "rating": r, "wording": w, "action": a, "target": t, "headline": h, "source": p, "url": u, "at": d} for b, r, w, a, t, h, p, u, d in

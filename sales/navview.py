@@ -129,7 +129,7 @@ def race(d, w, me, rivals, months):
         for c in rest:
             xs += [*t, None]
             ys += [*g[c], None]
-        fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(236,238,240,.13)", width=1), hoverinfo="skip", name=f"{len(rest)} other funds of this type")
+        fig.add_scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(31,27,22,.13)", width=1), hoverinfo="skip", name=f"{len(rest)} other funds of this type")
     fig.add_scatter(x=t, y=g.median(axis=1), mode="lines", name="The middle fund", line=dict(color=T.DIM, width=2, dash="dot"), hovertemplate="The middle fund  ₹%{y:,.0f}<extra></extra>")
     for c in [r for r in rivals if r in ok] + [me]:
         mine = c == me
@@ -164,7 +164,7 @@ def ladder(d, r, me, key_):
     r = r.sort_values(ascending=False)
     mid = r.median()
     fig = go.Figure(go.Bar(y=[f"{short_name(d, c)}  ·  {d.at[c, 'Fund'][:34]}" for c in r.index], x=r.values, orientation="h", customdata=list(r.index),
-                           marker=dict(color=[T.NAVY if c == me else "#5C6772" for c in r.index], cornerradius=3), text=[f"{v:+.1f}%" for v in r], textposition="outside", cliponaxis=False,
+                           marker=dict(color=[T.NAVY if c == me else "#C9C1B4" for c in r.index], cornerradius=3), text=[f"{v:+.1f}%" for v in r], textposition="outside", cliponaxis=False,
                            textfont=dict(size=11, color=T.INK), hovertext=[f"<b>{H._esc(d.at[c, 'FM'] or 'Manager not named')}</b><br>{H._esc(d.at[c, 'scheme'])}<br>{v:+.1f}%" for c, v in r.items()], hoverinfo="text"))
     lo, hi = min(r.min(), 0), max(r.max(), 0)
     T.polish(fig, height=60 + 24 * len(r), legend=False)
@@ -215,7 +215,7 @@ def page():
         H.html(f'<p class="mu">Only {len(r)} funds of this type have been running that long, so the place says little.</p>')
     if t.endswith("Theme not identified"):
         H.html('<p class="mu">This fund\'s theme can\'t be read from its name, so the funds beside it may invest in something quite different.</p>')
-    H.head("What ₹100 became", f"{day(w.index[-1 - n]):%d %b %Y} to {upto:%d %b %Y} · the thick blue line is the chosen fund, faint lines are the rest of its type")
+    H.head("What ₹100 became", f"{day(w.index[-1 - n]):%d %b %Y} to {upto:%d %b %Y} · navy is the chosen fund, faint lines are the rest of its type")
     st.plotly_chart(race(d, w[peers], me, rivals, n), width="stretch", key="nv_race", config=T.PLOT_CONFIG)
     H.head("Up and down, month by month", "bars are this fund, the black dash is the middle fund of its type" + (" · the last five years" if n > 60 else ""))
     st.plotly_chart(fig, width="stretch", key="nv_updown", config=T.PLOT_CONFIG)

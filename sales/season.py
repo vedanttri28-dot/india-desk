@@ -157,8 +157,8 @@ def open_calls(co=None):
     st.rerun()
 
 
-CARD = """<style>.st-key-rs_today { position:fixed; right:18px; bottom:18px; width:330px; max-width:calc(100vw - 36px); z-index:9990; background:#171C23; border:1px solid #2B333D;
-border-left:4px solid #7FAAD0; border-radius:10px; padding:12px 14px 14px; box-shadow:0 6px 24px rgba(127,170,208,.16); gap:.45rem; }
+CARD = """<style>.st-key-rs_today { position:fixed; right:18px; bottom:18px; width:330px; max-width:calc(100vw - 36px); z-index:9990; background:#fff; border:1px solid #D9D2C5;
+border-left:4px solid #0B1F3A; border-radius:10px; padding:12px 14px 14px; box-shadow:0 6px 24px rgba(11,31,58,.16); gap:.45rem; }
 .st-key-rs_today button { justify-content:flex-start; text-align:left; }
 .st-key-rs_today_x button { justify-content:center; padding:0; min-width:32px; }</style>"""
 
@@ -226,7 +226,7 @@ def weeks(ev):
     """Held names reporting in each of the next weeks."""
     w = ev.assign(week=ev["Date"].dt.to_period("W-SUN").dt.start_time)
     fig, room = go.Figure(), .09 * w.groupby("week").size().max()          # a count is written inside a bar only when it fits
-    for sure, col, nm in ((True, T.NAVY, "Announced by the company"), (False, "#3E5872", "Expected")):                # one colour, lighter once it is certain
+    for sure, col, nm in ((True, T.NAVY, "Announced by the company"), (False, "#AEBBCB", "Expected")):                # one colour, lighter once it is certain
         n = w[w["sure"] == sure].groupby("week")["Company"].agg(["size", lambda s: ", ".join(map(short, s.head(6)))])
         n.columns = ["n", "names"]
         fig.add_bar(x=n.index, y=n["n"], name=nm, marker=dict(color=col, line=dict(color=T.BG, width=1)), customdata=n["names"],

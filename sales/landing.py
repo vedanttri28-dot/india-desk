@@ -22,8 +22,8 @@ import ratings as RT
 import webdata as W
 
 ss = st.session_state
-ACCENT = {"icici": ("#C297BC", "#7FAAD0", "#C297BC"), "sbi": ("#7FAAD0", "#C297BC", "#7FAAD0"),
-          "invesco": ("#7FAAD0", "#A79DD9", "#A79DD9")}
+ACCENT = {"icici": ("#B02A2F", "#004A80", "#E06336"), "sbi": ("#003DA5", "#CC0000", "#6FA8FF"),
+          "invesco": ("#000AD2", "#000078", "#5B2C83")}
 TAG = {"icici": "ICICI Prudential Life · insurer", "sbi": "SBI Life Insurance · insurer",
        "invesco": "Invesco Mutual Fund · AMC"}
 WHAT = {"icici": "Equity ULIP funds", "sbi": "Equity ULIP funds", "invesco": "Equity schemes"}
@@ -34,6 +34,15 @@ for _id, _c in _AMCS.items():
     ACCENT.setdefault(_id, (_c["accent"][0], _c["accent"][1], _c["accent"][1]))
     TAG.setdefault(_id, f"{_c['house']} · {_c.get('kind', 'AMC')}")
     WHAT.setdefault(_id, "Equity schemes")
+
+
+def _house_css():
+    """Open / fetch buttons in each house's own colour, for every house, so a new house needs no CSS of its own."""
+    out = []
+    for k, (c1, c2, _) in ACCENT.items():
+        out.append(f'.stApp div.st-key-lp_go_{k} .stButton button[data-testid="stBaseButton-primary"] '
+                   f'{{ background:linear-gradient(90deg,{c1},{c2}) !important; border-color:{c1} !important; }}')
+    return "<style>" + "".join(out) + "</style>"
 
 
 def html(s):
@@ -106,86 +115,109 @@ def _fmt(lab, q):
 
 
 CSS = """<style>
-.stApp:has([data-stale="false"] .lp-top) div[data-testid="stMainBlockContainer"] { padding-top: 0; max-width: 1400px; }
-.lp-top { display:none; }
+.stApp:has([data-stale="false"] .lp-top) div[data-testid="stMainBlockContainer"] { padding-top: 1.2rem; max-width: 1320px; }
+/* only while the landing page is live: a faded copy left behind during a switch must not hide the app's sidebar */
+.stApp:has([data-stale="false"] .lp-top) [data-testid="stSidebar"],
+.stApp:has([data-stale="false"] .lp-top) [data-testid="collapsedControl"] { display: none; }
+.lp-top { margin: 0 0 6px; }
+.stApp:has(.lp-top) .st-key-top_head .dk-fold-all { color: var(--muted) !important; }
 .wh-n { font-size:13px; margin:6px 0 0; }
 .wh { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin-top:14px; }
-.lp-h { margin:26px 0 6px; }
-.lp-lead { color:var(--ink); font-size:1.18rem; font-weight:560; line-height:1.45; max-width:72ch; margin:0 0 4px; text-wrap:pretty; }
-.lp-s { color:var(--dim); font-size:.92rem; line-height:1.5; max-width:78ch; margin:0 0 20px; }
-.lp-clock { font-size:.82rem; color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap; }
-/* one house: a name, what kind it is, whether its newest month is in, and four figures */
-.hc { border:1px solid var(--hair); border-radius:8px; background:var(--card); padding:16px 18px 14px; }
-.hc .hd { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-.hc .hn { font-size:1.15rem; font-weight:640; font-stretch:106%; color:var(--ink); line-height:1.25; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hc .k, .hc .st { flex:none; font-size:.76rem; color:var(--dim); }
-.hc .st { color:var(--muted); } .hc .st.late { color:var(--ink); font-weight:600; }
-.hc .t { font-size:.8rem; color:var(--dim); margin:2px 0 14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hc .g { display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; }
-.hc .g > div { border-top:1px solid var(--hair); padding-top:7px; min-width:0; }
-.hc .g span { display:block; font-size:.76rem; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.hc .g b { display:block; font-size:1.18rem; font-weight:620; font-variant-numeric:tabular-nums; margin-top:1px; }
-.lp-sec { display:flex; align-items:baseline; gap:10px; margin:36px 0 12px; }
-.lp-sec h3 { margin:0; color:var(--ink); }
-.dot { width:6px; height:6px; border-radius:50%; background:var(--green); }
-.dot.off { background:var(--dim); }
-.ix { display:grid; grid-template-columns:repeat(5,1fr); gap:0 22px; }
-.ix > div, .mc > div, .gl > div { border-top:1px solid #4A5460; padding:10px 0 12px; min-width:0; }
-.ix .n, .mc .n, .gl .n { font-size:.8rem; color:var(--dim); }
-.ix .p { font-size:1.5rem; font-weight:620; color:var(--ink); font-variant-numeric:tabular-nums; margin:2px 0; }
-.up { color:var(--green); } .dn { color:var(--red); } .mu { color:var(--dim); }
+.lp-clock { font-size:12.5px; color:#8A8172; font-variant-numeric:tabular-nums; }
+.lp-h { font-weight:600; font-family:'Fraunces',Georgia,serif; font-size:44px; line-height:1.05; color:#1F1B16; margin:22px 0 10px; letter-spacing:-.01em; }
+.hc { position:relative; overflow:hidden; border-radius:20px; padding:26px 28px 22px; color:#fff; min-height:250px;
+      background: radial-gradient(120% 140% at 100% 0%, var(--c3) 0%, transparent 46%),
+                  linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
+      box-shadow: 0 18px 40px -18px var(--c1); }
+.hc::after { content:""; position:absolute; right:-60px; bottom:-90px; width:260px; height:260px; border-radius:50%;
+             border:38px solid rgba(255,255,255,.07); }
+.hc .k { font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; opacity:.8;
+         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* every card the same height whatever its text: fixed line counts, footer pinned to the bottom */
+.hc { display:flex; flex-direction:column; box-sizing:border-box; min-height:410px; margin-bottom:14px; }
+.hc > div { flex-shrink:0; }   /* a narrow card grows; it never squeezes the house's name */   /* a clear gap above the Open button */
+.hc .hn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hc .t, .hc .w { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.hc .t { min-height:2.9em; line-height:1.45; }
+.hc .w { min-height:2.8em; line-height:1.4; margin-top:auto !important; }
+.hc .hn { font-family:'Fraunces',Georgia,serif; font-size:40px; margin:4px 0 0; padding-bottom:4px; color:#fff !important; line-height:1.15; font-weight:600; }
+.hc .t { font-size:13.5px; opacity:.85; }
+.hc .g { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:22px; position:relative; z-index:1; }
+.hc .g > div { background:rgba(255,255,255,.11); border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:10px 12px; }
+.hc .g b { display:block; font-size:22px; font-variant-numeric:tabular-nums; font-weight:700; }
+.hc .g span { font-size:11.5px; opacity:.8; }
+.hc .w { margin-top:14px; font-size:12px; opacity:.75; position:relative; z-index:1; }
+div[class*="st-key-lp_go_"] button { height:48px; margin:0 !important; border-radius:12px !important;
+      font-weight:700 !important; font-size:15px !important; color:#fff !important; }   /* one size and gap for every house */
+div[class*="st-key-lp_go_"] button:hover { filter:brightness(1.08); }
+.lp-lead { font-family:'Fraunces',Georgia,serif; font-size:20px; line-height:1.4; color:#1F1B16; max-width:72ch; margin:10px 0 4px; text-wrap:pretty; }
+.lp-sec { display:flex; align-items:center; gap:10px; margin:34px 0 12px; }
+.lp-sec h3 { font-family:'Fraunces',Georgia,serif; font-size:22px; margin:0; color:#1F1B16; }
+.lp-sec .m { font-size:12.5px; color:#8A8172; }
+.dot { width:8px; height:8px; border-radius:50%; background:#12B76A; box-shadow:0 0 0 0 rgba(18,183,106,.6); animation:pulse 2s infinite; }
+.dot.off { background:#C9C1B4; animation:none; }
+@keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(18,183,106,.55);} 70% { box-shadow:0 0 0 8px rgba(18,183,106,0);} 100% { box-shadow:0 0 0 0 rgba(18,183,106,0);} }
+@media (prefers-reduced-motion: reduce) { .dot { animation:none; } }
+.ix { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; }
+.ix > div { background:#FDFBF7; border:1px solid rgba(31,27,22,.09); border-radius:14px; padding:14px 16px; }
+.ix .n { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:#8A8172; }
+.ix .p { font-size:24px; font-weight:700; color:#1F1B16; font-variant-numeric:tabular-nums; margin:4px 0 2px; }
+.up { color:#067647; } .dn { color:#B42318; } .mu { color:#8A8172; }
 .ix .c { font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
-.hm { display:grid; grid-template-columns:repeat(11,1fr); gap:3px; align-items:stretch; padding:0; border:0; }
-.hm > div { border-radius:3px; padding:10px 8px; text-align:center; font-size:.76rem; font-weight:500; color:var(--ink); }
+.hm { display:grid; grid-template-columns:repeat(11,1fr); gap:6px; }
+.hm > div { border-radius:10px; padding:10px 8px; text-align:center; font-size:11px; font-weight:600; color:#1F1B16; }
 .hm b { display:block; font-size:14px; font-variant-numeric:tabular-nums; margin-top:2px; }
-.mc { display:grid; grid-template-columns:repeat(6,1fr); gap:0 20px; }
-.mc .p, .gl .p { font-size:1.12rem; font-weight:620; color:var(--ink); font-variant-numeric:tabular-nums; }
-.gl { display:grid; grid-template-columns:repeat(7,1fr); gap:0 18px; }
-.nw a { display:block; text-decoration:none; color:var(--ink) !important; padding:11px 2px; border-bottom:1px solid var(--hair); font-size:14.5px; line-height:1.4; }
-.nw a:hover { background:var(--card); }
-.nw .tg { display:inline-block; font-size:.74rem; font-weight:500; padding:1px 7px; border-radius:4px; background:var(--raised); color:var(--muted); margin-right:8px; }
-.nw .tg.mj { color:var(--red); }
-.nw .w { font-size:12px; color:var(--dim); margin-left:6px; }
+.mc { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+.mc > div, .gl > div { background:#fff; border:1px solid rgba(31,27,22,.08); border-radius:12px; padding:10px 12px; }
+.mc .n, .gl .n { font-size:11px; color:#8A8172; letter-spacing:.06em; text-transform:uppercase; }
+.mc .p, .gl .p { font-size:17px; font-weight:700; color:#1F1B16; font-variant-numeric:tabular-nums; }
+.gl { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+.nw a { display:block; text-decoration:none; color:#1F1B16; padding:11px 2px; border-bottom:1px solid rgba(31,27,22,.08); font-size:14.5px; line-height:1.4; }
+.nw a:hover { color:#004A80; }
+.nw .tg { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:1px 7px;
+          border-radius:999px; background:#F2EDE4; color:#5A4A2A; margin-right:8px; }
+.nw .tg.mj { background:#FDE8E7; color:#B42318; }
+.nw .w { font-size:12px; color:#8A8172; margin-left:6px; }
 @media (max-width: 900px) { .ix { grid-template-columns:repeat(2,1fr); } .hm { grid-template-columns:repeat(4,1fr); }
-  .mc, .gl { grid-template-columns:repeat(3,1fr); } .mc.wh { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width: 768px) { .hc { padding:13px 15px 11px; }
-  .stApp:has(.lp-top) [class*="st-key-hc_"] [data-testid="stHorizontalBlock"] { flex-wrap:nowrap !important; } .stApp:has(.lp-top) [class*="st-key-hc_"] [data-testid="stColumn"] { min-width:0 !important; flex:1 1 0 !important; }
-  .lp-clock { display:none; } }
+  .mc, .gl { grid-template-columns:repeat(3,1fr); } .mc.wh { grid-template-columns:repeat(2,minmax(0,1fr)); } .hc .g { grid-template-columns:repeat(2,1fr); } .lp-h { font-size:32px; } }
+@media (max-width: 768px) {                     /* phone: a card and its three buttons fit in half a screen, every house the same */
+  .hc { min-height:232px; padding:16px 18px 12px; margin-bottom:8px; border-radius:16px; }
+  .hc .hn { font-size:26px; margin:2px 0 0; } .hc .t { min-height:0; -webkit-line-clamp:1; font-size:12.5px; }
+  .hc .g { margin-top:10px; gap:8px; } .hc .g > div { padding:6px 10px; min-width:0; } .hc .g b { font-size:17px; line-height:1.2; }
+  .hc .g span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px; }
+  .hc .w { min-height:0; -webkit-line-clamp:1; }
+  .stApp:has(.lp-top) [data-testid="stHorizontalBlock"] [data-testid="stHorizontalBlock"] { flex-wrap:nowrap !important; }
+  .stApp:has(.lp-top) [data-testid="stHorizontalBlock"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width:0 !important; flex:1 1 0 !important; }
+  .stApp:has(.lp-top) [data-testid="stHorizontalBlock"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:has([class*="st-key-dk_"][class*="_log"]) { flex:0 0 56px !important; }
+  .stApp div[class*="st-key-dk_"] button { padding-left:4px !important; padding-right:4px !important; }
+}
 </style>"""
 
 
-def _pill(key, s):
-    """(word, is it behind, the full sentence). The card shows the word; the sentence is its tooltip."""
-    say = _due(s["last"])
-    if _AMCS.get(key, {}).get("partial"):
-        return "Top holdings only", False, say
-    if not say.startswith("Up to date"):
-        return "New month is out", True, say
-    return ("1 month only" if s["months"] == 1 else "Up to date"), False, say
+def _card(key, name, line, cells, foot):
+    """The one house card, with or without data behind it."""
+    c1, c2, c3 = ACCENT[key]
+    html(f'<div class="hc" style="--c1:{c1};--c2:{c2};--c3:{c3}"><div class="k">{_esc(TAG[key])}</div><div class="hn">{_esc(name)}</div>'
+         f'<div class="t">{_esc(line)}</div><div class="g">'
+         + "".join(f"<div><b>{b}</b><span>{_esc(t)}</span></div>" for b, t in cells) + f'</div><div class="w">{foot}</div></div>')
 
 
 def _house_card(key):
     s = house_stats(key, _mtime(key))
-    name, kind = PC.PROVIDERS[key]["name"], TAG[key].rsplit("·", 1)[-1].strip()
     v = lambda x, f="{:,}": "—" if x is None else f.format(x)
-    span = (f"{s['first']:%b %Y} to {s['last']:%b %Y}" if s["first"] is not None and pd.notna(s["first"]) else "no data on file")
+    span = (f"{s['first']:%b %Y} → {s['last']:%b %Y}" if s["first"] is not None and pd.notna(s["first"]) else "no data on file")
     aum = "—" if s["aum_cr"] is None else (f"₹{IN(s['aum_cr'] / 1e5):,.2f} L cr" if s["aum_cr"] >= 1e5 else f"₹{IN(s['aum_cr']):,.0f} cr")
     if s["aum_cr"] is None and s["funds"]:                  # some insurers print weights and no rupee values: there is nothing to add up
         aum = "Top holdings only" if _AMCS.get(key, {}).get("partial") else "Weights only"
-    aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else "fund size not in its files" if s["aum_cr"] is None else f"equity AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity AUM"
-    word, late, say = _pill(key, s)
-    cells = [(aum_note[0].upper() + aum_note[1:], aum), (f"Equity {PC.PROVIDERS[key]['unit']}s", v(s["funds"])),
-             ("Fund managers" if s["managers"] else "Fund managers, not read yet", v(s["managers"])), ("Month on file" if s["months"] == 1 else "Months on file", v(s["months"]))]
-    with st.container(key=f"hc_{key}", gap="small"):
-        html(f'<div class="hc" title="{_esc(TAG[key])}. {_esc(say)}"><div class="hd"><div class="hn">{_esc(name)}</div><div class="k">{_esc(kind[:1].upper() + kind[1:])}</div></div>'
-             f'<div class="hd"><div class="t">{_esc(WHAT[key])}{", largest holdings only" if _AMCS.get(key, {}).get("partial") else ""}, {_esc(span)}</div><div class="st{" late" if late else ""}">{word}</div></div>'
-             '<div class="g">' + "".join(f"<div><span>{_esc(t)}</span><b>{b}</b></div>" for t, b in cells) + "</div></div>")
-        a, b = st.columns([3, 2], gap="small")
-        a.button(f"Open {name}", key=f"lp_go_{key}", width="stretch", on_click=_open, args=(key,))
-        with b.popover("Months, files", width="stretch"):
-            month_buttons(key)
-        if DK.job(key)["running"] or DK.job(key)["done"]:
-            job_status(key)
+    aum_note = "no rupee values published" if s["aum_cr"] is None and s["funds"] else "fund size not in its files" if s["aum_cr"] is None else f"equity fund AUM, {s['aum_month']:%b %Y}" if s["aum_month"] is not None and pd.notna(s["aum_month"]) else "equity fund AUM"
+    _card(key, PC.PROVIDERS[key]["name"], f"{WHAT[key]} · {'largest holdings only, as published' if _AMCS.get(key, {}).get('partial') else 'holdings month by month'} · {span}",
+          [(v(s["funds"]), f"equity {PC.PROVIDERS[key]['unit']}s"),
+           (v(s["managers"]), "fund managers" if s["managers"] else "fund managers · not read yet"),
+           (v(s["months"]), "month on file" if s["months"] == 1 else "months on file"), (aum, aum_note)],
+          _due(s["last"]))
+    st.button(f"Open {PC.PROVIDERS[key]['name']}  →", key=f"lp_go_{key}", type="primary", width="stretch",
+              on_click=_open, args=(key,))
+    month_buttons(key)
 
 
 def _due(last):
@@ -215,6 +247,8 @@ def month_buttons(key):
         export_sheet(key)
     if d.button("Log", key=f"dk_{key}_log", width="stretch", help="Every month on file, and when it was added"):
         month_log(key)
+    if DK.job(key)["running"] or DK.job(key)["done"]:
+        job_status(key)
 
 
 @st.dialog("Fetch months")
@@ -257,9 +291,9 @@ def export_sheet(key):
 
 def _heat(pct):
     if pct is None:
-        return "#212831"
+        return "#EEE9E0"
     a = min(abs(pct) / 2.5, 1) * .55 + .08
-    return f"rgba(116,184,150,{a:.2f})" if pct >= 0 else f"rgba(219,138,130,{a:.2f})"
+    return f"rgba(18,183,106,{a:.2f})" if pct >= 0 else f"rgba(217,45,32,{a:.2f})"
 
 
 def _chg(q):
@@ -272,9 +306,6 @@ def _chg(q):
 @st.fragment(run_every="60s", parallel=True)
 def market_board():
     import time
-    wait = st.empty()                                     # this part loads on its own, so it says so itself
-    if not st.session_state.get("mk_seen"):
-        wait.markdown(f'<p class="mu">{WAIT["markets"]}</p>', unsafe_allow_html=True)
     qs, t0 = {}, time.time()
     while True:   # cold start: the first fetch of ~30 symbols takes a few seconds; wait for it, at most 8s
         try:
@@ -284,8 +315,6 @@ def market_board():
         if any(qs.values()) or time.time() - t0 > 8:
             break
         time.sleep(1)
-    wait.empty()
-    st.session_state["mk_seen"] = True
     ok = sum(1 for v in qs.values() if v)
     now = pd.Timestamp.now(tz="Asia/Kolkata")
     html(f'<div class="lp-sec"><span class="dot{"" if ok else " off"}"></span><h3>Markets</h3>'
@@ -296,12 +325,6 @@ def market_board():
         q = qs.get(sym)
         cells.append(f'<div><div class="n">{lab}</div><div class="p">{_fmt(lab, q) if q else "—"}</div>'
                      f'<div class="c">{_chg(q)}</div></div>')
-    n50 = qs.get(dict(W.TAPE["India"]).get("NIFTY 50") or W.TAPE["India"][0][1])
-    if n50 and n50.get("pct") is not None:
-        sec = sorted((qs[y]["pct"], x) for x, y in W.TAPE["Sectors"] if qs.get(y) and qs[y].get("pct") is not None)
-        nice = lambda x: x if x in ("IT", "FMCG") else x.title().replace("Psu", "PSU")
-        say = f"The Nifty 50 is {'up' if n50['pct'] >= 0 else 'down'} {abs(n50['pct']):.2f}% at {IN(n50['price']):,.0f}." + (f" {nice(sec[-1][1])} is the strongest sector and {nice(sec[0][1])} the weakest." if len(sec) > 3 else "")
-        html(f'<p class="lp-lead" style="margin-bottom:18px">{_esc(say)}</p>')       # here and not through who.lead: this part redraws itself every minute and may only write inside itself
     html('<div class="ix">' + "".join(cells) + "</div>")
 
     html('<div class="lp-sec"><h3 style="font-size:17px">NSE sectors today</h3><span class="m">colour = day change</span></div>')
@@ -362,23 +385,29 @@ def _esc(s):
 # ─────────────────────────────────────────────────────────────────────────────
 POOLED = {"Bank": "Financials", "Finance": "Financials", "Insurance": "Financials"}
 DESK_CSS = """<style>
-.dk-card { background:#171C23; border:1px solid rgba(236,238,240,.09); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
+.dk-card { background:#fff; border:1px solid rgba(31,27,22,.09); border-radius:14px; padding:14px 16px; margin-bottom:10px; }
 .dk-row { display:grid; grid-template-columns: 92px 1.4fr 110px 90px 1.6fr; gap:10px; align-items:start; padding:9px 2px;
-          border-bottom:1px solid rgba(236,238,240,.07); font-size:13.5px; }
-.dk-row.h { font-size:.8rem; color:#98A1AA; }
-.dk-r { font-weight:700; } .dk-why { font-size:12.5px; color:#BCC3CA; }
+          border-bottom:1px solid rgba(31,27,22,.07); font-size:13.5px; }
+.dk-row.h { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#8A8172; }
+.dk-r { font-weight:700; } .dk-why { font-size:12.5px; color:#5A6270; }
 .dk-pt { font-weight:700; font-size:12.5px; }
-.dk-log { font-size:13px; padding:7px 0; border-bottom:1px solid rgba(236,238,240,.07); }
-.dk-log b { font-weight:600; } .dk-log .w { color:#98A1AA; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
+.dk-log { font-size:13px; padding:7px 0; border-bottom:1px solid rgba(31,27,22,.07); }
+.dk-log b { font-weight:600; } .dk-log .w { color:#8A8172; font-size:12px; margin-right:8px; font-variant-numeric:tabular-nums; }
 .dk-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; margin-right:6px; }
-.dk-tag { background:#212831; color:#BCC3CA; }
+.dk-tag.icici { background:#FBE9EA; color:#B02A2F; } .dk-tag.sbi { background:#E6EEFB; color:#003DA5; }
 .dk-st { min-height:42px; font-size:12.5px; line-height:1.35; padding:5px 9px; border-radius:8px; margin-bottom:8px;
          display:flex; align-items:center; box-sizing:border-box; }
 @media (max-width: 768px) { .dk-row { grid-template-columns: 44px 1fr 92px; } .dk-row > :nth-child(n+4) { grid-column: 2 / -1; } .dk-row.h > :nth-child(n+4) { display:none; } .dk-st { display:block !important; } }
-.dk-st.ok { background:#171C23; color:#74B896; }
-.dk-st.warn { background:#171C23; color:#BCC3CA; }
-.dk-tag.desk { background:#212831; color:#BCC3CA; }
-.dk-warn { background:#171C23; border:1px solid #2B333D; color:#BCC3CA; border-radius:12px; padding:10px 14px; font-size:13.5px; margin:6px 0; }
+.dk-st.ok { background:#EEF4EE; color:#2E5E3A; }
+.dk-st.warn { background:#FBF1E3; color:#7A4B10; }
+.stApp div[class*="st-key-dk_icici_add"] button, .stApp div.st-key-dk_sbi_fetch button, .stApp div.st-key-dk_invesco_fetch button {
+  height:42px; border-radius:10px !important; font-weight:700 !important; color:#fff !important; }
+.stApp div[class*="st-key-dk_icici_add"] button { background:#B02A2F !important; border-color:#B02A2F !important; }
+.stApp div.st-key-dk_sbi_fetch button { background:#003DA5 !important; border-color:#003DA5 !important; }
+.stApp div.st-key-dk_invesco_fetch button { background:#000AD2 !important; border-color:#000AD2 !important; }
+.dk-tag.invesco { background:#ECE6F5; color:#5B2C83; }
+.dk-tag.desk { background:#F2EDE4; color:#5A4A2A; }
+.dk-warn { background:#FFF6E0; border:1px solid #F0D58A; color:#6B4E00; border-radius:12px; padding:10px 14px; font-size:13.5px; margin:6px 0; }
 </style>"""
 
 
@@ -613,6 +642,7 @@ Sources: [SEBI master circular for portfolio managers, July 2025](https://www.se
 
 
 @st.fragment
+@st.fragment
 def waiting_houses(every=False):
     """Houses with no holdings yet: the same card, and a way to add the sheet yourself."""
     from providers.amc_registry import AMCS
@@ -621,40 +651,35 @@ def waiting_houses(every=False):
         return
     html('<div class="lp-sec"><h3>No data yet</h3><span class="m">houses whose holdings a script cannot read, and why · '
          'add an Excel sheet and the house opens with every page</span></div>')
-    rows = []
+    groups = {}
     for k in wait:
-        c, p = AMCS[k], os.path.join(DK.HERE, "data", k, "amfi_roster.csv")
-        funds, mgrs = _roster(k, os.path.getmtime(p) if os.path.exists(p) else 0)
-        rows.append({"House": c["name"], "Kind": KIND_GROUP[c.get("kind", "AMC")], "Why there is no data": c.get("why", "its site blocks automatic download"), "Equity and hybrid schemes": funds, "Fund managers": mgrs})
-    rank = list(dict.fromkeys(KIND_GROUP.values()))
-    t = pd.DataFrame(rows).sort_values("Kind", key=lambda x: x.map(rank.index), kind="stable")
-    rupee.dataframe(t, hide_index=True, width="stretch", height=min(620 if every else 420, 38 + 35 * len(t)), key=f"lp_wait_t{int(every)}",
-                 column_config={"House": st.column_config.Column(width=210), "Kind": st.column_config.Column(width=110), "Why there is no data": st.column_config.Column(width=430)})
-    a, b = st.columns([1, 1], gap="medium", vertical_alignment="bottom")
-    k = a.selectbox("Add a month of holdings for", wait, format_func=lambda k: AMCS[k]["name"], key="lp_wait_pick", help="The house opens with every page once one month is in")
-    with b:
-        month_buttons(k)
-        if DK.job(k)["running"] or DK.job(k)["done"]:
-            job_status(k)
-    with st.expander("What PMS and AIF managers publish, and what they do not"):
-        st.markdown(PRIVATE)
+        groups.setdefault(KIND_GROUP[AMCS[k].get("kind", "AMC")], []).append(k)
+    names = [g for g in dict.fromkeys(KIND_GROUP.values()) if g in groups]
+    if every:                                              # asked for from the top of the page: all of them, one kind after the other
+        for g in names:
+            html(f'<div class="lp-sec"><h3 style="font-size:17px">{_esc(g)}</h3><span class="m">{len(groups[g])}</span></div>')
+            _waiting_cards(groups[g])
+        return
+    pick = st.segmented_control("Kind of house", names, default=names[0], key="lp_wait_kind", label_visibility="collapsed",
+                                format_func=lambda g: f"{g} ({len(groups[g])})") or names[0]
+    _waiting_cards(groups[pick])
 
 
-# the menu on the left: (group, its pages)
-MENU = (("Today", ("call", "desk", "results", "log")), ("Funds", ("houses", "managers", "navs", "history")), ("Market", ("changes", "markets", "impact")), ("Look up", ("ask",)))
-# under each page's name, one line on what it is for
-LINE = {"houses": "Every house on file, largest equity book first. Open one for its funds, managers, trades and history.",
-        "call": "The managers with the strongest reason to hear from you today, and what to say.",
-        "desk": "The ratings in use on every page, your own reports, and what was added when.",
-        "results": "Which companies report next, and which funds own them.",
-        "log": "What you told a manager, and what they did after.",
-        "managers": "Every manager against the benchmark each fund names.",
-        "navs": "A fund's price against the funds it competes with.",
-        "history": "How ownership of a share or a sector has changed, month by month.",
-        "changes": "Large deals since the last portfolios, and what the houses bought and sold.",
-        "markets": "Indices, sectors, currencies, commodities and the headlines that matter.",
-        "impact": "Which shares and funds the latest headlines touch.",
-        "ask": "Type a question. The answer comes from the figures on file, with the table behind it."}
+def _waiting_cards(keys):
+    from providers.amc_registry import AMCS
+    for row in _rows(keys):
+        for col, k in zip(st.columns(PER_ROW, gap="medium"), row):
+            c = AMCS[k]
+            p = os.path.join(DK.HERE, "data", k, "amfi_roster.csv")
+            funds, mgrs = _roster(k, os.path.getmtime(p) if os.path.exists(p) else 0)
+            with col:
+                _card(k, c["name"], f"No holdings on file: {c.get('why', 'its site blocks automatic download')}",
+                      [(funds or "—", "equity and hybrid schemes"), (mgrs or "—", "fund managers"), (0, "months on file"), ("—", "equity fund AUM")],
+                      "Opens with every page once a month of holdings is added")
+                st.button(f"Open {c['name']}  →", key=f"lp_go_{k}", type="primary", width="stretch", disabled=True, help="Opens once one month is in")
+                month_buttons(k)
+
+
 VIEWS = {"houses": "Fund houses", "call": "Who to call", "ask": "Ask", "managers": "Managers & funds", "navs": "NAVs", "results": "Result season", "changes": "What changed", "history": "History", "markets": "Markets & news", "impact": "News impact", "desk": "Ratings desk", "log": "My calls"}
 
 
@@ -673,47 +698,29 @@ def _render():
     v = st.query_params.get("view")
     v = v if v in VIEWS else "houses"
     html(CSS)
+    html(_house_css())
     now = pd.Timestamp.now(tz="Asia/Kolkata")
-    html('<div class="lp-top"></div>')
-    with st.sidebar, st.container(key="side_nav"):
-        html(T.BRAND)
-        for group, pages in MENU:
-            html(f'<p class="ng">{group}</p>')
-            for k in pages:
+    html(f'<div class="lp-top"><div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span> · <span class="dk-clock">{now:%H:%M}</span> IST{MK.asof()}</div></div>')
+    with st.container(key="top_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
+        with st.container(key="top_nav", horizontal=True, gap=None):
+            for k, t in VIEWS.items():
                 if k == "log" and not (ED.person() or ED.people()):    # nobody can sign in here, so nobody could open it
                     continue
-                st.button(VIEWS[k], key=f"lpv_{k}", type="primary" if k == v else "secondary", on_click=_view, args=(k,), width="stretch")
-    with st.container(key="top_head", horizontal=True):              # the same bar as inside a house: it stays on screen while the page scrolls
-        html('<span class="dk-side" role="button" tabindex="0">Menu</span>')
-        html(f'<div class="lp-clock"><span class="dk-date">{now:%A, %d %B %Y}</span>, <span class="dk-clock">{now:%H:%M}</span> IST{MK.asof()}</div>')
+                st.button(t, key=f"lpv_{k}", type="primary" if k == v else "secondary", on_click=_view, args=(k,))
         html('<span class="dk-fold-all">Minimise all</span>')
+        html(T.BRAND)
         with st.container(key="top_find"):
             import search as SR
             SR.bar()
     st.set_page_config(page_title=f"{VIEWS[v]} · India Equity Desk")          # the browser tab says which page it is
-    html(f'<h1 class="lp-h">{VIEWS[v]}</h1>')
-    ss["lead_slot"] = st.empty()                          # who.lead fills it once the page knows its figures
-    html(f'<p class="lp-s">{LINE[v]}</p>')
     RT.bar("home")
+    ss["lead_slot"] = st.empty()                          # who.lead fills it once the page knows its figures
     try:
         W.prewarm(W.load_feeds())     # quotes and headlines start downloading before they are asked for
     except Exception:
         pass
-    wait = st.empty()
-    if v not in ("houses", "ask", "log", "desk", "markets"):          # these work from what is on file at once; the rest say what they are doing
-        wait.markdown(f'<p class="mu">{WAIT.get(v, "Working through every fund on file, usually a few seconds…")}</p>', unsafe_allow_html=True)
-    _page(v, SR)
-    wait.empty()
-
-
-WAIT = {"markets": "Loading prices and headlines, usually 20 seconds…", "impact": "Reading the headlines, usually 15 seconds…", "changes": "Asking the exchange for its list of large deals…"}
-
-
-def _page(v, SR):
-    import who
     if v == "houses":
-        got = [house_stats(k, _mtime(k)) for k in PC.PROVIDERS]
-        who.lead(f"{len(got)} houses run {IN(sum(s['funds'] or 0 for s in got)):,.0f} equity funds worth ₹{IN(sum(s['aum_cr'] or 0 for s in got) / 1e5):,.1f} lakh crore, each at its newest month.")
+        html('<div class="lp-h">Who do you want to reach today?</div>')
         SR.box("lp_search")
         if who.lookup("home"):
             return
@@ -728,6 +735,8 @@ def _page(v, SR):
                         _house_card(key)
             if show == "All":
                 waiting_houses()
+        with st.expander("What PMS and AIF managers publish, and what they do not"):
+            st.markdown(PRIVATE)
     elif v == "call":
         if not who.lookup("call"):
             import morning
@@ -763,8 +772,11 @@ def _page(v, SR):
         import pastview
         pastview.page()
     elif v == "markets":
+        wait = st.empty()
+        wait.markdown('<p class="mu">Loading prices and headlines, usually 20 seconds…</p>', unsafe_allow_html=True)
         market_board()
         macro_news()
+        wait.empty()
     elif v == "impact":
         import impact
         impact.page()

@@ -1,0 +1,44 @@
+{
+ "Bluechip Pension Fund (individual Life)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Equity Growth Fund (individual Life)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Equity Growth Fund (individual Pension)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Indigenius Fund (individual Life)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Large Cap Quality Fund (INDIVIDUAL LIFE)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Multicap Fund (individual Life)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ },
+ "Pure Equity Fund (individual Life)": {
+  "index": "NIFTY 500",
+  "printed": null,
+  "classification": "Equity",
+  "note": "no index on file for the printed benchmark; NIFTY 500 used"
+ }
+}

@@ -773,6 +773,18 @@ kotaklife = _insurer("kotaklife", "https://www.kotaklife.com/how-do-i/fund-updat
 
 avivalife = _insurer("avivalife", "https://www.avivaindia.com/fundsinvestments.html", "a[href*='Factsheet']", lambda t, u: "Investor" in u)
 bhartiaxa = _insurer("bhartiaxa", "https://www.bhartiaxa.com/manage-funds/newsletter-and-fund-factsheet", "a[href*='newsletter_factsheet/monthly']")
+def ageaslife(page, months):
+    """The factsheets are listed in the page's own text, not as links; a month can be listed twice, so each is tried."""
+    url = "https://www.ageasfederal.com/fund-performance"
+    page.goto(url, wait_until="domcontentloaded")
+    found = {(A.month_from(unquote(os.path.basename(u))) or "", u) for u in re.findall(r"https://[^\"'\\\s]+Wealthtrends[^\"'\\\s]+\.pdf", page.content())}
+    if not found:
+        log(house="ageaslife", source=url, status="not listed")
+        return 0
+    last = max(found)[0]
+    return max(_factsheet(page, "ageaslife", u, url) for m, u in sorted(found) if m == last)
+
+
 canarahsbc = _insurer("canarahsbc", "https://www.canarahsbclife.com/funds-navs/investment-newsletter", "a[href*='investment-newsletter/']")
 generali = _insurer("generali", "https://www.generalicentrallife.com/fund-performance/fund-fact-sheet", "a[href*='Newsletter_']", lambda t, u: "Individual" in u)
 
@@ -1062,7 +1074,7 @@ def tatapension(page, months):
     return got
 
 
-COLLECTORS = {"absli": absli, "indiafirst": indiafirst, "avivalife": avivalife, "bhartiaxa": bhartiaxa, "canarahsbc": canarahsbc, "generali": generali,
+COLLECTORS = {"absli": absli, "indiafirst": indiafirst, "avivalife": avivalife, "bhartiaxa": bhartiaxa, "canarahsbc": canarahsbc, "generali": generali, "ageaslife": ageaslife,
               "axispension": axispension, "tatapension": tatapension, "abslpension": abslpension, "dsppension": dsppension, "alchemy": alchemy, "abakkusalts": abakkus, "questalts": quest, "ituspms": itus, "svanpms": svan, "bajajlife": bajajlife, "hdfclife": hdfclife, "axismaxlife": axismaxlife, "pnbmetlife": pnbmetlife, "kotaklife": kotaklife,
               "trust": trust, "jm": jm, "edelweiss": edelweiss, "navi": navi, "sbipension": sbipension, "licpension": licpension, "hdfcpension": hdfcpension,
               "icicimf": icicimf, "axis": axis, "jio": jio, "bajaj": bajaj, "tata": tata, "hdfc": hdfc, "sbimf": sbimf, "bandhan": bandhan, "iti": iti, "boi": boi}

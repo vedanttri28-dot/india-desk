@@ -22,6 +22,12 @@ def house(h):
     return p.get("short") or p.get("name") or h
 
 
+def part(h):
+    """True for a house that prints only its largest shares (most insurers): a share missing from a month may still be held."""
+    from providers.amc_registry import AMCS
+    return bool(AMCS.get(h, {}).get("partial"))
+
+
 @st.cache_data(show_spinner="Reading every house's old months…", max_entries=20)
 def _stock(stamp, company):
     return past.stock(company)
@@ -51,6 +57,17 @@ def every_month(s):
     return s.reindex([str(p) for p in pd.period_range(s.index.min(), s.index.max(), freq="M")])
 
 
+def share_line(funds, of):
+    """The share of the funds on file that held it, month by month."""
+    fig, n = go.Figure(), every_month(funds)
+    all_funds, hs_on = of.sum(axis=1).reindex(n.index), of.notna().sum(axis=1).reindex(n.index).fillna(0).astype(int)
+    line(fig, n.index, 100 * n / all_funds, "Funds holding it", T.NAVY, customdata=list(zip(n.fillna(0).astype(int), all_funds.fillna(0).astype(int), hs_on)),
+         hovertemplate="%{x|%b %Y}: %{y:.0f}% of funds<br>%{customdata[0]} of %{customdata[1]} funds, %{customdata[2]} houses on file<extra></extra>")
+    fig.update_yaxes(ticksuffix="%", rangemode="tozero")
+    st.plotly_chart(T.polish(fig, height=300, legend=False, title="Share of the funds on file that held it"), width="stretch", key="ph_n", config=T.PLOT_CONFIG)
+    H.html('<p class="mu wh-n">A share, not a count, because houses publish back to different years. The mix of houses still changes: pick one house above for a like-for-like line.</p>')
+
+
 def a_stock(stamp):
     all_ = past.companies()
     co = st.selectbox("Stock", all_, index=None, key="ph_co", placeholder="Any stock a fund has held, delisted ones too…")
@@ -60,19 +77,19 @@ def a_stock(stamp):
     hs = sorted(d["house"].unique(), key=house)
     pick = st.multiselect("Fund houses", hs, key="ph_hs", format_func=house, placeholder="All houses")
     d = d[d["house"].isin(pick)] if pick else d
+    some = [house(h) for h in sorted(d["house"].unique(), key=house) if part(h)]
+    whole = d[~d["house"].map(part)]
     g = d.groupby("Month").agg(funds=("Fund", "size"), houses=("house", "nunique"), value=("Value_cr", lambda x: x.sum(min_count=1)))
     last = d["Month"].max()
     H.stat([("On file since", when(d["Month"].min()), f"{g.shape[0]} months", ""), ("Funds that ever held it", f"{d.groupby(['house', 'Fund']).ngroups}", f"{d['house'].nunique()} houses", ""),
             (f"Holding it in {when(last)}", f"{g['funds'][last]} funds", f"{g['houses'][last]} houses", ""), ("Most funds at once", f"{g['funds'].max()}", when(g["funds"].idxmax()), "")])
     of = _on_file(stamp)
     of = of[pick] if pick else of
-    fig, n = go.Figure(), every_month(g["funds"])
-    all_funds, hs_on = of.sum(axis=1).reindex(n.index), of.notna().sum(axis=1).reindex(n.index).fillna(0).astype(int)
-    line(fig, n.index, 100 * n / all_funds, "Funds holding it", T.NAVY, customdata=list(zip(n.fillna(0).astype(int), all_funds.fillna(0).astype(int), hs_on)),
-         hovertemplate="%{x|%b %Y}: %{y:.0f}% of funds<br>%{customdata[0]} of %{customdata[1]} funds, %{customdata[2]} houses on file<extra></extra>")
-    fig.update_yaxes(ticksuffix="%", rangemode="tozero")
-    st.plotly_chart(T.polish(fig, height=300, legend=False, title="Share of the funds on file that held it"), width="stretch", key="ph_n", config=T.PLOT_CONFIG)
-    H.html('<p class="mu wh-n">A share, not a count, because houses publish back to different years. The mix of houses still changes: pick one house above for a like-for-like line.</p>')
+    of = of[[h for h in of if not part(h)]]                                      # a top ten list cannot say who does not hold it
+    if len(whole):
+        share_line(whole.groupby("Month").size(), of)
+    if some:
+        H.html(f'<p class="mu wh-n">{", ".join(some)} print only their largest shares. They are in the counts and the table, not in this line, and a month without the share there may still be a holding.</p>')
     d = d.sort_values("Month")
     t = d.groupby(["house", "Fund"]).agg(first=("Month", "first"), last=("Month", "last"), months=("Month", "nunique"), peak=("Weight", "max"), now=("Weight", "last"), shares=("Shares", "last")).reset_index()
     ends = {(h, f): m for h in d["house"].unique() for f, m in past.spans(h)["last"].items()}
@@ -153,8 +170,10 @@ def a_fund(stamp):
     older = [x for x in ms if x < m]
     c = b.selectbox("Compared with", older, index=min(11, len(older) - 1) if older else None, key=f"ph_c_{h}_{f}_{m}", format_func=when, placeholder="No older month on file")
     now = d[d["Month"] == m]
-    H.stat([("Months on file", f"{len(ms)}", f"{when(ms[-1])} to {when(ms[0])}", ""), (f"Stocks in {when(m)}", f"{len(now)}", f"{now['Weight'].sum():.1f}% of the fund in shares", ""),
+    H.stat([("Months on file", f"{len(ms)}", f"{when(ms[-1])} to {when(ms[0])}", ""), (f"Stocks in {when(m)}", f"{len(now)}", f"{now['Weight'].sum():.1f}% of the fund in {'the shares it names' if part(h) else 'shares'}", ""),
             ("Ten biggest", f"{now['Weight'].nlargest(10).sum():.1f}%", "of the fund", "")])
+    if part(h):
+        H.html(f'<p class="mu wh-n">{house(h)} prints only the largest shares of each fund. New and Exited here mean a share came onto that list or left it, not that it was bought or sold out.</p>')
     if c:
         x = past.moves(d, m, c)
         new, out = x[x["What"] == "New"], x[x["What"] == "Exited"]
@@ -166,14 +185,16 @@ def a_fund(stamp):
         H.html('<p class="mu wh-n">Weights move with prices too, and share counts are as filed: a bonus issue or a split raises them without a purchase.</p>')
     else:
         rupee.dataframe(now.sort_values("Weight", ascending=False)[["Company", "Weight", "Shares"]], hide_index=True, width="stretch", height=460, column_config={"Weight": WEIGHT, "Shares": H.QTY})
-    sectors(stamp, h, f)
+    if not part(h):                                                            # ten names cannot show a whole fund's sectors
+        sectors(stamp, h, f)
     top = list(now.sort_values("Weight", ascending=False)["Company"])
     names = top + sorted(set(d["Company"]) - set(top))
     show = st.multiselect("Draw these stocks", names, default=names[:5], key=f"ph_s_{h}_{f}", max_selections=8)
     if show:
         fig, span = go.Figure(), sorted(ms)
         for i, co in enumerate(show):
-            s = d[d["Company"] == co].set_index("Month")["Weight"].reindex(span).fillna(0)       # on file that month and not in it: 0%
+            s = d[d["Company"] == co].set_index("Month")["Weight"].reindex(span)
+            s = s if part(h) else s.fillna(0)                                   # on file that month and not in it: 0%, unless only the largest are printed
             line(fig, *zip(*every_month(s).items()), co, T.SERIES[i % len(T.SERIES)], hovertemplate="%{x|%b %Y}: %{y:.2f}%<extra></extra>")
         fig.update_yaxes(ticksuffix="%")
         st.plotly_chart(T.polish(fig, height=380, title="Weight in the fund"), width="stretch", key="ph_fw", config=T.PLOT_CONFIG)

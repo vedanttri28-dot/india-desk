@@ -51,26 +51,45 @@ LAYOUT = {
                       who=r"Fund Manager Name:? +([A-Z][a-z]+ [A-Z][a-z]+)", bench=r"Benchmark (?!Name)(.+)", asof=r"NAV as on (\d+-\w+-\d{4})"),
     "hdfclife": dict(head=("Equity", "Fund", "%"), name=r"^(.+?) as on ", who=r"(?m)M[rs]+\.? ([A-Z][a-z]+ [A-Z][a-z]+) (?!0 )\d+ ", bench=r"(?m)^#(.+)$",
                      asof=r"as on (\w+ \d+, \d{4})"),
-    "axismaxlife": dict(head=("Security", "AUM"), name=r"^(.+)", who=r"Fund Managers?: Equity ?[-–] ?([A-Z][a-z]+ [A-Z][a-z]+)",
-                        bench=r"Benchmark ?[-–] ?(.+)", asof=r"(\d+-\w{3}-\d\d)\b", total=r"Equities .*?(\d+\.\d+)%\s*$"),
-    "pnbmetlife": dict(head=("Security", "(%)"), size=15, who=r"([A-Z][a-z]+ [A-Z][a-z]+) Equity ?- ?[1-9]",
-                       bench=r"\*Benchmark is (.+)", asof=r"(?m)^(\w+ \d+, \d{4})$"),
+    "axismaxlife": dict(head=("Security", "AUM"), name=r"^(?:Fund Name (?:Max Life )?)?(.+)", who=r"Fund Managers?: Equity ?[-–] ?([A-Z][a-z]+ [A-Z][a-z]+)",
+                        bench=r"Benchmark ?[-–] ?(.+)", asof=r"(\d+-\w{3}-\d\d)\b", total=r"Equity (?:in )?Portfolio (?:\(In % of AUM\)|[\d,.]+) (\d+\.\d+)|Equities .*?(\d+\.\d+)%\s*$"),
+    "pnbmetlife": dict(head=("Security", "(%)"), old=(("Security", "Assets"), ("Security", "Wt")), size=15, who=r"([A-Z][a-z]+ [A-Z][a-z]+) Equity ?- ?[1-9]",
+                       bench=r"\*Benchmark is (.+)", asof=r"(?m)^(?:As on )?([A-Z][a-z]+ \d+,? \d{4})$|Portfolio as on (\d+)(?:st|nd|rd|th)? (\w+ \d{4})"),
     "kotaklife": dict(head=("Holdings", "Fund"), size=12, who=r"Equity ?: ?([A-Z][a-z]+ [A-Z][a-z]+)",
                       bench=r"Equity - [\d.]+% \(([^)]+)\)", asof=r"AS ON (\d+)\w\w (\w+ \d{4})"),
     "avivalife": dict(head=("Security", "(%)"), name=r"^\w+ Unit Linked\n(.+)", who=r"Fund Manager: ([A-Z][a-z]+ [A-Z][a-z]+(?:, [A-Z][a-z]+ [A-Z][a-z]+)*)",
                       bench=r"weightages? on (.+)", asof=r"NAV as on (\w+ \d+), ?(\d{4})"),
-    "bhartiaxa": dict(head=("Security", "Fund"), pad=.11, name=r"^(.+)\nSFIN", who=r"Name of Fund Manager ?- ?(?:Debt: .+? Equity: )?([A-Z]\w+ [A-Z][a-z]+)(?: Co Fund Manager: ([A-Z]\w+ [A-Z][a-z]+))?", bench=r"Benchmark: ?(.+?),\*Inception",
+    "bhartiaxa": dict(head=("Security", "Fund"), pad=.11, name=r"^(.+)\n(?:SFIN )?:? ?ULIF", who=r"Name of Fund Manager ?- ?(?:Debt: .+? Equity: )?([A-Z]\w+ [A-Z][a-z]+)(?: Co Fund Manager: ([A-Z]\w+ [A-Z][a-z]+))?", bench=r"Benchmark: ?(.+?),\*Inception",
                       month=r"(?i)Equity Roundup\W+(\w+ \d{4})"),
-    "generali": dict(title=True, head=("SECURITIES", "HOLDINGS"), pad=.014, name=r"(?m)^(GENERALI CENTRAL .+?) SFIN", who=r"([A-Z][a-z]+ [A-Z][a-z]+) [1-9]\d* (?:-|\d+) (?:-|\d+)\b", bench=r"Benchmark ?: ?(.+)",
+    "generali": dict(title=True, head=("SECURITIES", "HOLDINGS"), pad=.014, name=r"(?m)^((?:GENERALI CENTRAL |FUTURE GENERALI )?[A-Z].+?) SFIN", who=r"([A-Z][a-z]+ [A-Z][a-z]+) [1-9]\d* (?:-|\d+) (?:-|\d+)\b", bench=r"Benchmark ?: ?(.+)",
                      asof=r"PORTFOLIO AS ON (\d+-\w{3}-\d{4})"),
+    "ageaslife": dict(head=("Companies", "Weights"), name=r"(?m)^(.+)\n-? ?ULIF", who=r"Fund Manager: ?([A-Z][a-z]+ [A-Z][a-z]+)", asof=r"Returns as on (\d+)\w\w (\w+ \d{4})"),
     "canarahsbc": dict(text=r"(?m)^(?=EQUITY \d)", name=r"The SFIN for (.+?) is\b", who=_canara, bench=r"(?m)^BENCHMARK: ?(.+?)\r?$", asof=r"TOP 10 HOLDINGS AS ON (\d+)\w\w (\w+ \d{4})"),
 }
+
+
+# Bharti AXA and PNB MetLife before 2012 printed a fund's name and no code: the code its later pages print beside that name
+NAMED = {"bhartiaxa": {"Grow Money": "ULIF00221/08/2006EGROWMONEY130", "Grow Money Pension": "ULIF00526/12/2007EGROWMONYP130", "Grow Money Pension Plus": "ULIF01501/01/2010EGRMONYPLP130",
+          "Growth Opportunities": "ULIF00708/12/2008EGROWTHOPR130", "Growth Opportunities Plus": "ULIF01614/12/2009EGRWTHOPPL130", "Grow Money Plus": "ULIF01214/12/2009EGROMONYPL130",
+          "Growth Opportunities Pension": "ULIF00814/12/2008EGRWTHOPRP130", "Growth Opportunities Pension Plus": "ULIF01801/01/2010EGRWTHOPLP130",
+          "Build India Pension": "ULIF01704/01/2010EBUILDINDP130", "Build India": "ULIF01909/02/2010EBUILDINDA130"},
+         "pnbmetlife": {"Protector II": "ULIF00915/12/09PROTECTOR2117", "Preserver II": "ULIF00815/12/09PRESERVER2117", "Balancer II": "ULIF01015/12/09BALANCER2F117", "Multiplier II": "ULIF01115/12/09MULTIPLIE2117", "Virtue II": "ULIF01215/12/09VIRTUE2FND117", "Flexi Cap": "ULIF01315/12/09FLEXICAPFN117", "Return Guarantee Fund - I": "ULIF01415/12/09RETGUARFND117", "Return Guarantee Fund - II": "ULIF01519/02/10RETGUARFN2117", "NAV Guarantee Fund": "ULIF01616/11/10NAVGUARANT117", "Protector": "ULIF00225/01/05PROTECTORF117", "Preserver": "ULIF00125/01/05PRESERVERF117", "Moderator": "ULIF00325/01/05MODERATORF117", "Balancer": "ULIF00425/01/05BALANCERFN117", "Accelerator": "ULIF00525/01/05ACCELERATO117", "Multiplier": "ULIF00625/01/05MULTIPLIER117", "Virtue": "ULIF00719/02/08VIRTUEFUND117"}}
+
+
+def _crore(text):
+    """Axis Max Life until 2024 printed its ten largest shares in ₹ crore, not per cent: divided by the fund's size on the same page."""
+    size, part = re.search(r"(?m)^AUM \(Rs\.? ?in Crores\) ([\d,]+\.\d+)", text), re.search(r"(?s)Top 10 Equities in the Fund(.+?)Rating Profile", text)
+    if not size or not part:
+        return []
+    aum = float(size[1].replace(",", ""))
+    got = re.findall(r"(?m)^([A-Z][A-Z0-9&.,'()/ -]+?) (\d[\d,]*\.\d\d)(?!\d|%)", part[1])
+    return [(n, round(100 * float(v.replace(",", "")) / aum, 2)) for n, v in got][:10] if aum else []
 
 
 def find_name(L, text):
     m = re.search(L["name"], text)
     if m and L.get("title"):  # 'GENERALI CENTRAL APEX FUND'
-        return re.sub(r"\b(Ii|Bse|Psu)\b", lambda x: x[0].upper(), m[1].title()).replace("Generali Central ", "")
+        return re.sub(r"\b(Ii|Bse|Psu)\b", lambda x: x[0].upper(), m[1].title()).replace("Generali Central ", "").replace("Future Generali ", "")
     return m[1] if m else ""
 
 
@@ -78,14 +97,14 @@ def _words(page):
     return page.extract_words(extra_attrs=["size"], y_tolerance=1.5)
 
 
-def _column(ws, width, first, last, between=None, pad=.035):
+def _column(ws, width, first, last, between=None, pad=.035, left=6):
     """Lines of the column under the caption '<first> ... <last>', so the charts and tables beside it never mix in.
     between: a word that must stand between them (HDFC Life has 'Equity Fund ... Hybrid Fund' higher up)."""
     for a in (w for w in ws if w["text"] == first):
         b = next((w for w in ws if abs(w["top"] - a["top"]) < 3 and a["x1"] + 40 < w["x0"] < a["x0"] + .5 * width and w["text"] == last), None)
         if b and (not between or any(abs(w["top"] - a["top"]) < 3 and a["x1"] < w["x0"] < b["x0"] and w["text"] == between for w in ws)):
             lines = []
-            for w in sorted((w for w in ws if w["top"] > a["top"] - 2 and w["x0"] > a["x0"] - 6 and w["x1"] < b["x1"] + pad * width), key=lambda w: w["top"]):
+            for w in sorted((w for w in ws if w["top"] > a["top"] - 2 and w["x0"] > a["x0"] - left and w["x1"] < b["x1"] + pad * width), key=lambda w: w["top"]):
                 if not lines or w["top"] - lines[-1][0]["top"] > 1.8:
                     lines.append([])
                 lines[-1].append(w)
@@ -166,18 +185,38 @@ def read(house, data):
             if "month" in L and not month and re.search(L["month"], text):
                 month = pd.to_datetime(re.search(L["month"], text)[1], errors="coerce") + pd.offsets.MonthEnd(0)
             codes = set(SFIN.findall(text))
+            by, top = NAMED.get(house, {}), [x.strip() for x in text.split("\n")[:2]]
+            plain = next((n for n in (re.sub(r" Fund$", "", x) for x in top) if n in by), None) if not codes else None
+            if plain and re.search(r"To Fund|Portfolio as on", text):
+                codes = {by[plain]}
             if len(codes) != 1:                                   # a summary page lists many funds
                 page.close()
                 continue
             ws = _words(page)
             lines = re.split(L["text"], text)[-1].splitlines() if "text" in L else _column(ws, page.width, *L["head"], pad=L.get("pad", .035))
+            for cap in L.get("old", ()) if not lines else ():     # PNB MetLife until 2021: other captions, and no line that says Equity
+                lines = lines or [re.sub(r"(?i)^top 10 equity securities$", "Equity", t) for t in _column(ws, page.width, *cap)]
+            if house == "bhartiaxa" and not lines:                # until 2016: cash is printed and equity is the rest, so shares, 'Others' and cash must make 100
+                lines = _column(ws, page.width, "Equity", "Fund", "portfolio", pad=.07, left=90)
+                cash = next((float(m[1]) for t in lines if (m := re.match(r"Cash And Current Assets (-?\d+\.\d+)$", t))), None)
+                lines = [f"Equity {100 - cash:.2f}", *lines[1:]] if cash is not None else []
+            elif house == "bhartiaxa":                            # before 2019: the equity total stands alone, its label lost, and the next table's first word runs in
+                if not any(re.match(r"(?i)others?\b", t) for t in lines):
+                    lines = _column(ws, page.width, *L["head"], pad=L["pad"], left=90)                    # the names start well left of their caption
+                lines = [re.sub(r"^(\d{1,3}\.\d\d)$", r"Equity \1", re.sub(r"(?<=\.\d\d) (Money|Govt|Corporate)$", "", t)) for t in lines]
+            if house == "ageaslife":                              # the equity total stands under the shares it adds up
+                eq = next((i for i, t in enumerate(lines) if re.match(r"EQUITY \d", t)), None)
+                lines = [lines[eq], *lines[1:eq]] if eq else []
             rows, total, others, ended = _holdings(lines)
+            if house == "axismaxlife" and "Top 10 Equities in the Fund" in text:
+                rows, ended = _crore(text), True
             mark = [i for i, t in enumerate(lines) if re.match(r"EQUITY \d|Others \d", t)]
             unread = [t for t in lines[mark[0] + 1:mark[-1]] if not ROW.match(t) and "%" not in t] if house == "generali" and len(mark) > 1 else []
             if rows and not ended and n + 1 < len(doc.pages) and not SFIN.search(doc.pages[n + 1].extract_text() or ""):   # Bajaj: a long list runs on to the next page
                 more, _, others, _ = _holdings(_column(_words(doc.pages[n + 1]), page.width, *L["head"]), on=True)
                 rows += more
             title = " ".join(w["text"] for w in ws if w["size"] >= L["size"]) if "size" in L else find_name(L, text)
+            title = (f"{plain} Fund" if house == "bhartiaxa" else plain) if plain else title.replace("UNIT-LINKED Funds", "") or next((m[m.lastindex] for m in [re.search(r"(?m)^(.+?)\s*\((?:Open|Closed) Fund\)|\AUNIT-LINKED Funds\n(.+)", text)] if m), "")     # PNB MetLife before 2026: smaller type
             title = re.sub(r"\s*\((Open|Closed)\b.*$|^(INDIVIDUAL|GROUP) FUND (?=\w)|\b(INDIVIDUAL|GROUP) FUND$|Bajaj Life Insurance Limited", "", re.sub(r"\s+", " ", title)).strip()
             page.close()
             if not rows:                                          # a debt or cash fund
@@ -186,7 +225,7 @@ def read(house, data):
             fund, sfin, when = title, codes.pop(), month if "month" in L else pd.to_datetime(find("asof"), errors="coerce", dayfirst=True)
             if total is None and "total" in L:
                 m = re.search(L["total"], text, re.M)
-                total = float(m[1]) if m else None
+                total = float(m[m.lastindex]) if m else None
             named = sum(w for _, w in rows)
             if unread and others is not None and 0 < total - named - others < 5 * len(unread):      # a chart is printed over these weights: named here, never guessed
                 left.append(f"{fund}: weight not readable for {', '.join(unread)}; {total - named - others:.2f}% left in 'not itemised'")

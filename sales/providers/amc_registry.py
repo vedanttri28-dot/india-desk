@@ -181,6 +181,7 @@ for _id, _n, _s, _h, _k, _p, _w, _al, _ac in [
     ("avivalife", "Aviva Life", "Aviva Life", "Aviva Life Insurance India", "Life insurer", "https://www.avivaindia.com/fundsinvestments.html", "", ["Aviva India"], ("#004FB6", "#FFD900")),
     ("bhartiaxa", "Bharti AXA Life", "Bharti AXA", "Bharti AXA Life Insurance", "Life insurer", "https://www.bhartiaxa.com/manage-funds/newsletter-and-fund-factsheet", "", ["Bharti AXA"], ("#00008F", "#E31B23")),
     ("generali", "Generali Central Life", "Generali Central", "Generali Central Life Insurance", "Life insurer", "https://www.generalicentrallife.com/fund-performance/fund-fact-sheet", "", ["Future Generali Life"], ("#C5281C", "#7A1712")),
+    ("ageaslife", "Ageas Federal Life", "Ageas Federal", "Ageas Federal Life Insurance", "Life insurer", "https://www.ageasfederal.com", _PDF, ["IDBI Federal Life", "Ageas"], ("#007A87", "#E0457B")),
     ("sbigeneral", "SBI General", "SBI General", "SBI General Insurance", "General insurer", "https://www.sbigeneral.in", _PDF, ["SBI General"], ("#24135F", "#00A3E0")),
     ("newindia", "New India Assurance", "New India", "The New India Assurance Company", "General insurer", "https://www.newindia.co.in", _PDF, ["NIACL"], ("#7A1F2B", "#C8963E")),
     ("gicre", "GIC Re", "GIC Re", "General Insurance Corporation of India", "General insurer", "https://www.gicre.in", _PDF, ["GIC"], ("#003B71", "#C8963E")),
@@ -234,7 +235,7 @@ PARTIAL = {"hdfclife": "https://www.hdfclife.com/fund-performance", "bajajlife":
            "svanpms": "https://svaninvestments.com/offerings-related-downloads/",
            "ituspms": "https://ituscapital.com/the-fund/",
            "avivalife": "https://www.avivaindia.com/fundsinvestments.html", "bhartiaxa": "https://www.bhartiaxa.com/manage-funds/newsletter-and-fund-factsheet",
-           "canarahsbc": "https://www.canarahsbclife.com/funds-navs/investment-newsletter", "generali": "https://www.generalicentrallife.com/fund-performance/fund-fact-sheet"}
+           "canarahsbc": "https://www.canarahsbclife.com/funds-navs/investment-newsletter", "generali": "https://www.generalicentrallife.com/fund-performance/fund-fact-sheet", "ageaslife": "https://www.ageasfederal.com/fund-performance"}
 for _id, _p in PARTIAL.items():
     AMCS[_id].update(partial=True, page=_p, why="")
 AMCS["absli"].update(page="https://lifeinsurance.adityabirlacapital.com/forms-and-downloads/investment-factsheets/", why="")      # its annexure prints every share

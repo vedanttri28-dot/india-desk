@@ -74,6 +74,12 @@ class Ten(unittest.TestCase):
         self.assertEqual((list(t["Company"]), list(t["why"])), (["Beta", "Alpha"], ["rating moved", ""]))
         self.assertEqual(list(MO.pick(x, lambda r: [], {("h2", "Beta")})["Company"]), ["Alpha"])
 
+    def test_a_stock_is_listed_once_for_a_house_and_the_other_schemes_are_kept(self):
+        x = pd.DataFrame([call("h1", "Alpha", 100, 9), call("h1", "Alpha", 60, 8), call("h2", "Alpha", 50, 7), call("h1", "Beta", 40, 6)])
+        t, more = MO.once(x)
+        self.assertEqual((list(zip(t["house"], t["Company"])), list(t["ask_cr"])), ([("h1", "Alpha"), ("h2", "Alpha"), ("h1", "Beta")], [100, 50, 40]))
+        self.assertEqual(list(more["ask_cr"]), [60])
+
     def test_reasons_are_facts_with_their_direction(self):
         r = types.SimpleNamespace(**call("h1", "Alpha", 100, 1, trade=-.4))
         big = {"Alpha": [dict(house="h1", cr=60, date=TODAY, who="H1"), dict(house="h2", cr=70, date=pd.Timestamp("2026-12-22"), who="H2"), dict(house="h3", cr=-90, date=TODAY, who="H3")]}

@@ -1,4 +1,4 @@
-"""Ten calls for today: the best calls across every house, moved up when something happened that makes today the day to make them.
+"""The calls for today: the best calls across every house, moved up when something happened that makes today the day to make them.
 
 The call itself is who.best_calls (the rating, the gap to the benchmark in rupees, inside the mandate). This only orders them. Every reason is a
 fact with a date: a broker changed its view, results are due, the price moved, a big deal was printed, or the fund itself just traded the other way."""
@@ -129,6 +129,12 @@ def logged(today):
     return set(zip(g.loc[pd.to_datetime(g["date"], errors="coerce") >= today - pd.Timedelta(days=14), "house"], g.loc[pd.to_datetime(g["date"], errors="coerce") >= today - pd.Timedelta(days=14), "company"]))
 
 
+def once(t):
+    """(one row for each stock and house, the other schemes that stand behind the same calls). t is in the order of the list, so the first row of a pair is the one to open with."""
+    again = t.duplicated(["house", "Company"])
+    return t[~again], t[again]
+
+
 def text(t, today):
     """The list as plain text, for a phone or an email."""
     return "\n".join([f"Calls for {today.day} {today:%B %Y}", MK.untested.label(), ""] + [
@@ -148,13 +154,18 @@ def panel():
     t = pd.concat([t, x.loc[was.index.difference(t.index)].join(was[["why", "rank"]])]).sort_values(["tier", "rank"], ascending=[True, False])      # what only Equities' view moved out of the ten stays below them
     if t.empty:
         return
+    t, more = once(t)
     t["why"] = [" · ".join(w for w in (r.why, H.basis(r) if r.why else H.basis(r)[:1].upper() + H.basis(r)[1:]) if w) or "Biggest gap to its index at this house" for r in t.itertuples()]
     t = t.assign(Call=[AG.side(v, short(n)) for v, n in zip(t["ask_cr"], t["Company"])])
     f = t.iloc[0]
-    H.lead(f"{H.many(len(t), 'call')} for today. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
-    H.head("Ten calls for today", "the best calls across the houses · a call moves up when something happened: a new broker rating, results due, a price move or a block deal · calls both halves agree on come first, calls Equities speaks against come last")
+    n = H.many(len(t), "call") + " for today"                                     # one count, for the headline and the title alike
+    H.lead(f"{n}. Start with {f['FM']} at {f['House']}: {f['Call'][0].lower() + f['Call'][1:]}.")
+    H.head(n, "the best calls across the houses · a call moves up when something happened: a new broker rating, results due, a price move or a block deal · calls both halves agree on come first, calls Equities speaks against come last")
     H.html(MK.untested.html())
     H.table(t, "mo_ten",
             {"House": "House", "FM": "Who to call", "Call": "The call", "rating": "Rating", "upside": "Upside", "backed": "Brokers", "says": "Equities says", "page": "Why", "why": "Why today", "Fund": "Scheme", **H.price_note(t)},
             {"Who to call": st.column_config.Column(width=195), "The call": st.column_config.Column(width=285), "Why today": st.column_config.Column(width=330), "Upside": H.num(format="%+.0f%%"), **H.SAYS})
+    if len(more):
+        with st.expander(f"{H.many(len(more), 'more scheme')} behind the same calls"):
+            H.table(more.assign(call=[AG.side(v, short(c)) for v, c in zip(more["ask_cr"], more["Company"])]), "mo_more", {"House": "House", "FM": "Who to call", "call": "The call", "rating": "Rating", "upside": "Upside", "Fund": "Scheme"}, {"The call": st.column_config.Column(width=285), "Upside": H.num(format="%+.0f%%")})
     ED.download("Download as text", text(t, today).encode("utf-8"), f"calls_{today:%Y%m%d}.txt", key="mo_dl")

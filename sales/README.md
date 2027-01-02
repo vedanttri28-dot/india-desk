@@ -718,7 +718,7 @@ Every holding of the last three months was matched to its printed ISIN, and ever
 
 ### Ten calls, my calls, big deals and the month log (24 Dec 2026)
 
-- **Ten calls for today** (Who to call, `morning.py`): `who.best_calls` decides what a call is; this orders them by what happened. The reasons
+- **Calls for today** (Who to call, `morning.py`): `who.best_calls` decides what a call is; this orders them by what happened. The reasons
   are dated facts: the rating changed in the last ten days, results within a week, a 3% move, a block deal by another institution, or the
   fund trading the other way last month. One call a house, a stock at most twice. A call logged in the last two weeks, or already answered
   by a block deal of at least half the ask, is left out.

@@ -67,7 +67,7 @@ document.addEventListener("alpine:init", () => Alpine.directive("ins", (el, {exp
     const x = JSON.stringify([w ? Object.keys(w).length : 0, g?.gap ?? 0, al || 0]);
     if (k !== B.key) { B.key = k; B.x = x; B.load(); } else if (x !== B.x) { B.x = x; if (B.d) B.draw(); }
   }));
-  const re = () => B.d && !B.dead && B.draw(); addEventListener("insredraw", re); cleanup(() => removeEventListener("insredraw", re));      // the Guide has moved this page's sliders
+  const re = () => B.d && !B.dead && B.draw(), anew = () => { KEPT.clear(); if (B.o && !B.dead) B.load(); }; addEventListener("insredraw", re); addEventListener("reread", anew); cleanup(() => { removeEventListener("insredraw", re); removeEventListener("reread", anew); });      // the Guide has moved this page's sliders
   el.addEventListener("click", e => {
     const a = e.target.closest("[data-set]"); if (a) { put(a.dataset.set, a.dataset.v); if (VIEW[B.o.v].again?.test(a.dataset.set)) return B.load(); B.draw(); el.querySelector(`[data-set="${CSS.escape(a.dataset.set)}"][data-v="${CSS.escape(a.dataset.v)}"]`)?.focus({preventScroll: true}); return; }
     const q = e.target.closest(".ihd>h2 .ifo,[data-fall],[data-fj]"); if (q) return q.dataset.fall ? foldall(el, q.dataset.fall === "1") : q.dataset.fj ? foldjump(el, q.dataset.fj) : foldone(el, q.closest(".ibox"), q.getAttribute("aria-expanded") !== "true");

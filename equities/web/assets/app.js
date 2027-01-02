@@ -16,12 +16,17 @@ document.addEventListener("alpine:init", () => Alpine.data("app", () => Object.d
     this.load();
     setInterval(() => document.hidden || this.load(), 60000);
     document.addEventListener("visibilitychange", () => document.hidden || this.load());
+    addEventListener("early", e => { this.early = e.detail; if (!e.detail) this.load(true); });
     this.startIns(); this.gdKeep(); this.route(); this.startTerm(); this.startOwn(); this.startKeep();
     setTimeout(() => this.loadDesks().then(() => { this.loadAlerts(); setTimeout(() => window.resPop?.(this.insF), 900); }), 400); setInterval(() => document.hidden || this.loadAlerts(), 600000); if (this.bp) this.loadBook();
     get("overlap").then(r => { this.ovs = r.level === "High" ? r.short : ""; }).catch(() => {});
     addEventListener("resize", () => { this.view?.type === "flow" && this.draws(); this.drawMap(); });
   },
-  async load() { try { this.d = await get("page"); this.lost = false; this.asof ||= this.d.day; } catch { this.lost = true; } },
+  early: !!window.EARLY,
+  async load(all) {                          // when a newer close has come under the pages, whatever is open is asked for again
+    const was = this.d?.status.prices; try { this.d = await get("page"); this.lost = false; this.asof ||= this.d.day; } catch { this.lost = true; return; }
+    if (all === true || was && was !== this.d.status.prices) { this.pk = {}; this.loadLive(); dispatchEvent(new CustomEvent("reread")); this.reopen(); }
+  },
   get feed() { return this.d.news.filter(n => (this.reg || !n.quiet) && (this.span === "week" || n.at.slice(0, 10) === this.d.day)); },
   pc: v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2)}%`,
   fmt: v => v.toLocaleString("en-IN", {maximumFractionDigits: v < 1000 ? 2 : 0}),

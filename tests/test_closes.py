@@ -94,5 +94,78 @@ class Overlay(unittest.TestCase):
         self.assertNotEqual(t["I3"].iloc[-1], t["I3"].iloc[-1])                   # gone before the saved month ended: stays empty
 
 
+class Renewal(unittest.TestCase):
+    """New closes reach every page in one go, and a question asked meanwhile never mixes two days."""
+    def server(self):
+        import threading
+        import types
+        boat = types.SimpleNamespace(STORE={"now": {("pm_list", 1): "old", ("calls_list", 1): "kept"}, "lock": threading.RLock()}, BUILD=threading.local())
+        return types.SimpleNamespace(boat=boat, HOT={"x": 1}, HOTL=threading.Lock(), plain=None)
+
+    def setUp(self):
+        for d in (fresh._at, fresh._bars):
+            p = mock.patch.dict(d)
+            p.start(), self.addCleanup(p.stop)
+        fresh._at.update(day=None, file=None, more=None, turn=0)
+        fresh._bars.update(read=None, whole=None, bars={}, file=True)
+
+    def test_new_closes_drop_what_rested_on_the_old_ones_and_nothing_else(self):
+        s = self.server()
+        with mock.patch.object(fresh, "gather", return_value=({"day": "2027-01-01", "read": "r1", "rows": {}}, {})), mock.patch.object(fresh, "write", return_value=(Path("a.db"), ["entity"])) as w, \
+                mock.patch.object(fresh, "sweep"), mock.patch.object(fresh.brokerday, "lay"), mock.patch("builtins.print"):
+            self.assertEqual((fresh.renew(s), fresh.renew(s)), (True, False))             # the same closes are laid once
+        self.assertEqual((w.call_count, s.boat.STORE["now"], s.HOT, fresh._at["day"]), (1, {("calls_list", 1): "kept"}, {}, "2027-01-01"))
+
+    def test_a_start_opens_on_the_day_on_file_and_the_same_live_day_changes_nothing(self):
+        got = {"day": "2027-01-01", "read": "r1", "missing": 0, "rows": {"I1": [["2026-12-20", 9.0], ["2026-12-24", 10.0], ["2027-01-01", 12.0]]}}
+        fresh._bars.update(read="r1", whole="2027-01-01", bars={"I1": {d: (d, 1, 2, 1, 2, 9) for d in ("2026-12-24", "2027-01-01")}})
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(closes, "saved", return_value={"close": {}, "day": "2026-12-24"}), mock.patch.object(fresh, "BOX", Path(t)), mock.patch.object(fresh, "HERE", Path(t) / "x"):
+            self.assertTrue(fresh.keep(t, got))
+            d = fresh.kept()
+            self.assertEqual((d["rows"]["I1"], [b[0] for b in d["bars"]["I1"]]), ([["2026-12-24", 10.0], ["2027-01-01", 12.0]], ["2027-01-01"]))
+            fresh._bars.update(read=None, whole=None, bars={}, file=False)
+            with mock.patch.object(fresh, "write", return_value=(Path("a.db"), ["entity"])) as w, mock.patch.object(fresh, "sweep"), mock.patch.object(fresh.brokerday, "lay"), mock.patch("builtins.print"), \
+                    mock.patch.object(closes, "latest", return_value={**got, "read": "r2"}), mock.patch.object(closes, "known", return_value=(None, False)), mock.patch.object(fresh, "bar") as b:
+                s = self.server()
+                self.assertEqual((fresh.first(s), fresh.renew(s)), (True, False))
+                self.assertEqual((w.call_count, b.call_count), (1, 0))
+
+    def test_no_answer_changes_nothing_and_says_so(self):
+        s = self.server()
+        with mock.patch.object(fresh, "gather", return_value=(None, {})), mock.patch.object(fresh.brokerday, "lay"):
+            self.assertFalse(fresh.renew(s))
+        self.assertEqual(len(s.boat.STORE["now"]), 2)
+        with mock.patch.object(closes, "known", return_value=(None, True)):
+            self.assertEqual(fresh.state(), (None, True))
+
+    def test_the_loading_note_goes_once_the_newer_day_is_laid(self):
+        with mock.patch.object(closes, "known", return_value=("2027-01-01", False)):
+            self.assertEqual(fresh.state(), ("2027-01-01", False))
+            fresh._at["day"] = "2027-01-01"
+            self.assertEqual(fresh.state(), (None, False))
+
+    def test_an_answer_worked_out_across_a_change_is_worked_out_again(self):
+        s, seen = self.server(), []
+
+        def plain(name, qs):
+            seen.append(fresh._at["turn"])
+            if len(seen) == 1:
+                fresh._at["turn"] += 1
+            return fresh._at["turn"]
+        s.plain = plain
+        fresh.steady(s)
+        self.assertEqual((s.plain("f_pm", {}), seen), (1, [0, 1]))
+
+    def test_highs_and_lows_are_asked_again_only_while_the_newest_day_is_empty(self):
+        T, full = {"I1": "A.NS", "I2": "B.NS"}, [("2027-01-01", 1, 2, 1, 2, 9)]
+        for answer, asked in ((full, 2), ([("2027-01-01", 1, 2, 1, 2, None)], 4)):
+            fresh._bars.update(read=None, whole=None, bars={})
+            with mock.patch.object(closes, "tickers", return_value=T), mock.patch.object(fresh, "bar", return_value=answer) as b, mock.patch.object(fresh, "keep"):
+                for read in ("r1", "r1", "r2"):
+                    with mock.patch.object(closes, "latest", return_value={"day": "2027-01-01", "read": read, "rows": dict.fromkeys(T, [])}):
+                        fresh.gather()
+            self.assertEqual(b.call_count, asked)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -330,7 +330,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--info);outline-o
   <div class="brand"><a href="#/home"><b>India Equity Desk</b></a>
   <p class="live" role="status">
     <span class="dot" :class="!d ? '' : lost ? 'bad' : d.status.ok ? 'good' : 'mid'" aria-hidden="true"></span>
-    <span x-text="!d ? (lost ? 'No connection' : 'Loading') : lost ? 'Connection lost. Data from ' + clock(d.at) : 'Prices as of ' + (d.status.prices || 'an unknown date')">Loading</span><span class="nwr" x-show="d?.status.newer && !lost">, newer ones are loading</span>
+    <span x-text="!d ? (lost ? 'No connection' : 'Loading') : lost ? 'Connection lost. Data from ' + clock(d.at) : d.status.failed || (early ? 'Loading prices' : 'Prices as of ' + (d.status.prices || 'an unknown date'))">Loading</span><span class="nwr" x-show="!early && d?.status.newer && !lost && !d.status.failed">, newer ones are loading</span>
   </p>
   </div>
   <div class="hsb" role="group" aria-label="Pages you have been to"><button type="button" class="ib bk" @click="hist(-1)" :disabled="trl.i < 1" aria-label="Back" data-tip="Back"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button><button type="button" class="ib" @click="hist(1)" :disabled="trl.i >= trl.a.length - 1" aria-label="Forward" data-tip="Forward"><svg class="i" aria-hidden="true"><use href="#right"/></svg></button></div>

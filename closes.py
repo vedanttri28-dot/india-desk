@@ -95,7 +95,7 @@ def read(now=None):
     return {"rows": out, "day": max(set(days), key=days.count), "missing": len(T) - len(out), "read": now.isoformat(timespec="minutes")}
 
 
-_state, _lock = {"got": None, "next": 0.0, "ask": None}, threading.Lock()
+_state, _lock = {"got": None, "next": 0.0, "ask": None, "failed": False}, threading.Lock()
 
 
 def latest():
@@ -109,16 +109,21 @@ def latest():
             if not _state["ask"]:
                 import streamlit as st
                 _state["ask"] = st.cache_data(ttl=HOURS * 3600, show_spinner=False)(read)
-            _state.update(got=_state["ask"](), next=time.time() + 60)                # the cache hands out a fresh copy each time, which is slow: once a minute is enough
+            _state.update(got=_state["ask"](), next=time.time() + 60, failed=False)                # the cache hands out a fresh copy each time, which is slow: once a minute is enough
         except Exception as e:                                                       # an older reading is better than none
             print("closes:", type(e).__name__, str(e)[:120], flush=True)
-            _state["next"] = time.time() + AGAIN
+            _state.update(next=time.time() + AGAIN, failed=True)
     return _state["got"]
 
 
-def prices():
+def known():
+    """(the newest session read so far, did the last attempt fail), at once: nobody waits for Yahoo here."""
+    return _state["got"] and _state["got"]["day"], _state["failed"]
+
+
+def prices(got=None):
     """{ISIN: (close, day, is it the newest session, what the share count changed by since the saved close)} for every stock with any close."""
-    got, old = latest(), saved()["close"]
+    got, old = got or latest(), saved()["close"]
     out = {i: (c, d, False, 1.0) for i, (c, d) in old.items()}
     for i, r in (got or {"rows": {}})["rows"].items():
         if i in INDEX or i in old and r[-1][0] < old[i][1]:

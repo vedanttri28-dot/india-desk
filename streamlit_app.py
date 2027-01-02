@@ -1,5 +1,8 @@
 """One app: a front page with two doors, and behind them the equity research site (/equities) and the broker dashboard (/sales).
 equities/ and sales/ are copies of the two projects, refreshed by .github/workflows/refresh.yml. Change the projects, not the copies."""
+import sys
+import threading
+
 import streamlit as st
 
 import together
@@ -8,6 +11,17 @@ together.join()
 
 import signin  # noqa: E402  after join, which sets the import paths
 import ways  # noqa: E402
+
+
+@st.cache_resource(show_spinner=False)
+def early():
+    """Once per start: the day's closes are asked for while the first page is on screen, so nobody waits for them after signing in."""
+    sys.path.append(str(together.HERE / "equities"))
+    import fresh
+    threading.Thread(target=fresh.gather, daemon=True).start()
+
+
+early()
 
 
 def saves():

@@ -121,7 +121,9 @@ window.pmPart = get => ({
     this._pt = setTimeout(async () => { for (const name of ["fund", "cover", "ffactors", "ship", "season", "fnews", "next", "portfolio"]) { if (this.dk.key !== k || document.hidden) return; await fetch(`/api/plain/${name}?${new URLSearchParams(this.fp)}`, {priority: "low"}).then(r => r.arrayBuffer()).catch(() => 0); } }, 2500);
   },
   get fp() { const k = this.dk?.key; return k === "me" ? {key: k, p: this.bp} : this.up ? {key: k, p: this.whole(this.up.w, this.up)} : {key: k}; },
+  reopen() { this._pr = null; if (this._op) this.openPm(...this._op); },
   async openPm(t, a) {
+    this._op = [t, a];
     if (DESK.includes(t)) { if (!await this.loadDesks()) return; } else return;
     if (this.dk.key === "me" && !this.bp && t !== "file" && !INS.includes(t)) { this.pe.fund = this.pe.next = this.pe.ff = this.pe.ship = EMPTY; this.pg = {...this.pg, fund: null, next: null, ff: null, ship: null}; if (t !== "trade") return t === "home" && this.names(); }
     this.prime(); if (t === "home") return this.openHome();

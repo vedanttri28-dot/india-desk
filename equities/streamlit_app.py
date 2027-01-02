@@ -92,10 +92,16 @@ def desk(patience=1.2):
 def reprice(H):
     """Look for a newer close than the pages show, and put it under them (fresh.py)."""
     try:
+        for ready in (fresh.gather, fresh.newer.hourly, fresh.brokerday.daily):      # the closes first; flows, yields, the ECB, fund NAVs and broker views after them: a slow or silent source delays only itself
+            ready()
+            with H["turn"]:
+                if H["open"].is_set() and fresh.renew(sys.modules["server"]):
+                    give_back()
         H["late"].wait(240)
         with H["turn"]:
-            if H["open"].is_set():
-                fresh.renew(sys.modules["server"])
+            if H["open"].is_set() and H.get("warm") != fresh._at["turn"]:
+                H["warm"] = fresh._at["turn"]
+                fresh.warm(sys.modules["server"])
                 give_back()
     except Exception:                                                          # the pages keep the closes they have, each with its day
         traceback.print_exc()
@@ -108,6 +114,8 @@ def bring(H, man):
     turn = False
     try:
         cold = not H["open"].is_set()
+        ask = threading.Thread(target=fresh.gather, daemon=True)                # twenty seconds of asking, while the figures come in
+        ask.start()
         if cold:                                                               # nobody is shown the old figures any more: let go of them before the new ones are fetched, not after (27 Dec 2026: 500 MB less at the worst moment)
             shut(H)
         code = threading.Thread(target=lambda: (paths(), __import__("server")), daemon=True) if cold and "server" not in sys.modules else None
@@ -140,6 +148,10 @@ def bring(H, man):
             if not there(new, f):
                 (HERE / f).unlink(missing_ok=True), (HERE / f).touch()         # it is on its way: whoever opens it waits for it (see connect in opened)
         H.update(answer=opened(H, man), pool=ThreadPoolExecutor(10), built=new["built"], code=man["code"], said="", front={})
+        fresh.first(sys.modules["server"])                                     # the last complete day on file, at once
+        ask.join(10)
+        if not ask.is_alive():                                                 # the first page anybody works with is already on the newest closes; when Yahoo is slow they follow (reprice)
+            fresh.renew(sys.modules["server"])
         H["open"].set()
         if cold:
             fetch(H, new, late)
@@ -322,8 +334,8 @@ def opened(H, man):
     def status(con, t):
         px = today.one(con, "SELECT max(date) FROM price_daily WHERE kind = 'stock'")
         old = not px or (t.date() - today.date.fromisoformat(px)).days > 5
-        newer = bool(fresh.day()[1])                                           # on their way: the top bar says so, and no warning is due
-        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old and not newer else [], "updated": built, "prices": px and today.day(px), "newer": newer}
+        newer, failed = fresh.state()                                          # on their way: the top bar says so, and no warning is due
+        return {"ok": not old, "problems": [f"Prices in this copy stop at {today.day(px) if px else 'an unknown date'}."] if old and not newer else [], "updated": built, "prices": px and today.day(px), "newer": bool(newer), "failed": fresh.closes.note(px) if failed and px else None}
     today.status = status
     markets.BING = markets.ANY = False                                         # Bing's feed is for one person's own reading; publishers' own feeds are open to all. Live prices are on since 2 Jan 2027, the owner's choice, from the source the Sales half uses
     markets.far = lambda *a, **k: []
@@ -351,6 +363,7 @@ def opened(H, man):
             key = tuple(made if k == now else k for k in key)
         return mem(key, fn)
     server.boat.mem = kept
+    fresh.steady(server)
     names = set(server.PLAIN) - OWNER
     sys.setswitchinterval(0.002)
     H["ledger"] = None                                                         # new code: the store is opened again with it

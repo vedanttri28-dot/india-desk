@@ -1,6 +1,7 @@
 """Puts the newest closes (closes.py, shared with Sales) under every page of this half without changing a saved file.
 
 Each connection sees price_daily, ohlc and valuation_snapshot as the saved table plus the sessions after it. The sessions live in a small file of their own; the saved closes stay as they are."""
+import gzip
 import json
 import sqlite3
 import sys
@@ -14,12 +15,14 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent))
+import brokerday                                                                 # noqa: E402
 import closes                                                                    # noqa: E402
 import newer                                                                     # noqa: E402
 
 BOX = HERE / "data/cache"
 FROM = HERE / "data/research.db"
-_at, _lock = {"day": None, "file": None, "more": None}, threading.Lock()
+DAY = "closes_day.json.gz"                                                        # the last complete reading: one in the repository (refresh.yml), one this machine made itself
+_at, _lock = {"day": None, "file": None, "more": None, "turn": 0}, threading.Lock()
 
 
 def real():
@@ -69,27 +72,81 @@ def bar(t):
     return []
 
 
-def write(got):
+_bars, _barl = {"read": None, "whole": None, "bars": {}, "file": False}, threading.Lock()
+
+
+def gather():
+    """The closes, and each share's highs, lows and volumes: some twenty seconds of asking, done before anything on show is touched. Asked again at the next reading only while Yahoo still leaves the newest day empty for many shares, as it does for some hours after the bell."""
+    with _barl:
+        if not _bars["file"]:                                                      # start from the reading on file: when its day is still the newest one, nothing but the closes is asked
+            _bars["file"] = True
+            d = kept()
+            if d:
+                _bars.update(read=d["read"], whole=d["day"], bars=bars_of(d))
+        got = closes.latest()
+        if got and _bars["read"] != got["read"] and _bars["whole"] != got["day"]:
+            T = {i: t for i, t in closes.tickers().items() if i in got["rows"] and i not in closes.INDEX}
+            with ThreadPoolExecutor(16) as p:
+                _bars.update(read=got["read"], bars={i: {b[0]: b for b in L} for i, L in zip(T, p.map(bar, T.values()))})
+            has = sum((_bars["bars"][i].get(got["day"]) or [None])[-1] is not None for i in T)
+            _bars["whole"] = got["day"] if has > .9 * len(T) else None
+            keep(BOX, got)
+        return got, _bars["bars"]
+
+
+def keep(box, got):
+    """Put a complete reading on file, so that the next start opens on this day at once. Only the sessions after the saved closes, and the saved day itself, which shows a split."""
+    old = closes.saved()["day"]
+    if _bars["whole"] != got["day"]:
+        return False
+    out = {**got, "rows": {i: [x for x in r if x[0] >= old] for i, r in got["rows"].items()}, "bars": {i: [b for d, b in B.items() if d > old] for i, B in _bars["bars"].items()}}
+    f = Path(box) / DAY
+    f.with_suffix(".new").write_bytes(gzip.compress(json.dumps({**out, "rows": {i: r for i, r in out["rows"].items() if r}}, separators=(",", ":")).encode(), 6, mtime=0))
+    f.with_suffix(".new").replace(f)
+    return True
+
+
+def kept():
+    """The newest complete reading on file, when it is newer than the saved closes; None otherwise."""
+    best = None
+    for f in (HERE.parent / DAY, BOX / DAY):
+        try:
+            d = json.loads(gzip.decompress(f.read_bytes()))
+            if d["day"] > closes.saved()["day"] and (not best or d["day"] > best["day"]):
+                best = d
+        except (OSError, EOFError, ValueError, KeyError):
+            pass
+    return best
+
+
+def first(server):
+    """Open on the last complete reading, without waiting for anybody. The live one follows, and when its closes are the same nothing changes on the pages."""
+    d = None if _bars["whole"] and closes.known()[0] else kept()
+    return bool(d) and renew(server, (d, bars_of(d)))
+
+
+def bars_of(d):
+    return {i: {b[0]: b for b in B} for i, B in d["bars"].items()}
+
+
+def write(got, bars):
     """The sessions after the saved ones, as a small database beside the stored figures."""
     con = real()(f"file:{FROM.as_posix()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
-    dst = BOX / f"closes-{got['day']}-{got['read'][:16].replace(':', '')}-{int(time.time())}.db"
+    dst = BOX / f"closes-{got['day']}-{got['read'][:16].replace(':', '')}-{time.time_ns()}.db"
     dst.unlink(missing_ok=True)
     new = real()(dst)
     try:
         cols = [r[1] for r in con.execute("PRAGMA table_info(price_daily)")]
         new.execute(con.execute("SELECT sql FROM sqlite_master WHERE name = 'price_daily'").fetchone()[0])
-        T = {i: t for i, t in closes.tickers().items() if i in got["rows"] and i not in closes.INDEX}
-        with ThreadPoolExecutor(8) as p:
-            bars = {i: {b[0]: b for b in L} for i, L in zip(T, p.map(bar, T.values()))}
         new.execute("CREATE TABLE ohlc (isin, date, o, h, l, c, v, val, PRIMARY KEY (isin, date)) WITHOUT ROWID")
         last = {r["entity"]: r for r in con.execute("SELECT entity, ticker, kind, date, close, adj_close FROM price_daily WHERE date = (SELECT max(date) FROM price_daily WHERE kind = 'stock')")}
-        P, old = closes.prices(), closes.saved()["close"]
+        P, old = closes.prices(got), closes.saved()["close"]
         for i, r in got["rows"].items():
-            for d, c in r if i in old else ():                                   # the chart's bars: open, high, low and volume where Yahoo has them, else the close alone
-                if d > old[i][1]:
-                    b = bars.get(i, {}).get(d) or (d, *[None] * 5)
-                    new.execute("INSERT INTO ohlc VALUES (?,?,?,?,?,?,?,?)", (i, d, *b[1:4], c, b[5], c * b[5] if b[5] else None))
+            for d, c in r if i in old else ():                                   # the chart's bars: a day without a high, a low or a volume is left out, for the chart readings cannot do without them
+                b = bars.get(i, {}).get(d)
+                if d > old[i][1] and b and None not in (*b[1:4], b[5]):
+                    new.execute("INSERT INTO ohlc VALUES (?,?,?,?,?,?,?,?)", (i, d, *b[1:4], c, b[5], c * b[5]))
             o = last.get(i)
             if not o or not o["close"]:
                 continue
@@ -122,66 +179,95 @@ def write(got):
 PRICED = set("""moves boat_flows boat_facts pm_list pm_daily company_universe px_all counts val_now mandate_ix mandate mcap owned pm_fund pm_ship ffund streaks chartmark caps pm_next fno hx hrisk ixold
     why_tagged why_day why_seg why_recut readings reading versus fday bestfunds finds fnames fsources tech fscan fwhat proof proofacc proofgrown proofweeks shortlist trades mirror span quant quantmap edge impactcost times listtrend
     month_ends boat_market boat_navs ixd ixday nifty500days alldays sensex_w sensex_f sensex_q lchart rec book3 bonds bondfelt eco mreach mtold drivers driver dcf dcf1 dcfmkt fwd fwd1 results ranks bk_today bk_board bk_past eb_prices patterns chain_set chain_all""".split())
-FIRST = ["page?", "f_macro?f={}", "f_day?f={}", "f_span?f={}&n=6", "fund?key={}", "next?key={}", "cover?key={}", "portfolio?key={}", "f_reading?f={}", "f_trades?f={}", "f_list?f={}", "f_quant?f={}", "f_breakouts?f={}"]
-_mine = threading.local()                                                        # the thread that prepares the next closes sees them before anybody else does
+
+_mine = threading.local()                                                        # the closes the question in this thread is being answered on
 
 
 def reset():
     """New saved figures came in: what was laid over the old ones is no longer right."""
-    _at.update(day=None, file=None, more=None)
+    _at.update(day=None, file=None, more=None, turn=_at["turn"] + 1)
 
 
-def renew(server):
-    """When a new session has closed: read its prices, work out behind the readers' backs what rests on them, and only then show both at once. Takes some minutes. True when something changed."""
-    newer.hourly()                                                               # flows, yields, the ECB and fund NAVs: a slow or silent source only delays this thread
-    got, more = closes.latest(), newer.stamp()
-    if not got or (_at["day"], _at["more"]) == (got["day"], more):
-        return False
+def renew(server, have=None):
+    """Put the newest closes, and the newest days of what is not a share price (newer.py), under every page at once. True when something changed.
+    Whatever rested on the older ones is let go and worked out again when it is asked for, so no page mixes two days and the two are never in memory together."""
+    got, bars = have or gather()
+    brokerday.lay()
     with _lock:
-        t, B, was = time.time(), server.boat, _at["file"]
-        f, cols = write(got)
-        _at["cols"] = ",".join(cols)
+        more = (newer.stamp(), got and hash((_bars["whole"] == got["day"] or "bars" in got, *((i, *r[-1]) for i, r in sorted(got["rows"].items()) if r))), brokerday.stamp())      # the closes themselves, and whether their highs and lows are all in
+        if not got or (_at["day"], _at["more"]) == (got["day"], more):
+            return False
+        t, B = time.time(), server.boat
+        f, cols = write(got, bars)
         family = lambda k: k[0] if isinstance(k, tuple) else k
-        new = {k: v for k, v in list(B.STORE["now"].items()) if family(k) not in PRICED}
-        _mine.file, B.BUILD.at = f, (new, threading.RLock())
-        try:
-            for u in FIRST:
-                name, _, q = u.format(server.front.HOME).partition("?")
-                try:
-                    server.plain(name, server.parse_qs(q))
-                except Exception as e:                                           # one page's figures must not cost the others theirs: this one is worked out when somebody opens it
-                    print("newer closes:", name, type(e).__name__, str(e)[:120], flush=True)
-        finally:
-            _mine.file = B.BUILD.at = None
         with B.STORE["lock"]:
-            B.STORE["now"] = new
-            _at.update(file=f, day=got["day"], more=more)
+            B.STORE["now"] = {k: v for k, v in list(B.STORE["now"].items()) if family(k) not in PRICED}
+            _at.update(file=f, cols=",".join(cols), day=got["day"], more=more, turn=_at["turn"] + 1)
         with server.HOTL:
             server.HOT.clear()
-        sweep(f, was)
-        print(f"closes of {got['day']} are on the pages, {time.time() - t:.0f} s", flush=True)
+        sweep(f)
+        print(f"closes of {got['day']} are on the pages, {time.time() - t:.1f} s", flush=True)
     return True
 
 
-def sweep(*keep):
-    """Remove the files of earlier readings. The one just replaced stays a while longer: a page may still be reading it."""
-    for f in BOX.glob("closes-*.db"):
-        if f not in keep:
+def warm(server):
+    """The one page that takes half a minute on new closes (2 Jan 2027: 32 s, the others 0 to 8), worked out before somebody asks. On a list and a lock of its own, so nobody waits for it."""
+    B, turn = server.boat, _at["turn"]
+    was = B.STORE["now"]
+    _mine.file, B.BUILD.at = _at["file"], (dict(was), threading.RLock())
+    try:
+        for name in ("f_reading", "f_trades"):
+            server.plain(name, {"f": [server.front.HOME]})
+        made = B.BUILD.at[0]
+    finally:
+        del _mine.file
+        B.BUILD.at = None
+    with B.STORE["lock"]:
+        if turn == _at["turn"] and B.STORE["now"] is was:
+            for k, v in made.items():
+                was.setdefault(k, v)
+
+
+def steady(server):
+    """Every question is answered on one set of closes from start to end. When newer ones were laid while it was being worked out, it is worked out once more, so nothing old is kept as new."""
+    plain, B = server.plain, server.boat
+
+    def one(name, qs):
+        if getattr(B.BUILD, "at", None):
+            return plain(name, qs)
+        for _ in range(2):
+            turn = _at["turn"]
+            _mine.file, B.BUILD.at = _at["file"], (B.STORE["now"], B.STORE["lock"])
             try:
+                out = plain(name, qs)
+            finally:
+                del _mine.file
+                B.BUILD.at = None
+            if turn == _at["turn"]:
+                break
+        return out
+    server.plain = one
+
+
+def sweep(keep):
+    """Remove the files of earlier readings. Those of the last ten minutes stay: a page may still be reading one."""
+    for f in BOX.glob("closes-*.db"):
+        try:
+            if f != keep and time.time() - f.stat().st_mtime > 600:
                 f.unlink()
-            except OSError:
-                pass
+        except OSError:
+            pass
 
 
-def day():
-    """The session the pages are on, and the newer one still being prepared, if any."""
-    new = closes.day()
-    return _at["day"], new if new and new != _at["day"] else None
+def state():
+    """(the newer session still on its way, if any; True when Yahoo did not answer and the saved closes stand). Never waits for an answer itself."""
+    new, failed = closes.known()
+    return new if new and new != _at["day"] else None, failed and not (new and _at["day"])
 
 
 def over(con, db):
     """Lay the newer sessions over one connection."""
-    db, f = str(db).split("?")[0], getattr(_mine, "file", None) or _at["file"]
+    db, f = str(db).split("?")[0], getattr(_mine, "file", _at["file"])
     if f and db.endswith("data/research.db"):
         con.execute("ATTACH ? AS live", (str(f),))
         con.execute(f"CREATE TEMP VIEW price_daily AS SELECT rowid AS rowid, {_at['cols']} FROM main.price_daily UNION ALL SELECT NULL, {_at['cols']} FROM live.price_daily")
@@ -196,3 +282,10 @@ def over(con, db):
         con.execute("ATTACH ? AS live", (str(f),))
         con.execute("CREATE TEMP VIEW ohlc AS SELECT isin, date, o, h, l, c, v, val FROM main.ohlc UNION ALL SELECT isin, date, o, h, l, c, v, val FROM live.ohlc")
     return con
+
+
+if __name__ == "__main__":                                                       # refresh.yml, and by hand: the newest complete day, for the repository
+    had, (got, _) = kept(), gather()
+    there = HERE.parent / DAY
+    new = got and _bars["whole"] == got["day"] and (not there.exists() or not had or got["day"] > had["day"])
+    print(got and got["day"], "written" if new and keep(HERE.parent, got) else "nothing newer, or not every share answered")

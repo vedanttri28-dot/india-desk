@@ -78,6 +78,7 @@ window.CLIENT = true;
     if (r.pass) { pass = r.pass; try { localStorage.setItem(KEY, pass); } catch (x) { /* nothing kept */ } }
     if (r.who && turn(r.who)) return location.reload();
     coming(r.wait);
+    if (!!r.wait !== !!window.EARLY) { window.EARLY = !!r.wait; dispatchEvent(new CustomEvent("early", {detail: window.EARLY})); }      // true: these are the saved answers that stand in while the figures are being opened; false: ask for the real ones now
     if (box) { box.remove(); box = null; if (open.size) soon(); }
     for (const [k, a] of Object.entries(r.got || {})) {
       const w = open.get(k);
